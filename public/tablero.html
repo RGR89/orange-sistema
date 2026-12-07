@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Tablero</title>
+<script>
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Concha ── */
+  .app{display:flex; min-height:100vh; min-height:100dvh}
+
+  .lateral{
+    width:var(--lateral); flex-shrink:0; background:var(--sup);
+    border-right:1px solid var(--linea); display:flex; flex-direction:column;
+    padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  }
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px; display:block; filter:invert(1) sepia(1) saturate(2) hue-rotate(335deg) brightness(1.1)}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+
+  .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+    letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+
+  .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+    color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+    border:none; background:none; font-family:inherit; width:100%; text-align:left;
+    transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+  .nav[disabled]{opacity:.42; cursor:not-allowed}
+  .nav[disabled]:hover{background:none; transform:none; color:var(--texto-2)}
+
+  .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+  .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease}
+  .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+  /* ── Zona principal ── */
+  .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .btn:active{transform:translateY(1px)}
+
+  .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .cifras{grid-template-columns:repeat(2,1fr)} }
+  .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .cifra .v.bien{color:var(--verde)} .cifra .v.mal{color:var(--rojo)} .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .conDesliz{position:relative}
+  .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  @media (prefers-color-scheme: dark){
+    .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  }
+  .conDesliz.hayMas::after{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tbody tr{transition:background-color .15s ease}
+  tbody tr:hover{background:var(--sup-2)}
+  tbody tr.clic{cursor:pointer}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuerte{font-weight:700}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .capa.oculta{display:none}
+  .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* ── Celular: la barra lateral se vuelve cajón ── */
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+    opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+
+  @media (max-width:860px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:13px 16px}
+    .lienzo{padding:18px 16px 34px}
+    .titulo{font-size:17px}
+    .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .cifra .v{font-size:21px}
+    .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .ocultaChico{display:none} }
+  @media (max-width:560px){ .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .cifras{grid-template-columns:1fr 1fr}
+    .cifra{padding:13px 14px}
+    .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  html[data-tema="oscuro"] .marca svg{filter:brightness(0) invert(1)}
+</style>
+<script src="/gas-shim.js"></script>
+<!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+<style>/* diferencia-barra-v1: cotizado contra comprado sin rojo ni verde */
+  .difB{display:inline-flex;flex-direction:column;gap:5px;min-width:150px;vertical-align:middle}
+  .difB .br{position:relative;height:8px;border-radius:99px;background:var(--linea,#e5e7eb);width:150px}
+  .difB .br i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--azul,#4FA8C4)}
+  .difB .br i.sb{background:var(--naranja,#F98419);border-radius:0 99px 99px 0}
+  .difB .br b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--texto,#1f2937);left:80%}
+  .difB .tx{font-size:11px;color:var(--texto-2,#6b7280);white-space:nowrap;font-weight:600}
+  .difB.ch{min-width:96px;align-items:flex-end} .difB.ch .br{width:96px} .difB.ch .tx{white-space:normal;text-align:right;line-height:1.35}
+  .difB .tx .mas{color:#E0710B;font-weight:700} .difB .tx .menos{color:#2b7d99;font-weight:700}
+  .pill.dmas{background:rgba(249,132,25,.14);color:#E0710B}
+  .pill.dmenos{background:rgba(79,168,196,.16);color:#2b7d99}
+  .cifra .v.dmas{color:#E0710B} .cifra .v.dmenos{color:#2b7d99}
+</style>
+<script>/* diferencia-barra-v1 */
+function odDifBarra(cot, comp, impacto, chico){
+  cot = Number(cot) || 0; comp = Number(comp) || 0;
+  var f = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+  var MARCA = 80;   /* la rayita (lo cotizado) va al 80% del ancho; el 20% restante es para lo que excede */
+  var azul = 0, nar = 0, txt;
+  /* Diferencia a mostrar: la del servidor si viene (impacto de precio); si no, solo el excedente. */
+  var dif = (impacto != null) ? Number(impacto) || 0 : (comp > cot ? comp - cot : 0);
+  if (cot <= 0) {
+    if (comp <= 0) return '<span class="difB' + (chico ? ' ch' : '') + '"><span class="tx">—</span></span>';
+    nar = 100;
+    txt = '<span class="mas">▲ ' + f.format(comp) + ' sin cotizar</span>';
+  } else {
+    azul = Math.min(comp, cot) / cot * MARCA;
+    if (comp > cot) nar = Math.min((comp - cot) / cot, 0.25) * MARCA;
+    var pct = comp / cot * 100;
+    var pctTx = (pct > 0 && pct < 1) ? '<1' : String(Math.round(pct));
+    if (comp <= 0) txt = 'Sin compras aún';
+    else {
+      txt = pctTx + '% comprado';
+      if (dif >= 1) txt += ' · <span class="mas">▲ ' + f.format(dif) + ' de más</span>';
+      else if (dif <= -1) txt += ' · <span class="menos">▼ ' + f.format(-dif) + ' de menos</span>';
+      else if (Math.abs(comp - cot) < 1) txt = '100% · exacto';
+    }
+  }
+  var t = 'Cotizado ' + f.format(cot) + ' · Comprado ' + f.format(comp) +
+          (dif >= 1 ? ' · Pagamos de más ' + f.format(dif) : dif <= -1 ? ' · Pagamos de menos ' + f.format(-dif) : '');
+  var barra = '<span class="br">' +
+    (azul > 0 ? '<i style="width:' + azul.toFixed(1) + '%"></i>' : '') +
+    (nar > 0 ? '<i class="sb" style="left:' + (cot <= 0 ? 0 : MARCA) + '%;width:' + nar.toFixed(1) + '%' + (cot <= 0 ? ';border-radius:99px' : '') + '"></i>' : '') +
+    (cot > 0 ? '<b></b>' : '') + '</span>';
+  return '<span class="difB' + (chico ? ' ch' : '') + '" title="' + t + '">' + barra + '<span class="tx">' + txt + '</span></span>';
+}
+</script>
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <!-- ═══ Barra lateral ═══ -->
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav on" data-ruta="tablero"><span class="ic">🎛️</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">📅</span>Calendario</button>
+    <button class="nav" data-ruta="cotizacion" data-permiso="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav" data-ruta="inventario" data-permiso="inventario"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+    <button class="nav" data-ruta="cobranza" data-permiso="cobranza"><span class="ic">💰</span>Cobranza</button>
+    <button class="nav" data-ruta="polizas" data-permiso="polizas"><span class="ic">🛡️</span>Pólizas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav" data-ruta="proveedores" data-permiso="proveedores"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+    <button class="nav" data-ruta="avisos" data-permiso="avisos"><span class="ic">🔔</span>Avisos</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0">
+          <div class="n" id="quienN">—</div>
+          <div class="r" id="quienR">—</div>
+        </div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <!-- ═══ Principal ═══ -->
+  <div class="principal">
+    <header class="cabecera">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div>
+        <div class="titulo">Tablero</div>
+        <div class="bajada" id="bajada">Cargando…</div>
+      </div>
+      <div class="acciones">
+        <button class="btn sec" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro">🌙</button>
+        <button class="btn sec" onclick="cargar()">↻<span class="rotulo"> Actualizar</span></button>
+        <button class="btn pri" id="btnNueva" onclick="ir('cotizacion')" style="display:none">+<span class="rotulo"> Cotización</span></button>
+      </div>
+    </header>
+
+    <main class="lienzo" id="lienzo"></main>
+  </div>
+</div>
+
+<div class="capa" id="capa"><div class="giro"></div><p id="capaTxt">Cargando el tablero…</p></div>
+
+<script>
+/* ═══════════════════ Tablero · Orange Domotics ═══════════════════
+   Los números salen todos de api.getTablero, que los calcula en vivo
+   contra la base. Esta pantalla no hace cuentas propias: si algo aquí
+   no cuadra con Proyectos, el error está en el servidor, no aquí.   */
+
+var TOKEN = localStorage.getItem('od_token') || '';
+var $  = function(id){ return document.getElementById(id); };
+var pesos = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+var pesosC = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ── Tema claro / oscuro ── */
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+/* ── Cajón lateral en celular ── */
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+/* ── Navegación ── */
+function ir(ruta){ window.location.href = '/?p=' + ruta; }
+function salir(){
+  google.script.run.withSuccessHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).withFailureHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).cerrarSesion(TOKEN);
+}
+
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    var r = b.dataset.ruta;
+    if (r === 'tablero') { cajon(false); return; }
+    ir(r);
+  });
+});
+
+/* ── Sesión ── */
+function arranca(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res || res.error || !res.usuario) return expirada();
+      var u = res.usuario;
+      $('quienN').textContent = u.nombre || '—';
+      $('quienR').textContent = u.rol || '';
+      $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+      /* Se apaga lo que el usuario no tiene permitido, en vez de esconderlo:
+         así sabe que el módulo existe y a quién pedírselo. */
+      document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+        if (!(u.accesos && u.accesos[b.dataset.permiso])) {
+          b.setAttribute('disabled','');
+          b.title = 'No tienes acceso a este módulo';
+        }
+      });
+      /* El atajo de nueva cotización solo aparece si de verdad puede entrar:
+         un botón que lleva a una puerta cerrada es peor que no tenerlo. */
+      if (u.accesos && u.accesos.cotizacion) $('btnNueva').style.display = '';
+      /* menu-oculto-v1: sin Tablero se va al primer módulo permitido */
+      if (window.__odSinTablero && window.__odSinTablero(u)) return;
+      cargar();
+    })
+    .withFailureHandler(function(){ expirada(); })
+    .getSesion(TOKEN);
+}
+function expirada(){
+  var c = $('capa'); c.classList.remove('oculta');
+  c.innerHTML = '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p>' +
+    '<p>Inicia sesión de nuevo para continuar.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+/* ── Datos ── */
+function cargar(){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando el tablero…';
+  google.script.run
+    .withSuccessHandler(pinta)
+    .withFailureHandler(function(e){
+      var c = $('capa'); c.classList.remove('oculta');
+      c.innerHTML = '<p style="font-weight:800;color:var(--texto)">No se pudo cargar</p>' +
+        '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+        '<button class="btn sec" onclick="location.reload()">Reintentar</button>';
+    })
+    .getTablero(TOKEN);
+}
+
+function pinta(d){
+  var h = '';
+
+  /* El servidor recorta lo que este usuario no puede ver y manda null en esa
+     sección. Aquí se dibuja solo lo que llegó: nada de esconder con CSS
+     datos que igual viajaron. */
+  var C = d.cotizaciones, P = d.proyectos, A = d.almacen;
+
+  if (!C && !P && !A) {
+    $('lienzo').innerHTML = '<div class="tarjeta"><div class="cuerpo">' +
+      vacio('Tu cuenta no tiene módulos asignados',
+            'Pídele a Dirección que te habilite los permisos que necesitas.') +
+      '</div></div>';
+    $('bajada').textContent = 'Sin módulos habilitados';
+    $('capa').classList.add('oculta');
+    return;
+  }
+
+  /* ── Avisos que piden acción, arriba de todo ── */
+  if (P && P.renglonesSinCosto > 0) {
+    h += '<div class="aviso"><span class="ic">⚠️</span><div><b>' + P.renglonesSinCosto +
+      ' entrada(s) de almacén sin costo capturado.</b> Mientras falten, el comparativo contra lo ' +
+      'cotizado queda incompleto y el sobrecosto que ves aquí se queda corto.</div></div>';
+  }
+  if (A && A.bajoMinimo.length) {
+    h += '<div class="aviso"><span class="ic">📉</span><div><b>' + A.bajoMinimo.length +
+      ' material(es) por debajo del mínimo:</b> ' +
+      A.bajoMinimo.map(function(m){
+        return esc(m.nombre) + ' (' + m.stock + ' de ' + m.minimo + ' ' + esc(m.unidad) + ')';
+      }).join(' · ') + '</div></div>';
+  }
+
+  /* ── Indicadores ──
+     El signo importa: impactoPrecio positivo = se pagó MÁS que lo cotizado. */
+  var cifras = [];
+  if (C) {
+    cifras.push(tarjetaCifra('Venta autorizada', pesos.format(C.ventaAutorizada),
+      C.autorizadas + ' cotización(es) autorizada(s)' + (C.autorizadasUSD ? ' · ' + C.autorizadasUSD + ' en dólares (USD ' + new Intl.NumberFormat('es-MX',{maximumFractionDigits:0}).format(C.ventaAutorizadaUSD) + ') convertida(s) a pesos con su tipo de cambio estimado' : '') /* cotizacion-moneda-v2 */));
+    cifras.push(tarjetaCifra('Utilidad esperada', pesos.format(C.utilidadAutorizada),
+      C.utilidadPct == null ? 'Sin base para calcular' : C.utilidadPct + '% sobre la venta'));
+  }
+  if (P) {
+    var imp = P.impactoPrecio;
+    cifras.push(tarjetaCifra(
+      (imp > 0 ? 'Sobrecosto' : (imp < 0 ? 'Ahorro' : 'Diferencia')) + ' en compras',
+      pesos.format(Math.abs(imp)),
+      imp === 0 ? 'Lo comprado coincide con lo cotizado' :
+      (imp > 0 ? 'Se pagó de más contra lo cotizado' : 'Se pagó de menos contra lo cotizado'),
+      imp > 0 ? 'dmas' : (imp < 0 ? 'dmenos' : '')));
+    cifras.push(tarjetaCifra('Falta por comprar', pesos.format(P.pendienteComprar),
+      'Material cotizado aún no surtido', P.pendienteComprar > 0 ? 'ojo' : ''));
+    cifras.push(tarjetaCifra('Proyectos abiertos', P.abiertos, P.total + ' en total'));
+  }
+  if (A) {
+    cifras.push(A.valorInventario == null
+      ? tarjetaCifra('Materiales', A.materiales, 'En el catálogo')
+      : tarjetaCifra('Valor del inventario', pesos.format(A.valorInventario),
+          A.materiales + ' material(es) en catálogo'));
+  }
+  if (cifras.length) h += '<div class="cifras">' + cifras.join('') + '</div>';
+
+  /* ── Proyectos: cotizado contra real ── */
+  if (P) {
+  h += '<div class="tarjeta"><h2>Proyectos · cotizado contra real</h2>' +
+    '<div class="sub">La mano de obra se informa aparte: se ejecuta, no se compra.</div><div class="cuerpo">';
+  if (!P.filas.length) {
+    h += vacio('Todavía no hay proyectos', 'Un proyecto nace cuando autorizas una cotización.');
+  } else {
+    h += '<div class="tablaWrap"><table><thead><tr>' +
+      '<th>Proyecto</th><th class="ocultaChico">Cliente</th>' +
+      '<th class="num ocultaMini">Material cotizado</th><th class="num ocultaMini">Comprado</th>' +
+      '<th style="min-width:160px">Comprado contra cotizado</th><th class="num ocultaChico">Falta comprar</th>' +
+      '<th class="num ocultaChico">Mano de obra</th><th class="ocultaChico">Estatus</th>' +
+      '</tr></thead><tbody>';
+    P.filas.forEach(function(p){
+      var dif = p.impactoPrecio;
+      var cls = dif > 0 ? 'mal' : (dif < 0 ? 'ok' : 'gris');
+      var txt = dif === 0 ? '—' : (dif > 0 ? '+' : '−') + pesos.format(Math.abs(dif)).replace('$','$');
+      h += '<tr class="clic" onclick="ir(\'proyectos&id=' + encodeURIComponent(p.id) + '\')" title="Abrir el proyecto">' + /* tablero-acceso-directo-v1 */
+        '<td class="fuerte">' + esc(p.nombre) + '</td>' +
+        '<td class="ocultaChico">' + esc(p.cliente) + '</td>' +
+        '<td class="num ocultaMini">' + pesos.format(p.totalCotizado) + '</td>' +
+        '<td class="num ocultaMini">' + pesos.format(p.totalReal) + '</td>' +
+        '<td>' + odDifBarra(p.totalCotizado, p.totalReal, p.impactoPrecio) + '</td>' + /* diferencia-barra-v1 */
+        '<td class="num ocultaChico">' + (p.pendienteComprar > 0 ? pesos.format(p.pendienteComprar) : '—') + '</td>' +
+        '<td class="num ocultaChico">' + (p.costoServicio > 0 ? pesos.format(p.costoServicio) : '—') + '</td>' +
+        '<td class="ocultaChico"><span class="pill ' + (p.estatus === 'Abierto' ? 'info' : 'gris') + '">' + esc(p.estatus) + '</span></td>' +
+      '</tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div></div>';
+  }
+
+  /* ── Dos columnas abajo ── */
+  h += '<div class="dosColumnas">';
+
+  /* Cotizaciones recientes */
+  if (C) {
+  h += '<div class="tarjeta" style="margin:0"><h2>Cotizaciones recientes</h2>' +
+    '<div class="sub">Las últimas ' + d.recientes.cotizaciones.length + '</div><div class="cuerpo">';
+  if (!d.recientes.cotizaciones.length) {
+    h += vacio('Aún no hay cotizaciones', 'Empieza una desde el botón de arriba.');
+  } else {
+    h += '<div class="tablaWrap"><table><thead><tr><th>Folio</th><th class="ocultaMini">Cliente</th>' +
+      '<th class="num">Total</th><th>Estatus</th></tr></thead><tbody>';
+    d.recientes.cotizaciones.forEach(function(c){
+      var cls = c.estatus === 'Autorizada' ? 'ok' :
+                (c.estatus === 'Rechazada' ? 'mal' :
+                (c.estatus === 'Enviada' ? 'info' : 'gris'));
+      h += '<tr class="clic" onclick="ir(\'cotizacion&id=' + encodeURIComponent(c.id) + '\')" title="Abrir la cotización">' +
+        '<td class="fuerte">' + esc(c.id) + '</td>' +
+        '<td class="ocultaMini">' + esc(c.cliente || '—') + '</td>' +
+        '<td class="num">' + pesos.format(c.total || 0) + '</td>' +
+        '<td><span class="pill ' + cls + '">' + esc(c.estatus || '—') + '</span></td>' +
+      '</tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div></div>';
+  }
+
+  /* Movimientos de almacén */
+  if (A) {
+  h += '<div class="tarjeta" style="margin:0"><h2>Movimientos de almacén</h2>' +
+    '<div class="sub">Últimas entradas y salidas</div><div class="cuerpo">';
+  if (!d.recientes.movimientos.length) {
+    h += vacio('Sin movimientos', 'Las entradas y salidas aparecerán aquí.');
+  } else {
+    h += '<div class="tablaWrap"><table><thead><tr><th>Tipo</th><th>Material</th>' +
+      '<th class="num">Cant.</th><th class="num">Costo</th>' +
+      '<th class="ocultaMini">Fecha</th></tr></thead><tbody>';
+    d.recientes.movimientos.forEach(function(m){
+      h += '<tr>' +
+        '<td><span class="pill ' + (m.tipo === 'Entrada' ? 'ok' : 'ojo') + '">' + m.tipo + '</span></td>' +
+        '<td>' + esc(m.descripcion || '—') + '</td>' +
+        '<td class="num">' + m.cantidad + ' ' + esc(m.unidad || '') + '</td>' +
+        '<td class="num">' + (m.costo ? pesosC.format(m.costo) : '<span style="color:var(--ambar)">sin costo</span>') + '</td>' +
+        '<td class="ocultaMini">' + esc(m.fecha) + '</td>' +
+      '</tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  h += '</div></div>';
+  }
+  h += '</div>';
+
+  $('lienzo').innerHTML = h;
+  marcaDeslizables();
+  $('bajada').textContent = 'Actualizado ' + new Date().toLocaleString('es-MX',
+    { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+  $('capa').classList.add('oculta');
+}
+
+/* Marca con un degradado las tablas que se salen del ancho, y lo quita
+   cuando el usuario ya llegó al final. */
+function marcaDeslizables(){
+  document.querySelectorAll('.tablaWrap').forEach(function(w){
+    w.classList.add('conDesliz');
+    var revisa = function(){
+      var falta = w.scrollWidth - w.clientWidth - w.scrollLeft;
+      w.classList.toggle('hayMas', falta > 4);
+    };
+    revisa();
+    w.addEventListener('scroll', revisa, { passive:true });
+  });
+}
+window.addEventListener('resize', function(){
+  document.querySelectorAll('.tablaWrap').forEach(function(w){
+    w.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4);
+  });
+});
+
+function tarjetaCifra(k, v, p, clase){
+  return '<div class="cifra"><div class="k">' + esc(k) + '</div>' +
+    '<div class="v ' + (clase||'') + '">' + v + '</div>' +
+    '<div class="p">' + esc(p) + '</div></div>';
+}
+function vacio(t, s){
+  return '<div class="vacio"><b>' + esc(t) + '</b>' + esc(s) + '</div>';
+}
+
+pintaBotonTema();
+arranca();
+</script>
+<!-- permisos-v2-v1: el menú usa los permisos propios de Inventario, Proveedores, Pólizas y Avisos -->
+</body>
+</html>

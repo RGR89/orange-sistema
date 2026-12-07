@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Proyectos</title>
+<script>
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Concha ── */
+  .app{display:flex; min-height:100vh; min-height:100dvh}
+
+  .lateral{
+    width:var(--lateral); flex-shrink:0; background:var(--sup);
+    border-right:1px solid var(--linea); display:flex; flex-direction:column;
+    padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  }
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px; display:block; filter:invert(1) sepia(1) saturate(2) hue-rotate(335deg) brightness(1.1)}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+
+  .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+    letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+
+  .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+    color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+    border:none; background:none; font-family:inherit; width:100%; text-align:left;
+    transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+  .nav[disabled]{opacity:.42; cursor:not-allowed}
+  .nav[disabled]:hover{background:none; transform:none; color:var(--texto-2)}
+
+  .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+  .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease}
+  .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+  /* ── Zona principal ── */
+  .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .btn:active{transform:translateY(1px)}
+
+  .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .cifras{grid-template-columns:repeat(2,1fr)} }
+  .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .cifra .v.bien{color:var(--verde)} .cifra .v.mal{color:var(--rojo)} .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  /* titulos-tarjetas-v1 */
+  .tarjeta > .tituloTarj{padding:14px 18px 12px;margin:0}
+  .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .conDesliz{position:relative}
+  .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  @media (prefers-color-scheme: dark){
+    .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  }
+  .conDesliz.hayMas::after{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tbody tr{transition:background-color .15s ease}
+  tbody tr:hover{background:var(--sup-2)}
+  tbody tr.clic{cursor:pointer}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuerte{font-weight:700}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .capa.oculta{display:none}
+  .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* ── Celular: la barra lateral se vuelve cajón ── */
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+    opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+
+  @media (max-width:860px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:13px 16px}
+    .lienzo{padding:18px 16px 34px}
+    .titulo{font-size:17px}
+    .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .cifra .v{font-size:21px}
+    .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .ocultaChico{display:none} }
+  @media (max-width:560px){ .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .cifras{grid-template-columns:1fr 1fr}
+    .cifra{padding:13px 14px}
+    .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Proyectos · Expediente de obra ═══════════════ */
+
+  /* ── Lista de proyectos ── */
+  .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  tbody tr.clic{cursor:pointer}
+  tbody tr.clic:hover{background:var(--naranja-suave)}
+  .folio{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;font-weight:600}
+  td.fecha{white-space:nowrap}
+  .sub2{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+  .sinDatos{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .sinDatos .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+  /* ── Etiquetas ── */
+  .pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;vertical-align:middle}
+  .pill.ok{background:#dcfce7;color:#166534}
+  .pill.ojo{background:#fef3c7;color:#92400e}
+  .pill.mal{background:#fee2e2;color:#991b1b}
+  .pill.gris{background:#f0f2f4;color:var(--texto-3)}
+  .pill.info{background:#e0f2fe;color:#075985}
+  @media (prefers-color-scheme:dark){
+    .pill.ok{background:#14532d;color:#86efac} .pill.ojo{background:#451a03;color:#fcd34d}
+    .pill.mal{background:#450a0a;color:#fca5a5} .pill.gris{background:#1e293b;color:#94a3b8}
+    .pill.info{background:#0c2d48;color:#7dd3fc}
+  }
+  html[data-tema="oscuro"] .pill.ok{background:#14532d;color:#86efac}
+  html[data-tema="oscuro"] .pill.ojo{background:#451a03;color:#fcd34d}
+  html[data-tema="oscuro"] .pill.mal{background:#450a0a;color:#fca5a5}
+  html[data-tema="oscuro"] .pill.gris{background:#1e293b;color:#94a3b8}
+  html[data-tema="oscuro"] .pill.info{background:#0c2d48;color:#7dd3fc}
+  html[data-tema="claro"] .pill.ok{background:#dcfce7;color:#166534}
+  html[data-tema="claro"] .pill.ojo{background:#fef3c7;color:#92400e}
+  html[data-tema="claro"] .pill.mal{background:#fee2e2;color:#991b1b}
+  html[data-tema="claro"] .pill.gris{background:#f0f2f4;color:var(--texto-3)}
+  html[data-tema="claro"] .pill.info{background:#e0f2fe;color:#075985}
+
+  /* ── Expediente: cabecera y pestañas ── */
+  .expCab{padding:18px 26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    border-bottom:1px solid var(--linea);background:var(--sup)}
+  .expCab .nom{font-weight:800;font-size:17px;line-height:1.3}
+  .expCab .meta{font-size:12px;color:var(--texto-2);margin-top:2px}
+  .expCab .crece{flex:1}
+  @media (max-width:600px){ .expCab{padding:14px 16px} .expCab .nom{font-size:15px} }
+
+  .pestanas{display:flex;gap:2px;padding:0 26px;background:var(--sup);
+    border-bottom:1px solid var(--linea);overflow-x:auto;position:sticky;top:71px;z-index:19}
+  .pestana{font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 16px;border:none;
+    background:none;color:var(--texto-2);cursor:pointer;border-bottom:2px solid transparent;
+    margin-bottom:-1px;white-space:nowrap;flex:none;transition:color .18s ease}
+  .pestana:hover{color:var(--texto)}
+  .pestana[aria-selected="true"]{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+  @media (prefers-color-scheme: dark){ .pestana[aria-selected="true"]{color:#ffa94d} }
+  html[data-tema="oscuro"] .pestana[aria-selected="true"]{color:#ffa94d}
+  @media (max-width:860px){ .pestanas{padding:0 16px;top:64px} }
+
+  /* ── KPIs ── */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:14px;margin-bottom:18px}
+  .kpi{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:15px 16px;box-shadow:var(--s1)}
+  .kpi .et{font-size:11.5px;color:var(--texto-3);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+  .kpi .nu{font-size:24px;font-weight:700;margin-top:5px;line-height:1.1}
+  .kpi .pie{font-size:12px;color:var(--texto-3);margin-top:4px}
+
+  /* ── Secciones de contenido (dentro del expediente) ── */
+
+  /* administrativo-facturas-v1 */
+  /* administrativo-tipo-v1 */
+  .admCtl{font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto)}
+  .admGrid{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+  .admGrid > div{flex:1 1 220px}
+  .admBox{border:1px dashed var(--linea);border-radius:12px;padding:14px 16px;background:var(--sup-2)}
+  .admDatos{display:flex;flex-wrap:wrap;border:1px solid var(--linea);border-radius:12px;overflow:hidden;margin:12px 0}
+  .admDatos > div{flex:1 1 150px;padding:10px 14px;border-top:1px solid var(--linea)}
+  .admDatos small{display:block;color:var(--texto-3);font-size:11px}
+  .admAviso{border-radius:10px;padding:9px 14px;font-size:13px;margin-top:8px}
+  .admAviso.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .admAviso.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .admAviso.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .seccion-exp{display:none}
+  .seccion-exp.vis{display:block}
+  .dosCol{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .dosCol > *{min-width:0}
+  @media (max-width:900px){ .dosCol{grid-template-columns:1fr} }
+
+  .subtitulo{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:14px 18px 8px;border-top:1px solid var(--linea)}
+
+  /* Barra de avance */
+  .barra{height:6px;border-radius:3px;background:var(--linea);overflow:hidden;min-width:56px}
+  .barra i{display:block;height:100%;border-radius:3px;transition:width .3s ease}
+
+  /* scroll horizontal seguro */
+  .scrollx{overflow-x:auto}
+  .scrollx table{min-width:620px}
+
+  /* Notas pie de sección */
+  .notaPie{padding:11px 16px;font-size:12px;color:var(--texto-3);border-top:1px solid var(--linea)}
+
+  .listaDoc{max-height:calc(100vh - 300px);overflow-y:auto;min-height:180px}
+
+  /* edición rápida */
+  .editRow{display:flex;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+  .editRow label{font-size:12px;color:var(--texto-2);font-weight:600;min-width:80px}
+  .editRow input,.editRow select,.editRow textarea{font-family:inherit;font-size:13px;padding:7px 10px;
+    border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto);flex:1;min-width:120px}
+  .editRow textarea{min-height:60px;resize:vertical}
+  .editRow select{max-width:200px}
+
+  .btnMini{background:var(--sup-2,#f4f4f5);border:1px solid var(--linea);color:var(--texto,#222);border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:inherit;margin-top:3px}
+  .btnMini:hover{border-color:var(--naranja,#F58220);color:var(--naranja,#F58220)}
+  /* pendientes-compras-v1 */
+  .pcBarra{height:8px;border-radius:5px;background:var(--linea);overflow:hidden;min-width:70px}
+  .pcBarra > i{display:block;height:100%;border-radius:5px;background:var(--naranja)}
+  .pcBarra.ok > i{background:var(--verde)}
+  .pcFila{display:flex;align-items:center;gap:8px}
+  .pcSub{font-size:11.5px;color:var(--texto-3);margin-top:2px}
+  .pcCab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .pcCab .filtros{border-bottom:0;padding:0}
+  .pcTarj .tituloTarj{padding-bottom:0}
+  /* pendientes-compras-ajuste-v1 */
+  #cabLista[style*="none"] ~ .pestanas{top:0}
+
+  .linkQuita{color:#c0392b;font-size:11px;cursor:pointer;text-decoration:underline}
+  .ovVinc{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+  .ovVincCard{background:var(--sup,#fff);border-radius:14px;max-width:480px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .ovVincCard h4{margin:0;padding:15px 18px;border-bottom:1px solid var(--linea);font-size:15px}
+  .ovVincItem{display:block;width:100%;text-align:left;padding:12px 18px;border:none;border-bottom:1px solid var(--linea);background:none;cursor:pointer;font-family:inherit;font-size:13px}
+  .ovVincItem:hover{background:var(--sup-2,#f7f7f8)}
+
+  .verMas{display:inline-block;color:var(--naranja,#F58220);font-weight:700;transition:transform .15s ease;font-size:12px}
+  .verMas.abierto{transform:rotate(90deg)}
+  .detOE{background:var(--sup-2,#f7f7f8);padding:0}
+  .detOE table{width:100%;min-width:0}
+  .detOE .oe{font-weight:600}
+  .detOE .subst{color:#b9770e;font-size:11px}
+
+  html[data-tema="oscuro"] .marca svg{filter:brightness(0) invert(1)}
+  /* Vista de cotización dentro del proyecto */
+  .cotVer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:210;display:flex;align-items:center;justify-content:center;padding:16px}
+  .cotVerCaja{background:var(--sup,#fff);border-radius:14px;width:100%;max-width:980px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .cotVerCab{padding:16px 20px;border-bottom:1px solid var(--linea);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .cotVerCab .t{flex:1;min-width:220px}
+  .cotVerCab h4{margin:0 0 3px;font-size:16px}
+  .cotVerCab .s{font-size:12.5px;color:var(--texto-2)}
+  .cotVerCab .ac{display:flex;gap:8px;flex-wrap:wrap}
+  .cotVerCuerpo{overflow:auto;padding:6px 20px 18px}
+  .cotVerCuerpo h5{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--naranja-d,#c9650d)}
+  .cotVerCuerpo table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .cotVerCuerpo th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--texto-3);padding:6px 8px;border-bottom:1px solid var(--linea)}
+  .cotVerCuerpo td{padding:7px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+  .cotVerCuerpo .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .cotVerCuerpo .sub{color:var(--texto-3);font-size:11.5px}
+  .cotVerTot{margin:16px 0 0 auto;max-width:300px;font-size:13px}
+  .cotVerTot div{display:flex;justify-content:space-between;padding:4px 0}
+  .cotVerTot .g{font-weight:800;font-size:15px;border-top:1px solid var(--linea);margin-top:4px;padding-top:8px}
+  /* Vista de un reporte dentro del proyecto */
+  .repVer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:210;display:flex;align-items:center;justify-content:center;padding:16px}
+  .repVerCaja{background:var(--sup,#fff);border-radius:14px;width:100%;max-width:720px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .repVerCab{padding:16px 20px;border-bottom:1px solid var(--linea);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .repVerCab .t{flex:1;min-width:200px}
+  .repVerCab h4{margin:0 0 3px;font-size:16px}
+  .repVerCab .s{font-size:12.5px;color:var(--texto-2)}
+  .repVerCab .ac{display:flex;gap:8px;flex-wrap:wrap}
+  .repVerCab a.btn{color:inherit;display:inline-flex;align-items:center;text-decoration:none;background:#efefef;border-radius:10px;padding:0 16px;min-height:40px;font-weight:700;font-size:13px}
+  .repVerCuerpo{overflow:auto;padding:4px 20px 18px}
+  .repVerCuerpo h5{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--naranja-d,#c9650d)}
+  .repVerCuerpo dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}
+  .repVerCuerpo dt{color:var(--texto-3)} .repVerCuerpo dd{margin:0}
+  .repVerCuerpo .mat{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--linea);font-size:13px}
+  .repVerCuerpo .mat .id{color:var(--texto-3);font-size:11.5px}
+  .repVerCuerpo .mat b{white-space:nowrap}
+  .repVerCuerpo .desc{font-size:13px;line-height:1.5;white-space:pre-wrap}
+  .repVerFotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+  .repVerFotos img{width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--linea)}
+</style>
+<script src="/gas-shim.js"></script>
+<script src="/predictivo.js"></script>
+<!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+<style>/* diferencia-barra-v1: cotizado contra comprado sin rojo ni verde */
+  .difB{display:inline-flex;flex-direction:column;gap:5px;min-width:150px;vertical-align:middle}
+  .difB .br{position:relative;height:8px;border-radius:99px;background:var(--linea,#e5e7eb);width:150px}
+  .difB .br i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--azul,#4FA8C4)}
+  .difB .br i.sb{background:var(--naranja,#F98419);border-radius:0 99px 99px 0}
+  .difB .br b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--texto,#1f2937);left:80%}
+  .difB .tx{font-size:11px;color:var(--texto-2,#6b7280);white-space:nowrap;font-weight:600}
+  .difB.ch{min-width:96px;align-items:flex-end} .difB.ch .br{width:96px} .difB.ch .tx{white-space:normal;text-align:right;line-height:1.35}
+  .difB .tx .mas{color:#E0710B;font-weight:700} .difB .tx .menos{color:#2b7d99;font-weight:700}
+  .pill.dmas{background:rgba(249,132,25,.14);color:#E0710B}
+  .pill.dmenos{background:rgba(79,168,196,.16);color:#2b7d99}
+  .cifra .v.dmas{color:#E0710B} .cifra .v.dmenos{color:#2b7d99}
+</style>
+<script>/* diferencia-barra-v1 */
+function odDifBarra(cot, comp, impacto, chico){
+  cot = Number(cot) || 0; comp = Number(comp) || 0;
+  var f = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+  var MARCA = 80;   /* la rayita (lo cotizado) va al 80% del ancho; el 20% restante es para lo que excede */
+  var azul = 0, nar = 0, txt;
+  /* Diferencia a mostrar: la del servidor si viene (impacto de precio); si no, solo el excedente. */
+  var dif = (impacto != null) ? Number(impacto) || 0 : (comp > cot ? comp - cot : 0);
+  if (cot <= 0) {
+    if (comp <= 0) return '<span class="difB' + (chico ? ' ch' : '') + '"><span class="tx">—</span></span>';
+    nar = 100;
+    txt = '<span class="mas">▲ ' + f.format(comp) + ' sin cotizar</span>';
+  } else {
+    azul = Math.min(comp, cot) / cot * MARCA;
+    if (comp > cot) nar = Math.min((comp - cot) / cot, 0.25) * MARCA;
+    var pct = comp / cot * 100;
+    var pctTx = (pct > 0 && pct < 1) ? '<1' : String(Math.round(pct));
+    if (comp <= 0) txt = 'Sin compras aún';
+    else {
+      txt = pctTx + '% comprado';
+      if (dif >= 1) txt += ' · <span class="mas">▲ ' + f.format(dif) + ' de más</span>';
+      else if (dif <= -1) txt += ' · <span class="menos">▼ ' + f.format(-dif) + ' de menos</span>';
+      else if (Math.abs(comp - cot) < 1) txt = '100% · exacto';
+    }
+  }
+  var t = 'Cotizado ' + f.format(cot) + ' · Comprado ' + f.format(comp) +
+          (dif >= 1 ? ' · Pagamos de más ' + f.format(dif) : dif <= -1 ? ' · Pagamos de menos ' + f.format(-dif) : '');
+  var barra = '<span class="br">' +
+    (azul > 0 ? '<i style="width:' + azul.toFixed(1) + '%"></i>' : '') +
+    (nar > 0 ? '<i class="sb" style="left:' + (cot <= 0 ? 0 : MARCA) + '%;width:' + nar.toFixed(1) + '%' + (cot <= 0 ? ';border-radius:99px' : '') + '"></i>' : '') +
+    (cot > 0 ? '<b></b>' : '') + '</span>';
+  return '<span class="difB' + (chico ? ' ch' : '') + '" title="' + t + '">' + barra + '<span class="tx">' + txt + '</span></span>';
+}
+</script>
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <!-- ═══ Barra lateral ═══ -->
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav" data-ruta="tablero"><span class="ic">🎛️</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">&#128197;</span>Calendario</button>
+    <button class="nav" data-ruta="cotizacion" data-permiso="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav on" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav" data-ruta="inventario" data-permiso="inventario"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+    <button class="nav" data-ruta="cobranza" data-permiso="cobranza"><span class="ic">💰</span>Cobranza</button>
+    <button class="nav" data-ruta="polizas" data-permiso="polizas"><span class="ic">🛡️</span>Pólizas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav" data-ruta="proveedores" data-permiso="proveedores"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+    <button class="nav" data-ruta="avisos" data-permiso="avisos"><span class="ic">🔔</span>Avisos</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0">
+          <div class="n" id="quienN">—</div>
+          <div class="r" id="quienR">—</div>
+        </div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  
+  <!-- ═══ Principal ═══ -->
+  <div class="principal">
+
+    <!-- ── Cabecera: vista lista ── -->
+    <header class="cabecera" id="cabLista">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div>
+        <div class="titulo">Proyectos</div>
+        <div class="bajada" id="bajada">Cargando…</div>
+      </div>
+      <div class="acciones">
+        <button class="btn sec" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro">🌙</button>
+        <button class="btn sec" onclick="cargarLista()">↻<span class="rotulo"> Actualizar</span></button>
+      </div>
+    </header>
+
+    <!-- ── Cabecera: vista expediente ── -->
+    <div id="expCab" class="expCab" style="display:none">
+      <button class="btn sec" onclick="volverLista()">←<span class="rotulo"> Todos</span></button>
+      <div>
+        <div class="nom" id="expNom">—</div>
+        <div class="meta" id="expMeta">—</div>
+      </div>
+      <div class="crece"></div>
+      <button class="btn sec" id="btnArchivar" onclick="archivarProyecto()">🗄️<span class="rotulo"> Archivar</span></button>
+      <button class="btn sec" id="btnEditar" onclick="toggleEditar()">✏️<span class="rotulo"> Editar</span></button>
+    </div>
+
+    <!-- ── Pestañas (solo expediente) ── -->
+    <div class="pestanas" id="pestanas" style="display:none" role="tablist">
+      <button class="pestana" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+      <button class="pestana" role="tab" data-tab="materiales" aria-selected="false">Materiales</button>
+      <button class="pestana" role="tab" data-tab="visitas" aria-selected="false">Visitas</button>
+      <button class="pestana" role="tab" data-tab="compras" aria-selected="false">Compras</button>
+      <button class="pestana" role="tab" data-tab="cotizaciones" aria-selected="false">Cotizaciones</button>
+      <button class="pestana" role="tab" data-tab="administrativo" id="tabAdm" aria-selected="false" style="display:none">Administrativo</button>
+    </div>
+
+    <main class="lienzo">
+      <!-- ── Vista: lista de proyectos ── -->
+      <div id="vistaLista">
+        <div class="tarjeta" style="margin-bottom:0">
+          <div class="buscador">
+            <span class="lupa">⌕</span>
+            <input id="q" type="text" autocomplete="off" placeholder="Buscar por nombre, cliente o folio…" oninput="pintaLista()">
+          </div>
+          <div class="filtros" id="filtros"></div>
+          <div class="listaDoc conDesliz" id="envLista">
+            <div class="tablaWrap">
+              <table>
+                <thead id="thLista"></thead>
+                <tbody id="tbLista"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Vista: expediente de obra ── -->
+      <div id="vistaExp" style="display:none">
+
+        <!-- Editar (oculto hasta que presionen ✏️) -->
+        <div id="panelEditar" class="tarjeta" style="display:none;margin-bottom:18px">
+          <h3 class="tituloTarj">Editar proyecto</h3>
+          <div class="editRow"><label>Nombre</label><input id="edNom" type="text"></div>
+          <div class="editRow"><label>Dirección</label><input id="edDir" type="text"></div>
+          <div class="editRow"><label>Responsable</label><input id="edResp" type="text"></div>
+          <div class="editRow"><label>Estatus</label>
+            <select id="edEst"><option>Abierto</option><option>En proceso de cierre</option><option>Cerrado</option><option>Archivado</option></select>
+          </div>
+          <div class="editRow"><label>Fecha fin</label><input id="edFin" type="date"></div>
+          <div class="editRow"><label>Notas</label><textarea id="edNotas"></textarea></div>
+          <div class="editRow">
+            <label></label>
+            <button class="btn pri" onclick="guardarEdicion()">Guardar</button>
+            <button class="btn sec" onclick="toggleEditar()">Cancelar</button>
+          </div>
+        </div>
+
+        <!-- Resumen -->
+        <div class="seccion-exp vis" data-sec="resumen" id="secResumen"></div>
+        <!-- Materiales -->
+        <div class="seccion-exp" data-sec="materiales" id="secMateriales"></div>
+        <!-- Visitas -->
+        <div class="seccion-exp" data-sec="visitas" id="secVisitas"></div>
+        <!-- Compras -->
+        <div class="seccion-exp" data-sec="compras" id="secCompras"></div>
+        <!-- Cotizaciones -->
+        <div class="seccion-exp" data-sec="cotizaciones" id="secCotizaciones"></div>
+        <div class="seccion-exp" data-sec="administrativo" id="secAdministrativo"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="capa" id="capa"><div class="giro"></div><p id="capaTxt">Cargando proyectos…</p></div>
+
+<script>
+/* ═══════════════════ Proyectos · Orange Domotics ═══════════════════
+   Expediente de obra: lista de proyectos → clic → cabecera + pestañas
+   (Resumen · Materiales · Visitas · Compras · Cotizaciones).
+
+   Los proyectos nacen al autorizar una cotización; no hay "Nuevo proyecto"
+   desde aquí. La edición rápida (nombre, dirección, estatus, responsable,
+   notas, fecha fin) sí se permite, para no tener que tocar la BD a mano. */
+
+var TOKEN = localStorage.getItem('od_token') || '';
+var $ = function(id){ return document.getElementById(id); };
+var pesos = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:0});
+var pesosC = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+/* cotizacion-moneda-v2: cotización en dólares → se muestra en dólares y su equivalente en pesos al tipo de cambio estimado */
+function cmon(c, n){ n = Number(n) || 0; if (c.moneda !== 'USD') return pesos.format(n); var tc = Number(c.tipo_cambio) || 1; return 'US$' + new Intl.NumberFormat('es-MX',{maximumFractionDigits:0}).format(n) + '<br><small style="color:var(--texto-3)">≈ ' + pesos.format(n*tc) + ' · TC ' + tc + '</small>'; }
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+function ir(ruta){ window.location.href = '/?p=' + ruta; }
+
+function salir(){
+  google.script.run.withSuccessHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).withFailureHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).cerrarSesion(TOKEN);
+}
+
+function expirada(){
+  var c = $('capa'); c.classList.remove('oculta');
+  c.innerHTML = '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p>' +
+    '<p>Inicia sesión de nuevo para continuar.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   ESTADO GLOBAL
+   ══════════════════════════════════════════════════════════════════════ */
+var LISTA = [], FILTRO = 'todos', VE_PRECIOS = false;
+var PROY = null;        // proyecto actual abierto
+var TAB = 'resumen';    // pestaña activa
+var DATOS_MAT = null, DATOS_VIS = null, DATOS_CMP = null;  // caché por pestaña
+var EDITANDO = false;
+
+function dia(f){
+  var s = String(f || '').slice(0, 10);
+  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!p) return s;
+  var MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return (+p[3]) + ' ' + MES[(+p[2]) - 1] + ' ' + p[1].slice(2);
+}
+function horas(min){
+  if (min == null) return '';
+  var h = Math.floor(min / 60), m = min % 60;
+  return h + ':' + (m < 10 ? '0' : '') + m;
+}
+function horasNum(h){ return h == null ? '—' : h.toFixed(1); }
+function colorDesfase(v){ return v > 0 ? 'dmas' : v < 0 ? 'dmenos' : 'gris'; }   /* diferencia-barra-v1: sin rojo ni verde */
+
+/* ══════════════════════════════════════════════════════════════════════
+   VISTA 1: LISTA DE PROYECTOS
+   ══════════════════════════════════════════════════════════════════════ */
+function filtrosLista(){
+  var a = LISTA;
+  var fArr = [
+    ['todos', 'Todos', a.length],
+    ['abierto', 'Abiertos', a.filter(function(p){ return p.estatus === 'Abierto'; }).length],
+    ['cierre', 'En cierre', a.filter(function(p){ return /cierre/i.test(p.estatus); }).length],
+    ['cerrado', 'Cerrados', a.filter(function(p){ return p.estatus === 'Cerrado'; }).length],
+    ['archivado', 'Archivados', a.filter(function(p){ return p.estatus === 'Archivado'; }).length]
+  ];
+  if (VE_PRECIOS) {
+    fArr.push(['sobrecosto', 'Con sobrecosto', a.filter(function(p){ return p.desfase > 0; }).length]);
+  }
+  $('filtros').innerHTML = fArr.map(function(d){
+    return '<button class="filtro" data-f="' + d[0] + '" aria-pressed="' + (FILTRO === d[0]) + '">' +
+           esc(d[1]) + '<span class="n">' + d[2] + '</span></button>';
+  }).join('');
+  $('filtros').querySelectorAll('.filtro').forEach(function(b){
+    b.addEventListener('click', function(){ FILTRO = b.dataset.f; filtrosLista(); pintaLista(); });
+  });
+}
+
+function pasaFiltro(p){
+  if (FILTRO === 'abierto')    return p.estatus === 'Abierto';
+  if (FILTRO === 'cierre')     return /cierre/i.test(p.estatus);
+  if (FILTRO === 'cerrado')    return p.estatus === 'Cerrado';
+  if (FILTRO === 'archivado')  return p.estatus === 'Archivado';
+  if (FILTRO === 'sobrecosto') return p.desfase > 0 && p.estatus !== 'Archivado';
+  /* 'Todos' incluye todos los proyectos incluyendo archivados. */
+  return true;
+}
+
+function pintaLista(){
+  var q = $('q').value.sa().trim();
+  var arr = LISTA.filter(function(p){
+    if (!pasaFiltro(p)) return false;
+    if (!q) return true;
+    return [p.id, (p.cotFolios || []).join(' '), p.nombre, p.cliente, p.responsable, p.estatus].join(' ').sa().indexOf(q) >= 0;   /* proyecto-folio-cot-v1 */
+  });
+  $('thLista').innerHTML = '<tr><th>Folio / Cotización</th><th>Proyecto</th><th class="ocultaChico">Cliente</th>' +
+    (VE_PRECIOS ? '<th class="num ocultaMini">Venta</th><th class="ocultaMini" style="min-width:160px">Comprado contra cotizado</th>' : '') +
+    '<th class="ocultaChico">Estatus</th></tr>';
+
+  var total = LISTA.length;
+  $('bajada').textContent = arr.length === total
+    ? total + ' proyecto' + (total !== 1 ? 's' : '')
+    : arr.length + ' de ' + total + ' proyectos';
+
+  if (!arr.length) {
+    $('tbLista').innerHTML = '<tr><td colspan="7"><div class="sinDatos">' +
+      '<span class="ic">🏗️</span><b>Sin resultados</b></div></td></tr>';
+    return;
+  }
+  $('tbLista').innerHTML = arr.map(function(p){
+    var est = p.estatus || 'Abierto';
+    var clsEst = est === 'Archivado' ? 'gris' : est === 'Cerrado' ? 'ok' : /cierre/i.test(est) ? 'ojo' : 'info';
+    var desfH = '';
+    if (VE_PRECIOS) {
+      var dCls = colorDesfase(p.desfase);
+      desfH = '<td class="num ocultaMini">' + pesos.format(p.meta.venta) + '</td>' +
+              '<td class="ocultaMini">' + odDifBarra(p.meta && p.meta.costoMaterial, p.comprado && p.comprado.importe, null) + '</td>';   /* diferencia-barra-v1 */
+    }
+    return '<tr class="clic" data-id="' + esc(p.id) + '">' +
+      '<td><span class="folio">' + esc(p.id) + '</span>' + ((p.cotFolios || []).length ? '<div class="sub2">' + esc(p.cotFolios.join(', ')) + '</div>' : '') + '</td>' +
+      '<td>' + esc(p.nombre) + '<div class="sub2">' + esc(p.responsable || '') + '</div></td>' +
+      '<td class="ocultaChico">' + esc(p.cliente) + '</td>' +
+      desfH +
+      '<td class="ocultaChico"><span class="pill ' + clsEst + '">' + esc(est) + '</span></td>' +
+      '</tr>';
+  }).join('');
+  $('tbLista').querySelectorAll('tr[data-id]').forEach(function(tr){
+    tr.addEventListener('click', function(){ abrirProyecto(tr.dataset.id); });
+  });
+}
+
+function mostrarLista(){
+  $('vistaLista').style.display = '';
+  $('vistaExp').style.display = 'none';
+  $('cabLista').style.display = '';
+  $('expCab').style.display = 'none';
+  $('pestanas').style.display = 'none';
+  $('panelEditar').style.display = 'none';
+  EDITANDO = false;
+}
+
+function volverLista(){
+  PROY = null; DATOS_MAT = null; DATOS_VIS = null; DATOS_CMP = null;
+  mostrarLista();
+  filtrosLista(); pintaLista();
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   VISTA 2: EXPEDIENTE DE OBRA
+   ══════════════════════════════════════════════════════════════════════ */
+function abrirProyecto(id){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando expediente…';
+  google.script.run.withSuccessHandler(function(p){
+    PROY = p; DATOS_MAT = null; DATOS_VIS = null; DATOS_CMP = null;
+    TAB = 'resumen';
+    mostrarExpediente();
+    $('capa').classList.add('oculta');
+  }).withFailureHandler(function(e){
+    alerta(e); $('capa').classList.add('oculta');
+  }).getProyecto(TOKEN, id);
+}
+
+function actualizaBtnArchivar(){
+  var b = $('btnArchivar'); if (!b || !PROY) return;
+  var arch = (PROY.estatus === 'Archivado');
+  b.querySelector('.rotulo').textContent = arch ? ' Desarchivar' : ' Archivar';
+  b.firstChild.textContent = arch ? '📤' : '🗄️';
+}
+function mostrarExpediente(){
+  actualizaBtnArchivar();
+  $('vistaLista').style.display = 'none';
+  $('vistaExp').style.display = '';
+  $('cabLista').style.display = 'none';
+  $('expCab').style.display = '';
+  $('pestanas').style.display = '';
+  // Cabecera
+  var _cots = (PROY.cotizaciones || []).filter(function(c){ return c.estatus !== 'Cancelada'; }).map(function(c){ return c.id; });
+  $('expNom').textContent = PROY.id + (_cots.length ? ' / ' + _cots.join(', ') : '') + ' · ' + (PROY.nombre || '—');
+  $('expMeta').textContent = (PROY.cliente || '—') +
+    (PROY.fecha_inicio ? ' · desde ' + dia(PROY.fecha_inicio) : '');
+  // Pintar pestaña activa
+  verTab(TAB);
+}
+
+function verTab(tab){
+  TAB = tab;
+  document.querySelectorAll('.pestana').forEach(function(b){
+    b.setAttribute('aria-selected', b.dataset.tab === tab);
+  });
+  document.querySelectorAll('.seccion-exp').forEach(function(s){
+    s.classList.toggle('vis', s.dataset.sec === tab);
+  });
+  if (tab === 'resumen')       pintaResumen();
+  else if (tab === 'materiales')  cargarMateriales();
+  else if (tab === 'visitas')     cargarVisitas();
+  else if (tab === 'compras')     cargarCompras();
+  else if (tab === 'cotizaciones') pintaCotizaciones();
+  else if (tab === 'administrativo') cargarAdmin();
+}
+
+/* ── Resumen ── */
+function pintaResumen(){
+  var m = PROY.meta, c = PROY.comprado;
+  var desfase = (c.importe || 0) - (m.costoMaterial || 0);
+  var est = PROY.estatus || 'Abierto';
+  var clsEst = est === 'Cerrado' ? 'ok' : /cierre/i.test(est) ? 'ojo' : 'info';
+
+  var h = '<div class="kpis">';
+  h += '<div class="kpi"><div class="et">Estatus</div><div class="nu" style="font-size:18px;padding-top:4px">' +
+       '<span class="pill ' + clsEst + '" style="font-size:13px">' + esc(est) + '</span></div>' +
+       '<div class="pie">desde ' + dia(PROY.fecha_inicio) + '</div></div>';
+  h += '<div class="kpi"><div class="et">Cotizaciones</div><div class="nu">' + m.cotizaciones + '</div>' +
+       '<div class="pie">autorizada' + (m.cotizaciones !== 1 ? 's' : '') + '</div></div>';
+  h += '<div class="kpi"><div class="et">Compras</div><div class="nu">' + (c.renglones || 0) + '</div>' +
+       '<div class="pie">renglones de entrada</div></div>';
+  // Visitas: se cargan async, por ahora no las tenemos directo; se muestran al ir a esa pestaña
+  h += '<div class="kpi"><div class="et">Reportes</div><div class="nu" id="kpiRep">…</div>' +
+       '<div class="pie" id="kpiRepPie">cargando</div></div>';
+  h += '</div>';
+
+  if (VE_PRECIOS) {
+    h += '<div class="dosCol">';
+    // Resumen económico
+    h += '<div class="tarjeta"><h3 class="tituloTarj">Resumen económico</h3><div class="scrollx"><table style="min-width:0">' +
+         '<thead><tr><th>Concepto</th><th class="num">Cotizado</th><th class="num">Real</th><th class="num">Diferencia</th></tr></thead><tbody>';
+
+    h += '<tr><td>Material</td><td class="num">' + pesos.format(m.costoMaterial) + '</td>' +
+         '<td class="num">' + pesos.format(c.importe) + '</td>' +
+         '<td class="num">' + odDifBarra(m.costoMaterial, c.importe, null, true) + '</td></tr>';   /* diferencia-barra-v1 */
+
+    h += '<tr><td>Mano de obra</td><td class="num">' + pesos.format(m.costoServicio || 0) + '</td>' +
+         '<td class="num">—</td><td class="num"><span class="pill gris">no se compra</span></td></tr>';
+
+    h += '<tr><td><b>Venta</b>' + (m.usdEstimado ? '<br><small style="color:var(--texto-3)">incluye dólares a tipo de cambio estimado</small>' : '') + '</td><td class="num"><b>' + pesos.format(m.venta) + '</b></td>' +
+         '<td class="num">—</td><td class="num"></td></tr>';
+
+    var utilReal = (m.venta || 0) - (c.importe || 0) - (m.costoServicio || 0);
+    var difUtil = utilReal - (m.utilidad || 0);
+    h += '<tr><td><b>Utilidad esperada</b></td><td class="num"><b>' + pesos.format(m.utilidad) + '</b></td>' +
+         '<td class="num">' + pesos.format(utilReal) + '</td>' +
+         '<td class="num"><span class="pill ' + colorDesfase(-difUtil) + '">' +
+         (difUtil >= 0 ? '+' : '') + pesos.format(difUtil) + '</span></td></tr>';
+    h += '</tbody></table></div></div>';
+
+    // Estado de obra (conteos de materiales)
+    h += '<div class="tarjeta" id="tarjEstado"><h3 class="tituloTarj">Estado de la obra</h3>' +
+         '<div class="sinDatos">Cargando materiales…</div></div>';
+    h += '</div>';
+  }
+
+  if (PROY.notas) {
+    h += '<div class="tarjeta" style="margin-top:18px"><h3 class="tituloTarj">Notas</h3>' +
+         '<div style="padding:14px 18px;font-size:13px;line-height:1.6;white-space:pre-wrap">' +
+         esc(PROY.notas) + '</div></div>';
+  }
+
+  $('secResumen').innerHTML = h;
+
+  // Cargar conteo de visitas para el KPI
+  google.script.run.withSuccessHandler(function(t){
+    DATOS_VIS = t;
+    $('kpiRep').textContent = t.visitas;
+    $('kpiRepPie').textContent = horasNum(t.horas) + ' horas';
+  }).withFailureHandler(function(){
+    $('kpiRep').textContent = '?';
+    $('kpiRepPie').textContent = 'error';
+  }).trabajoDeProyecto(TOKEN, PROY.id);
+
+  // Cargar estado de la obra (conteos de materiales)
+  if (VE_PRECIOS) {
+    google.script.run.withSuccessHandler(function(d){
+      DATOS_MAT = d;
+      pintaEstadoObra(d);
+    }).withFailureHandler(function(){
+      var el = $('tarjEstado');
+      if (el) el.querySelector('.sinDatos').textContent = 'Error al cargar materiales.';
+    }).datosDeProyecto(TOKEN, PROY.id);
+  }
+}
+
+function pintaEstadoObra(d){
+  var el = $('tarjEstado');
+  if (!el || !d || !d.materiales) return;
+  var mats = d.materiales;
+  var total = mats.length;
+  var listos = mats.filter(function(m){ return m.cotizada > 0 && (m.instalada + (m.devuelta||0)) >= m.cotizada; }).length;
+  var enProc = mats.filter(function(m){ return (m.instalada + (m.devuelta||0)) > 0 && (m.instalada + (m.devuelta||0)) < (m.cotizada || m.comprada); }).length;
+  var sinComp = mats.filter(function(m){ return m.comprada === 0 && m.cotizada > 0; }).length;
+  var conAdic = mats.filter(function(m){ return m.adicional > 0; }).length;
+
+  var h = '<div class="scrollx" style="padding:0"><table style="min-width:0"><tbody>';
+  h += '<tr><td>Materiales referenciados</td><td class="num">' + total + '</td></tr>';
+  h += '<tr><td>Ya instalados por completo</td><td class="num"><span class="pill ok">' + listos + '</span></td></tr>';
+  h += '<tr><td>En proceso</td><td class="num"><span class="pill ojo">' + enProc + '</span></td></tr>';
+  h += '<tr><td>Sin comprar todavía</td><td class="num"><span class="pill mal">' + sinComp + '</span></td></tr>';
+  h += '<tr><td>Con material adicional</td><td class="num"><span class="pill ojo">' + conAdic + '</span></td></tr>';
+  h += '</tbody></table></div>';
+  el.innerHTML = '<h3 class="tituloTarj">Estado de la obra</h3>' + h;
+}
+
+/* ── Materiales ── */
+function cargarMateriales(){
+  if (DATOS_MAT) { pintaMateriales(DATOS_MAT); return; }
+  $('secMateriales').innerHTML = '<div class="sinDatos">Cargando materiales…</div>';
+  google.script.run.withSuccessHandler(function(d){
+    DATOS_MAT = d; pintaMateriales(d);
+  }).withFailureHandler(function(e){ $('secMateriales').innerHTML = '<div class="sinDatos">' + esc(e && e.message || e) + '</div>'; })
+    .datosDeProyecto(TOKEN, PROY.id);
+}
+
+function pintaMateriales(d){
+  if (!d || !d.materiales || !d.materiales.length) {
+    $('secMateriales').innerHTML = '<div class="sinDatos"><span class="ic">📦</span>Este proyecto no tiene materiales referenciados.</div>';
+    return;
+  }
+  var mats = d.materiales;
+  var h = '<div class="tarjeta"><h3 class="tituloTarj">Avance por material <span style="font-weight:400;color:var(--texto-3);font-size:12.5px">· ' + mats.length + ' materiales</span></h3>';
+  h += '<div class="scrollx"><table><thead><tr><th>Material</th><th class="num">Cotizado</th>' +
+       '<th class="num">Comprado</th><th class="num">Instalado</th><th style="width:170px">Avance</th>' +
+       '<th class="num">Falta</th></tr></thead><tbody>';
+
+  mats.forEach(function(m){
+    var meta = m.cotizada > 0 ? m.cotizada : m.comprada;
+    /* Resuelto = lo instalado + lo devuelto al almacén (ese material ya se
+       contabilizó y no va a instalarse), para que el avance cierre en 100%. */
+    var resuelto = (m.instalada || 0) + (m.devuelta || 0);
+    var pct = meta > 0 ? Math.min(100, Math.round(resuelto * 100 / meta)) : 0;
+    var color = pct >= 100 ? 'var(--verde)' : pct > 0 ? 'var(--naranja)' : 'var(--rojo)';
+    var falta = m.pendiente;
+    var faltaH;
+    if (m.comprada === 0 && m.cotizada > 0 && m.devuelta === 0) faltaH = '<span class="pill mal">sin comprar</span>';
+    else if (falta <= 0) faltaH = '<span class="pill ok">listo</span>';
+    else faltaH = String(falta);
+
+    var adicH = m.adicional > 0 ? '<br><span class="pill ojo">adicional: ' + m.adicional + '</span>' : '';
+    var devH = m.devuelta > 0 ? '<br><span class="pill gris">devuelto: ' + m.devuelta + '</span>' : '';
+
+    var abrible = m.comprada > 0;
+    var marca = abrible ? '<span class="verMas" id="mk_' + esc(m.id) + '">▸</span> ' : '';
+    h += '<tr' + (abrible ? ' class="clic" onclick="toggleMat(\'' + esc(m.id) + '\')"' : '') + '>' +
+         '<td>' + marca + esc(m.nombre) + adicH + devH + '</td>' +
+         '<td class="num">' + (m.cotizada || '—') + '</td>' +
+         '<td class="num">' + (m.comprada || '—') + '</td>' +
+         '<td class="num">' + m.instalada + '</td>' +
+         '<td><div class="barra"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
+         '<td class="num">' + faltaH + '</td></tr>';
+    if (abrible) h += '<tr id="det_' + esc(m.id) + '" style="display:none"><td colspan="6" class="detOE"><div class="sinDatos" style="padding:10px">Cargando órdenes…</div></td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  $('secMateriales').innerHTML = h;
+}
+
+/* ── Visitas ── */
+function cargarVisitas(){
+  if (DATOS_VIS) { pintaVisitas(DATOS_VIS); return; }
+  $('secVisitas').innerHTML = '<div class="sinDatos">Cargando visitas…</div>';
+  google.script.run.withSuccessHandler(function(t){
+    DATOS_VIS = t; pintaVisitas(t);
+  }).withFailureHandler(function(e){ $('secVisitas').innerHTML = '<div class="sinDatos">' + esc(e && e.message || e) + '</div>'; })
+    .trabajoDeProyecto(TOKEN, PROY.id);
+}
+
+function pintaVisitas(t){
+  if (!t.filas || !t.filas.length) {
+    $('secVisitas').innerHTML = '<div class="sinDatos"><span class="ic">📝</span>No hay reportes de servicio ligados a este proyecto.</div>';
+    return;
+  }
+  var h = '<div class="tarjeta"><h3 class="tituloTarj">Visitas y horas <span style="font-weight:400;color:var(--texto-3);font-size:12.5px">· ' + t.visitas + ' visitas · ' + horasNum(t.horas) + ' h</span></h3>';
+  h += '<div class="scrollx"><table><thead><tr><th>Reporte</th><th class="ocultaChico">Fecha</th><th>Técnico</th>' +
+       '<th class="ocultaMini">Tipo</th><th class="ocultaMini">Entrada</th><th class="ocultaMini">Salida</th>' +
+       '<th class="num">Horas</th></tr></thead><tbody>';
+  t.filas.forEach(function(v){
+    h += '<tr class="clic" onclick="verRep(\'' + esc(v.folio) + '\')"><td><span class="folio">' + esc(v.folio) + '</span></td>' +
+         '<td class="fecha ocultaChico">' + esc(dia(v.fecha)) + '</td>' +
+         '<td>' + esc(v.tecnico) + '</td>' +
+         '<td class="ocultaMini">' + esc(v.tipo || '') + '</td>' +
+         '<td class="ocultaMini">' + esc(v.horaInicio || '—') + '</td>' +
+         '<td class="ocultaMini">' + esc(v.horaFin || '—') + '</td>' +
+         '<td class="num">' + (v.horas != null ? v.horas.toFixed(1) : '—') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  if (t.sinHora > 0) {
+    h += '<div class="notaPie">' + t.sinHora + ' reporte(s) sin hora de entrada/salida. Cuentan como visita, no como tiempo.</div>';
+  }
+  h += '<div class="notaPie">Las horas de trabajo nunca se convierten a pesos: no existe tarifa por hora en ninguna tabla.</div>';
+  h += '</div>';
+  $('secVisitas').innerHTML = h;
+}
+
+/* ── Compras (comparativo) ── */
+function cargarCompras(){
+  if (DATOS_CMP) { pintaCompras(DATOS_CMP); return; }
+  $('secCompras').innerHTML = '<div class="sinDatos">Cargando comparativo…</div>';
+  google.script.run.withSuccessHandler(function(d){
+    DATOS_CMP = d; pintaCompras(d);
+  }).withFailureHandler(function(e){ $('secCompras').innerHTML = '<div class="sinDatos">' + esc(e && e.message || e) + '</div>'; })
+    .comparativoCompras(TOKEN, PROY.id);
+}
+
+function pintaCompras(d){
+  if (!d || !d.filas || !d.filas.length) {
+    $('secCompras').innerHTML = '<div class="sinDatos"><span class="ic">🛒</span>Sin materiales cotizados ni comprados para este proyecto.</div>';
+    return;
+  }
+  var h = bloquePendientesCmp(d) + '<div class="tarjeta"><h3 class="tituloTarj" style="padding:14px 18px 12px;margin:0">Comparativo cotizado vs comprado</h3>';
+  h += '<div class="scrollx"><table style="min-width:700px"><thead><tr><th>Material</th><th class="num">Cant. Cot.</th>' +
+       '<th class="num">Cant. Comp.</th><th class="num">Costo Cot.</th><th class="num">Costo Real</th>' +
+       '<th class="num">Impacto</th></tr></thead><tbody>';
+  d.filas.forEach(function(r){
+    var cls = colorDesfase(r.impactoPrecio);
+    var notas = [];
+    if (r.noCotizado) notas.push('<span class="pill ojo">no cotizado</span>');
+    if (r.noComprado) notas.push('<span class="pill gris">sin comprar</span>');
+    if (r.sinCosto > 0) notas.push('<span class="pill ojo">' + r.sinCosto + ' sin costo</span>');
+    var notaH = notas.length ? '<br>' + notas.join(' ') : '';
+    /* Cambio de modelo: vincular un comprado-no-cotizado con un cotizado pendiente,
+       o mostrar/quitar la vinculación en el renglón cotizado. */
+    if (r.noCotizado) {
+      notaH += '<br><button type="button" class="btnMini" onclick="abrirVincular(\'' + esc(r.idMaterial) + '\')">🔗 Vincular a cotizado</button>';
+    }
+    if (r.sustitutos && r.sustitutos.length) {
+      notaH += '<br><span class="pill info">cubierto por: ' + r.sustitutos.map(function(s){ return esc(s.nombre); }).join(', ') + '</span>' +
+               r.sustitutos.map(function(s){ return ' <a class="linkQuita" onclick="desvincular(\'' + esc(s.id) + '\')">quitar</a>'; }).join('');
+    }
+
+    h += '<tr><td>' + esc(r.descripcion) + notaH + '</td>' +
+         '<td class="num">' + (r.cantCotizada || '—') + '</td>' +
+         '<td class="num">' + (r.cantComprada || '—') + '</td>' +
+         '<td class="num">' + pesosC.format(r.costoCotizado) + '</td>' +
+         '<td class="num">' + pesosC.format(r.costoReal) + '</td>' +
+         '<td class="num"><span class="pill ' + cls + '">' +
+         (r.impactoPrecio > 0 ? '+' : '') + pesos.format(r.impactoPrecio) + '</span></td></tr>';
+  });
+  h += '</tbody></table></div>';
+
+  // Totales
+  h += '<div class="scrollx" style="border-top:2px solid var(--linea)"><table style="min-width:0"><tbody>';
+  h += '<tr><td><b>Total cotizado</b></td><td class="num"><b>' + pesos.format(d.totalCotizado) + '</b></td></tr>';
+  h += '<tr><td><b>Total comprado</b></td><td class="num"><b>' + pesos.format(d.totalReal) + '</b></td></tr>';
+  var impCls = colorDesfase(d.impactoPrecio);
+  h += '<tr><td><b>Impacto precio</b></td><td class="num"><span class="pill ' + impCls + '">' +
+       (d.impactoPrecio > 0 ? '+' : '') + pesos.format(d.impactoPrecio) + '</span></td></tr>';
+  if (d.pendienteComprar > 0) {
+    h += '<tr><td>Pendiente de comprar</td><td class="num">' + pesos.format(d.pendienteComprar) + '</td></tr>';
+  }
+  if (d.renglonesSinCosto > 0) {
+    h += '<tr><td>Renglones sin costo</td><td class="num"><span class="pill ojo">' + d.renglonesSinCosto + '</span></td></tr>';
+  }
+  h += '</tbody></table></div>';
+
+  if (d.costoServicio > 0) {
+    h += '<div class="notaPie">Mano de obra cotizada: ' + pesos.format(d.costoServicio) +
+         ' (venta: ' + pesos.format(d.ventaServicio) + '). No se compra, por eso no cuenta en el sobrecosto.</div>';
+  }
+  h += '</div>';
+  $('secCompras').innerHTML = h;
+}
+
+/* pendientes-compras-v1 — Pendientes por comprar (alternativa A) */
+var CMP_VER = 'pend';
+function cmpVer(v){ CMP_VER = v; if (DATOS_CMP) pintaCompras(DATOS_CMP); }
+function bloquePendientesCmp(d){
+  var cot = ((d && d.filas) || []).filter(function(r){ return r.cantCotizada > 0; });
+  if (!cot.length) return '';
+  var cantP = function(r){ return r.cantPendiente != null ? r.cantPendiente : Math.max(0, (r.cantCotizada || 0) - (r.cantComprada || 0)); };
+  var montoP = function(r){ return r.pendiente != null ? r.pendiente : cantP(r) * (r.costoCotizado || 0); };
+  var pend = cot.filter(function(r){ return cantP(r) > 0; }).sort(function(a, b){ return montoP(b) - montoP(a); });
+  var totPend = d.pendienteComprar != null ? d.pendienteComprar : pend.reduce(function(a, r){ return a + montoP(r); }, 0);
+  var totCot = cot.reduce(function(a, r){ return a + (r.importeCotizado != null ? r.importeCotizado : (r.cantCotizada || 0) * (r.costoCotizado || 0)); }, 0);
+  var avance = totCot > 0 ? Math.max(0, Math.min(100, Math.round((1 - totPend / totCot) * 100))) : 0;
+  var h = '<div class="kpis">';
+  h += '<div class="kpi"><div class="et">Pendiente por comprar</div><div class="nu" style="color:' + (totPend > 0 ? 'var(--ambar)' : 'var(--verde)') + '">' + pesos.format(totPend) + '</div><div class="pie">valuado al costo cotizado</div></div>';
+  h += '<div class="kpi"><div class="et">Materiales con faltante</div><div class="nu">' + pend.length + ' <span style="font-size:14px;font-weight:500;color:var(--texto-3)">de ' + cot.length + '</span></div><div class="pie">cotizados en este proyecto</div></div>';
+  h += '<div class="kpi"><div class="et">Avance de compras</div><div class="pcFila" style="margin-top:10px"><div class="pcBarra' + (avance >= 100 ? ' ok' : '') + '" style="flex-grow:1"><i style="width:' + avance + '%"></i></div><div class="nu" style="margin-top:0;font-size:20px">' + avance + '%</div></div></div>';
+  h += '</div>';
+  var lista = CMP_VER === 'todos' ? pend.concat(cot.filter(function(r){ return cantP(r) <= 0; })) : pend;
+  h += '<div class="tarjeta pcTarj"><div class="pcCab" style="padding:14px 18px 12px"><h3 class="tituloTarj" style="padding:0;margin:0">Pendientes por comprar</h3>' +
+       '<div class="filtros"><button type="button" class="filtro" aria-pressed="' + (CMP_VER !== 'todos') + '" onclick="cmpVer(\'pend\')">Solo pendientes<span class="n">' + pend.length + '</span></button>' +
+       '<button type="button" class="filtro" aria-pressed="' + (CMP_VER === 'todos') + '" onclick="cmpVer(\'todos\')">Todos<span class="n">' + cot.length + '</span></button></div></div>';
+  if (!lista.length) {
+    h += '<div class="sinDatos" style="padding:26px 20px"><span class="pill ok">Todo lo cotizado ya se compró</span></div></div>';
+    return h;
+  }
+  h += '<div class="scrollx"><table style="min-width:640px"><thead><tr><th>Material</th><th class="num">Cotiz.</th><th class="num">Comprado</th><th class="num">Pendiente</th><th>Avance</th><th class="num">Monto pend.</th></tr></thead><tbody>';
+  lista.forEach(function(r){
+    var cp = cantP(r), comp = r.cantComprada || 0;
+    var pct = r.cantCotizada > 0 ? Math.max(0, Math.min(100, Math.round((r.cantCotizada - cp) * 100 / r.cantCotizada))) : 0;
+    var chip = cp <= 0 ? '<span class="pill ok">Completo</span>' : (comp <= 0 ? '<span class="pill mal">Sin comprar</span>' : '<span class="pill ojo">Parcial</span>');
+    var sub = (r.sustitutos && r.sustitutos.length) ? '<div class="pcSub">cubierto por: ' + r.sustitutos.map(function(x){ return esc(x.nombre); }).join(', ') + '</div>' : '';
+    h += '<tr><td>' + esc(r.descripcion) + (r.unidad ? '<div class="pcSub">' + esc(r.unidad) + '</div>' : '') + sub + '</td>' +
+         '<td class="num">' + r.cantCotizada + '</td><td class="num">' + (comp || '—') + '</td>' +
+         '<td class="num"><b>' + (cp > 0 ? cp : '—') + '</b></td>' +
+         '<td><div class="pcFila"><div class="pcBarra' + (cp <= 0 ? ' ok' : '') + '" style="flex-grow:1"><i style="width:' + pct + '%"></i></div>' + chip + '</div></td>' +
+         '<td class="num"><b>' + (cp > 0 ? pesos.format(montoP(r)) : '—') + '</b></td></tr>';
+  });
+  h += '</tbody></table></div><div class="notaPie">Pendiente = cotizado menos lo ya comprado para este proyecto. La mano de obra no se compra, por eso no aparece aquí.</div></div>';
+  return h;
+}
+/* ── Desglose de órdenes de entrada por material ── */
+var DET_OE = {};   // caché por material
+function toggleMat(idMat){
+  var det = document.getElementById('det_' + idMat);
+  var mk = document.getElementById('mk_' + idMat);
+  if (!det) return;
+  var abrir = det.style.display === 'none';
+  det.style.display = abrir ? '' : 'none';
+  if (mk) mk.classList.toggle('abierto', abrir);
+  if (abrir && !DET_OE[idMat]) {
+    google.script.run.withSuccessHandler(function(d){
+      DET_OE[idMat] = d; pintaDetOE(idMat, d);
+    }).withFailureHandler(function(e){
+      var c = document.querySelector('#det_' + idMat + ' .detOE'); if (c) c.innerHTML = '<div class="sinDatos" style="padding:10px">' + esc(e && e.message || e) + '</div>';
+    }).entradasDeMaterialEnProyecto(TOKEN, PROY.id, idMat);
+  }
+}
+function pintaDetOE(idMat, d){
+  var cell = document.querySelector('#det_' + idMat + ' td');
+  if (!cell) return;
+  if (!d || !d.ordenes || !d.ordenes.length) {
+    cell.innerHTML = '<div class="sinDatos" style="padding:10px">Sin órdenes de entrada registradas.</div>';
+    return;
+  }
+  var h = '<div style="padding:8px 10px"><table><thead><tr><th>Orden</th><th class="ocultaChico">Fecha</th><th>Proveedor</th><th class="num">Cantidad</th></tr></thead><tbody>';
+  d.ordenes.forEach(function(o){
+    var subs = o.renglones.filter(function(r){ return r.esSustituto; });
+    var nota = subs.length ? '<br><span class="subst">incluye sustituto: ' + subs.map(function(r){ return esc(r.material); }).join(', ') + '</span>' : '';
+    h += '<tr>' +
+      '<td><a class="oe" href="/descargar/orden/entradas/' + encodeURIComponent(o.orden) + '" target="_blank" rel="noopener">' + esc(o.orden) + '</a>' + nota + '</td>' +
+      '<td class="fecha ocultaChico">' + esc(dia(o.fecha)) + '</td>' +
+      '<td>' + esc(o.proveedor || '—') + '</td>' +
+      '<td class="num">' + o.cantidad + ' ' + esc(o.unidad || '') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  cell.innerHTML = h;
+}
+
+/* ── Vinculación por cambio de modelo ── */
+function srvErrP(e){ alert((e && e.message) ? e.message : e); }
+function abrirVincular(idSustituto){
+  var pend = ((DATOS_CMP && DATOS_CMP.filas) || []).filter(function(x){ return x.noComprado; });
+  if (!pend.length) { alert('No hay materiales cotizados pendientes de comprar para vincular en este proyecto.'); return; }
+  cerrarVinc();
+  var ov = document.createElement('div'); ov.className = 'ovVinc'; ov.id = 'ovVinc';
+  var card = '<div class="ovVincCard"><h4>¿Qué material cotizado cubre este modelo?</h4>';
+  pend.forEach(function(x){
+    card += '<button type="button" class="ovVincItem" onclick="event.stopPropagation();vincular(\'' + x.idMaterial + '\',\'' + idSustituto + '\')">' +
+            '<b>' + esc(x.descripcion) + '</b><br><span style="color:#8a8f94;font-size:12px">Cotizado: ' + (x.cantCotizada||0) + ' ' + esc(x.unidad||'') + '</span></button>';
+  });
+  card += '<div style="padding:12px 18px;text-align:right"><button type="button" class="btnMini" onclick="cerrarVinc()">Cancelar</button></div></div>';
+  ov.innerHTML = card;
+  ov.addEventListener('click', function(ev){ if (ev.target === ov) cerrarVinc(); });
+  document.body.appendChild(ov);
+}
+function cerrarVinc(){ var o = document.getElementById('ovVinc'); if (o) o.remove(); }
+function vincular(idCotizado, idSustituto){
+  cerrarVinc();
+  /* Llamar al servidor y recargar sin depender del withSuccessHandler */
+  google.script.run
+    .withSuccessHandler(function(){ DATOS_CMP = null; cargarCompras(); })
+    .withFailureHandler(srvErrP)
+    .vincularSustituto(TOKEN, PROY.id, idCotizado, idSustituto, '');
+  /* Recargar de todas formas después de 1 segundo por si el handler falla */
+  setTimeout(function(){ DATOS_CMP = null; cargarCompras(); }, 1200);
+}
+function desvincular(idSustituto){
+  if (!confirm('¿Quitar esta vinculación de modelo?')) return;
+  google.script.run
+    .withSuccessHandler(function(){ DATOS_CMP = null; cargarCompras(); })
+    .withFailureHandler(srvErrP)
+    .quitarSustituto(TOKEN, PROY.id, idSustituto);
+  setTimeout(function(){ DATOS_CMP = null; cargarCompras(); }, 1200);
+}
+
+/* ── Cotizaciones ── */
+function pintaCotizaciones(){
+  var cots = PROY.cotizaciones || [];
+  if (!cots.length) {
+    $('secCotizaciones').innerHTML = '<div class="sinDatos"><span class="ic">🧾</span>Sin cotizaciones ligadas.</div>';
+    return;
+  }
+  var h = '<div class="tarjeta"><h3 class="tituloTarj">Cotizaciones del proyecto</h3>';
+  h += '<div class="scrollx"><table><thead><tr><th>Folio</th><th class="ocultaChico">Fecha</th><th>Descripción</th>' +
+       (VE_PRECIOS ? '<th class="num">Venta</th><th class="num">Utilidad</th>' : '') +
+       '<th>Estatus</th></tr></thead><tbody>';
+  cots.forEach(function(c){
+    var clsEst = c.estatus === 'Autorizada' ? 'ok' :
+                 c.estatus === 'Rechazada' ? 'mal' :
+                 c.estatus === 'Enviada' ? 'info' : 'gris';
+    h += '<tr class="clic" onclick="verCot(\'' + esc(c.id) + '\')">' +
+         '<td><span class="folio">' + esc(c.id) + '</span></td>' +
+         '<td class="fecha ocultaChico">' + esc(dia(c.fecha)) + '</td>' +
+         '<td>' + esc(c.descripcion || '') + '</td>' +
+         (VE_PRECIOS ? '<td class="num">' + cmon(c, c.subtotal) + '</td>' +
+           '<td class="num">' + cmon(c, c.utilidad) + '</td>' : '') +
+         '<td><span class="pill ' + clsEst + '">' + esc(c.estatus) + '</span></td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  $('secCotizaciones').innerHTML = h;
+}
+
+/* ── Ver la cotización del proyecto aquí mismo (solo lectura) ── */
+function cierraCotVer(){ var e = document.getElementById('cotVer'); if (e) e.remove(); document.removeEventListener('keydown', escCotVer); }
+function escCotVer(ev){ if (ev.key === 'Escape') cierraCotVer(); }
+function verCot(id){
+  cierraCotVer();
+  var ov = document.createElement('div'); ov.id = 'cotVer'; ov.className = 'cotVer';
+  ov.addEventListener('click', function(ev){ if (ev.target === ov) cierraCotVer(); });
+  ov.innerHTML = '<div class="cotVerCaja"><div class="cotVerCab"><div class="t"><h4>' + esc(id) + '</h4><div class="s">Cargando cotización…</div></div></div></div>';
+  document.body.appendChild(ov); document.addEventListener('keydown', escCotVer);
+  google.script.run.withSuccessHandler(function(c){ pintaCotVer(ov, c); })
+    .withFailureHandler(function(e){ ov.querySelector('.s').textContent = 'No se pudo abrir: ' + ((e && e.message) || e); })
+    .verCotizacionProyecto(TOKEN, id);
+}
+function pintaCotVer(ov, c){
+  var vp = c.vePrecios, m = function(n){ return pesosC.format(Number(n) || 0); };
+  var clsEst = c.estatus === 'Autorizada' ? 'ok' : c.estatus === 'Rechazada' ? 'mal' : c.estatus === 'Enviada' ? 'info' : 'gris';
+  var h = '<div class="cotVerCaja"><div class="cotVerCab"><div class="t"><h4>' + esc(c.id) + ' <span class="pill ' + clsEst + '">' + esc(c.estatus) + '</span></h4>' +
+    '<div class="s">' + esc(c.cliente) + (c.atencion ? ' · Atención: ' + esc(c.atencion) : '') + (c.fecha ? ' · ' + esc(dia(c.fecha)) : '') + '</div>' +
+    (c.descripcion ? '<div class="s">' + esc(c.descripcion) + '</div>' : '') + '</div><div class="ac">' +
+    (vp ? '<button class="btn" id="btnCotXls" onclick="cotVerExcel(\'' + esc(c.id) + '\')">⇩ Excel</button>' : '') +
+    '<button class="btn" onclick="ir(\'cotizacion\')">Abrir en el cotizador</button>' +
+    '<button class="btn" onclick="cierraCotVer()">Cerrar</button></div></div><div class="cotVerCuerpo">';
+  if (!c.bloques.length) h += '<div class="sinDatos">Esta cotización no tiene partidas.</div>';
+  c.bloques.forEach(function(b){
+    h += '<h5>' + esc(b.nombre || 'Sin bloque') + '</h5><div class="scrollx"><table><thead><tr><th>Descripción</th><th>Unidad</th><th class="num">Cant.</th>' +
+         (vp ? '<th class="num">P. unitario</th><th class="num">Importe</th>' : '') + '</tr></thead><tbody>';
+    b.partidas.forEach(function(p){
+      var mm = [p.marca, p.modelo].filter(Boolean).join(' ');
+      h += '<tr><td>' + esc(p.descripcion) + (mm ? '<div class="sub">' + esc(mm) + '</div>' : '') + '</td><td>' + esc(p.unidad) + '</td><td class="num">' + p.cantidad + '</td>' +
+           (vp ? '<td class="num">' + m(p.precio) + '</td><td class="num">' + m(p.importe) + '</td>' : '') + '</tr>';
+    });
+    h += '</tbody></table></div>';
+  });
+  if (vp) h += '<div class="cotVerTot"><div><span>Subtotal</span><b>' + m(c.subtotal) + '</b></div><div><span>IVA' + (c.ivaPct != null ? ' (' + c.ivaPct + '%)' : '') + '</span><b>' + m(c.iva) + '</b></div>' +
+               '<div class="g"><span>Total</span><span>' + m(c.total) + '</span></div></div>';
+  ov.innerHTML = h + '</div></div>';
+}
+function cotVerExcel(id){
+  var b = document.getElementById('btnCotXls'); if (b) { b.disabled = true; b.textContent = 'Generando…'; }
+  google.script.run.withSuccessHandler(function(r){ if (b) { b.disabled = false; b.textContent = '⇩ Excel'; } window.location.href = r.url; })
+    .withFailureHandler(function(e){ if (b) { b.disabled = false; b.textContent = '⇩ Excel'; } alert('No se pudo generar: ' + ((e && e.message) || e)); })
+    .exportarCotizacion(TOKEN, id);
+}
+
+/* ── Abrir un reporte de visita aquí mismo (solo lectura) ── */
+function cierraRepVer(){ var e = document.getElementById('repVer'); if (e) e.remove(); document.removeEventListener('keydown', escRepVer); }
+function escRepVer(ev){ if (ev.key === 'Escape') cierraRepVer(); }
+function verRep(folio){
+  cierraRepVer();
+  var ov = document.createElement('div'); ov.id = 'repVer'; ov.className = 'repVer';
+  ov.addEventListener('click', function(ev){ if (ev.target === ov) cierraRepVer(); });
+  ov.innerHTML = '<div class="repVerCaja"><div class="repVerCab"><div class="t"><h4>' + esc(folio) + '</h4><div class="s">Cargando reporte…</div></div></div></div>';
+  document.body.appendChild(ov); document.addEventListener('keydown', escRepVer);
+  google.script.run.withSuccessHandler(function(r){ pintaRepVer(ov, r); })
+    .withFailureHandler(function(e){ ov.querySelector('.s').textContent = 'No se pudo abrir: ' + ((e && e.message) || e); })
+    .detalleReporte(TOKEN, folio);
+}
+function pintaRepVer(ov, r){
+  var h = '<div class="repVerCaja"><div class="repVerCab"><div class="t"><h4>' + esc(r.folio) + ' · ' + esc(r.tipo || 'Servicio') + '</h4>' +
+    '<div class="s">' + esc(dia(r.fecha)) + (r.cliente ? ' · ' + esc(r.cliente) : '') + '</div>' +
+    (r.proyecto ? '<div class="s">' + esc(r.proyecto) + '</div>' : '') + '</div><div class="ac">' +
+    (r.urlPdf ? '<a class="btn" href="' + esc(r.urlPdf) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir PDF</a>' : '') +
+    '<button class="btn" onclick="cierraRepVer()">Cerrar</button></div></div><div class="repVerCuerpo"><dl>' +
+    '<dt>Técnico</dt><dd>' + esc(r.tecnico || '—') + '</dd>' +
+    (r.horaInicio ? '<dt>Horario</dt><dd>' + esc(r.horaInicio) + ' → ' + esc(r.horaFin || '—') + (r.minutos != null ? ' · ' + Math.floor(r.minutos / 60) + ' h ' + (r.minutos % 60) + ' min' : '') + '</dd>' : '') +
+    (r.fechaInstalacion ? '<dt>Fecha de instalación</dt><dd>' + esc(dia(r.fechaInstalacion)) + '</dd>' : '') +
+    '<dt>Dirección</dt><dd>' + esc(r.direccion || '—') + '</dd></dl>';
+  h += '<h5>Descripción del trabajo</h5><div class="desc">' + (r.descripcion ? esc(r.descripcion) : '<span style="color:var(--texto-3)">Sin descripción.</span>') + '</div>';
+  h += '<h5>Material usado' + (r.materiales.length ? ' · ' + r.materiales.length : '') + '</h5>';
+  if (!r.materiales.length) h += '<div style="color:var(--texto-3);font-size:13px">Sin material capturado.</div>';
+  r.materiales.forEach(function(m){
+    h += '<div class="mat"><div><b style="white-space:normal">' + esc(m.material) + '</b><div class="id">' + esc(m.id) +
+         (m.adicional > 0 ? ' · <span class="pill ojo">adicional ' + m.adicional + '</span>' : '') + '</div></div><b>' + m.cantidad + ' ' + esc(m.unidad) + '</b></div>';
+  });
+  if (r.fotos && r.fotos.length) {
+    h += '<h5>Fotos · ' + r.fotos.length + '</h5><div class="repVerFotos">' + r.fotos.map(function(f){
+      return '<a href="' + esc(f) + '" target="_blank" rel="noopener"><img src="' + esc(f) + '" alt="Foto del reporte ' + esc(r.folio) + '" loading="lazy"></a>'; }).join('') + '</div>';
+  } else if (r.ligaFotosVieja) {
+    h += '<h5>Fotos</h5><a class="btn" href="' + esc(r.ligaFotosVieja) + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">Fotos en Drive</a>';
+  }
+  ov.innerHTML = h + '</div></div>';
+}
+
+/* ── Edición rápida ── */
+function toggleEditar(){
+  EDITANDO = !EDITANDO;
+  $('panelEditar').style.display = EDITANDO ? '' : 'none';
+  if (EDITANDO && PROY) {
+    $('edNom').value = PROY.nombre || '';
+    $('edDir').value = PROY.direccion || '';
+    $('edResp').value = PROY.responsable || '';
+    $('edEst').value = PROY.estatus || 'Abierto';
+    $('edFin').value = PROY.fecha_fin || '';
+    $('edNotas').value = PROY.notas || '';
+  }
+}
+
+function archivarProyecto(){
+  if (!PROY) return;
+  var archivar = (PROY.estatus !== 'Archivado');
+  var msg = archivar
+    ? '¿Archivar el proyecto ' + PROY.id + '? Se guardará en la carpeta "Archivados" y saldrá de la vista normal.'
+    : '¿Desarchivar el proyecto ' + PROY.id + '? Volverá a la vista de proyectos.';
+  if (!confirm(msg)) return;
+  var d = {
+    nombre: PROY.nombre || '', direccion: PROY.direccion || '', responsable: PROY.responsable || '',
+    estatus: archivar ? 'Archivado' : 'Abierto', restaurarEstatus: !archivar,   /* proyecto-sin-factura-v1: desarchivar restaura el estatus que tenía al archivarse (lo decide el servidor) */
+    fechaFin: PROY.fecha_fin || '', notas: PROY.notas || ''
+  };
+  $('capa').classList.remove('oculta'); $('capaTxt').textContent = archivar ? 'Archivando…' : 'Desarchivando…';
+  google.script.run.withSuccessHandler(function(p){
+    PROY = p; DATOS_MAT = null; DATOS_VIS = null; DATOS_CMP = null;
+    mostrarExpediente(); $('capa').classList.add('oculta');
+  }).withFailureHandler(function(e){ alerta(e); $('capa').classList.add('oculta'); }).actualizarProyecto(TOKEN, PROY.id, d);
+}
+
+function guardarEdicion(){
+  var d = {
+    nombre: $('edNom').value.trim(),
+    direccion: $('edDir').value.trim(),
+    responsable: $('edResp').value.trim(),
+    estatus: $('edEst').value,
+    fechaFin: $('edFin').value,
+    notas: $('edNotas').value.trim()
+  };
+  if (!d.nombre) { alert('El nombre no puede quedar vacío.'); return; }
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Guardando…';
+  google.script.run.withSuccessHandler(function(p){
+    PROY = p; DATOS_MAT = null; DATOS_VIS = null; DATOS_CMP = null;
+    EDITANDO = false; $('panelEditar').style.display = 'none';
+    mostrarExpediente();
+    $('capa').classList.add('oculta');
+  }).withFailureHandler(function(e){
+    alerta(e); $('capa').classList.add('oculta');
+  }).actualizarProyecto(TOKEN, PROY.id, d);
+}
+
+/* ── Alerta ── */
+function alerta(e){
+  alert(e && e.message ? e.message : String(e));
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   CARGA INICIAL
+   ══════════════════════════════════════════════════════════════════════ */
+function cargarLista(){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando proyectos…';
+  google.script.run.withSuccessHandler(function(arr){
+    LISTA = arr || [];
+    mostrarLista();
+    filtrosLista(); pintaLista();
+    $('capa').classList.add('oculta');
+    /* tablero-acceso-directo-v1: ?id=PRY-… abre directo el expediente */
+    var _pid = new URLSearchParams(location.search).get('id');
+    if (_pid) { try { history.replaceState(null, '', '/?p=proyectos'); } catch (e) {} abrirProyecto(_pid); }
+  }).withFailureHandler(function(e){
+    var c = $('capa'); c.classList.remove('oculta');
+    c.innerHTML = '<p style="font-weight:800;color:var(--texto)">No se pudo cargar</p>' +
+      '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+      '<button class="btn sec" onclick="location.reload()">Reintentar</button>';
+  }).listarProyectos(TOKEN, {});
+}
+
+
+/* ═══ administrativo-facturas-v1 · administrativo-diseno-c-v1 ═══ */
+var ADM = null, ADM_F = {cot:'', xmlB64:'', pdfB64:'', lectura:null, tipo:'anticipo', pct:70}; /* administrativo-tipo-v1 */
+function admB64(file, cb){ var r = new FileReader(); r.onload = function(){ cb(String(r.result).split(',')[1] || ''); }; r.readAsDataURL(file); }
+function admFmt(n){ return pesosC.format(n || 0); }
+function cargarAdmin(){
+  $('secAdministrativo').innerHTML = '<div class="sinDatos">Cargando…</div>';
+  google.script.run.withSuccessHandler(function(d){ ADM = d; pintaAdmin(); })
+    .withFailureHandler(function(e){ $('secAdministrativo').innerHTML = '<div class="sinDatos">' + esc(e && e.message || e) + '</div>'; })
+    .adminProyecto(TOKEN, PROY.id);
+}
+function admSel(){ var c = ADM.cotizaciones; return c.filter(function(x){ return x.id === ADM_F.cot; })[0] || c.filter(function(x){ return x.pendiente; })[0] || c[0]; }
+function pintaAdmin(){
+  var cots = ADM.cotizaciones;
+  if (!cots.length) { $('secAdministrativo').innerHTML = '<div class="sinDatos"><span class="ic">🧾</span>Este proyecto no tiene cotizaciones autorizadas.</div>'; return; }
+  var c = admSel(); ADM_F = {cot: c.id, xmlB64:'', pdfB64:'', lectura:null, tipo:'anticipo', pct:70};
+  var h = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">';
+  /* Izquierda: registrar */
+  h += '<div class="tarjeta" style="flex:3 1 560px;padding:22px 24px;margin:0">';
+  h += '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h3 class="tituloTarj" style="padding:0">Registrar factura</h3>' +
+       (c.pendiente ? '<span class="pill ojo">Pendiente</span>' : '<span class="pill ok">Factura registrada</span>') + '</div>';
+  if (cots.length > 1) {
+    h += '<div style="margin-top:10px"><label class="meta">Cotización </label><select id="admCot" onchange="ADM_F.cot=this.value;pintaAdmin()">' +
+      cots.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.id) + (x.pendiente ? ' · pendiente' : ' · facturado') + '</option>'; }).join('') + '</select></div>';
+  } else h += '<div class="meta" style="margin-top:6px">' + esc(c.id) + ' · ' + esc(c.descripcion || '') + '</div>';
+  if (!c.pendiente) {
+    h += '<div class="admAviso ok" style="margin-top:14px"><b>Esta cotización ya tiene su factura de anticipo</b> (' + admFmt(c.facturado) + '). Puedes consultarla a la derecha.</div>';
+  } else {
+    h += admTipoHtml() + '<div class="admGrid" style="margin-top:14px">' +
+      '<div class="admBox" id="admBoxX"><div class="meta"><b>XML (CFDI)</b></div><div id="admNomX" style="font-size:13px;margin:4px 0">Falta el XML</div><label class="btn sec admBtnArch" for="admXml" style="cursor:pointer;display:inline-block">Elegir XML</label><input type="file" id="admXml" accept=".xml,text/xml" style="display:none"></div>' +
+      '<div class="admBox" id="admBoxP"><div class="meta"><b>PDF</b></div><div id="admNomP" style="font-size:13px;margin:4px 0">Falta el PDF</div><label class="btn sec admBtnArch" for="admPdf" style="cursor:pointer;display:inline-block">Elegir PDF</label><input type="file" id="admPdf" accept=".pdf,application/pdf" style="display:none"></div></div>' +
+      '<div id="admLect"><div class="admDatos"><div style="flex:1 1 100%;border-top:none"><small>DATOS LEÍDOS DEL XML</small><span class="meta">Elige el XML y aquí aparecen UUID, folio, fecha, RFC, subtotal, IVA y total.</span></div></div></div>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="pintaAdmin()">Cancelar</button>' +
+      '<button class="btn pri" id="admGuarda" onclick="admGuarda()" disabled>Guardar factura</button></div>';
+  }
+  h += '</div>';
+  /* Derecha */
+  h += '<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:14px">';
+  h += '<div class="tarjeta" style="padding:18px 20px;margin:0"><div class="meta" id="admEspEt">ESPERADO · 70%</div><div id="admEsp" style="font-size:24px;font-weight:700;margin-top:6px">' + admFmt(c.anticipo) + '</div><div class="meta">de ' + admFmt(c.total) + ' con IVA</div></div>';
+  h += '<div class="tarjeta" style="padding:18px 20px;margin:0"><div style="font-weight:700;margin-bottom:8px">Ya guardadas</div>';
+  if (!ADM.documentos.length) h += '<div class="meta">Aún no hay facturas guardadas para este proyecto.</div>';
+  ADM.documentos.forEach(function(x){
+    h += '<div style="border-top:1px solid var(--linea);padding:10px 0;font-size:13px"><b>' + esc((x.serie || '') + (x.serie && x.folio ? '-' : '') + (x.folio || 'Factura')) + '</b> · ' + esc(x.id_cotizacion) + ' · ' + esc(x.tipo) +
+      '<div class="meta">' + esc(dia(x.fecha)) + ' · ' + admFmt(x.total) + '</div><div class="meta" style="font-family:monospace;font-size:10.5px;word-break:break-all">' + esc(x.uuid) + '</div>' +
+      '<div style="margin-top:6px;display:flex;gap:6px"><button class="btn sec" onclick="admBaja(' + x.id + ',\'pdf\')">PDF</button><button class="btn sec" onclick="admBaja(' + x.id + ',\'xml\')">XML</button>' +
+      (ADM.puedeQuitar ? '<button class="btn sec" onclick="admQuitar(' + x.id + ')">Quitar</button>' : '') + '</div></div>';
+  });
+  h += '</div><div class="tarjeta" style="padding:18px 20px;margin:0"><div style="font-weight:700;margin-bottom:8px">Quién ve esto</div><div class="meta" style="line-height:1.5">Administración y Cobranza suben y consultan. Solo el administrador puede quitar una factura, y queda registrado. Los archivos se guardan en el servidor.</div></div>';
+  h += '</div></div>';
+  $('secAdministrativo').innerHTML = h;
+  if ($('admXml')) {
+    $('admXml').onchange = function(){ var f = this.files[0]; if (!f) return; admB64(f, function(b){ ADM_F.xmlB64 = b; $('admNomX').textContent = f.name; admLee(); }); };
+    $('admPdf').onchange = function(){ var f = this.files[0]; if (!f) return; admB64(f, function(b){ ADM_F.pdfB64 = b; $('admNomP').textContent = f.name; admListo(); }); };
+  }
+}
+function admTipoHtml(){
+  return '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><label class="meta" for="admTipo"><b>Tipo de factura</b></label>' +
+    '<select id="admTipo" class="admCtl" onchange="admTipo()"><option value="anticipo">Anticipo (70%)</option><option value="total">Pago total (100%)</option><option value="otro">Otro porcentaje</option></select>' +
+    '<span id="admPctWrap" style="display:none"><input id="admPct" class="admCtl" type="number" min="1" max="100" step="0.01" value="50" style="width:90px" oninput="admTipo()"> %</span></div>';
+}
+function admTipo(){
+  var t = $('admTipo').value; ADM_F.tipo = t;
+  $('admPctWrap').style.display = t === 'otro' ? '' : 'none';
+  var p = t === 'total' ? 100 : t === 'otro' ? (parseFloat($('admPct').value) || 0) : 70; ADM_F.pct = p;
+  var c = admSel();
+  $('admEspEt').textContent = (t === 'anticipo' ? 'ANTICIPO ESPERADO' : 'ESPERADO') + ' · ' + p + '%';
+  $('admEsp').textContent = admFmt((c.total || 0) * p / 100);
+  if (ADM_F.xmlB64 && p > 0) admLee();
+}
+function admBaja(id, tipo){ window.open('/descargar/factura/' + id + '/' + tipo + '?t=' + encodeURIComponent(TOKEN), '_blank'); }
+function admQuitar(id){
+  var m = prompt('¿Por qué quitas esta factura? (queda en el registro)'); if (m === null) return;
+  google.script.run.withSuccessHandler(cargarAdmin).withFailureHandler(function(e){ alert(e && e.message || e); }).quitarFactura(TOKEN, id, m);
+}
+function admLee(){
+  $('admLect').innerHTML = '<div class="meta">Leyendo el XML…</div>';
+  google.script.run.withSuccessHandler(function(x){
+    ADM_F.lectura = x;
+    var d = function(t, v){ return '<div><small>' + t + '</small><b>' + esc(v) + '</b></div>'; };
+    var h = '<div class="admDatos"><div style="flex:1 1 100%;border-top:none;background:var(--sup-2)"><small>DATOS LEÍDOS DEL XML</small></div>' + d('UUID', x.uuid) + d('Serie y folio', (x.serie || '') + (x.serie && x.folio ? '-' : '') + (x.folio || '—')) + d('Fecha', dia(x.fecha)) + d('RFC receptor', x.rfc) +
+            d('Subtotal', admFmt(x.subtotal)) + d('IVA', admFmt(x.iva)) + d('Total', admFmt(x.total)) + '</div>';
+    h += x.duplicada ? '<div class="admAviso mal"><b>UUID repetido:</b> ' + esc(x.duplicada) + '. No se puede guardar otra vez.</div>'
+                     : '<div class="admAviso ok"><b>UUID nuevo:</b> no existe otra factura con este folio fiscal.</div>';
+    h += x.avisos.length ? '<div class="admAviso ojo">' + x.avisos.map(esc).join(' ') + '<br><label><input type="checkbox" id="admConf" onchange="admListo()"> Guardar de todos modos</label></div>'
+                         : '<div class="admAviso ok"><b>Total correcto:</b> coincide con el ' + x.pct + '% de ' + esc(ADM_F.cot) + '.</div>';
+    $('admLect').innerHTML = h; admListo();
+  }).withFailureHandler(function(e){ ADM_F.lectura = null; $('admLect').innerHTML = '<div class="admAviso mal">' + esc(e && e.message || e) + '</div>'; admListo(); })
+    .leerFacturaXml(TOKEN, {xmlB64: ADM_F.xmlB64, idCotizacion: ADM_F.cot, tipo: ADM_F.tipo, pct: ADM_F.pct});
+}
+function admListo(){
+  var x = ADM_F.lectura, ok = !!(x && !x.duplicada && ADM_F.pdfB64 && (!x.avisos.length || ($('admConf') && $('admConf').checked)));
+  if ($('admGuarda')) $('admGuarda').disabled = !ok;
+}
+function admGuarda(){
+  $('admGuarda').disabled = true;
+  google.script.run.withSuccessHandler(function(){ cargarAdmin(); })
+    .withFailureHandler(function(e){ alert(e && e.message || e); admListo(); })
+    .guardarFacturaAnticipo(TOKEN, {idProyecto: PROY.id, idCotizacion: ADM_F.cot, xmlB64: ADM_F.xmlB64, pdfB64: ADM_F.pdfB64, tipo: ADM_F.tipo, pct: ADM_F.pct, confirmaDiferencia: !!($('admConf') && $('admConf').checked)});
+}
+
+/* ── Enlazar pestañas ── */
+document.querySelectorAll('.pestana').forEach(function(b){
+  b.addEventListener('click', function(){ verTab(b.dataset.tab); });
+});
+
+/* ── Navegación sidebar ── */
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    var r = b.dataset.ruta;
+    if (r === 'proyectos') { cajon(false); return; }
+    ir(r);
+  });
+});
+
+function arranca(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res || res.error || !res.usuario) return expirada();
+      var u = res.usuario;
+      $('quienN').textContent = u.nombre || '—';
+      $('quienR').textContent = u.rol || '';
+      $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+      VE_PRECIOS = !!(u.accesos && u.accesos.cotizacion);
+      if (u.accesos && (u.accesos.cobranza || u.accesos.personal)) $('tabAdm').style.display = ''; /* administrativo-facturas-v1 */
+      document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+        if (!(u.accesos && u.accesos[b.dataset.permiso])) {
+          b.setAttribute('disabled','');
+          b.title = 'No tienes acceso a este módulo';
+        }
+      });
+      cargarLista();
+    })
+    .withFailureHandler(function(){ expirada(); })
+    .getSesion(TOKEN);
+}
+
+pintaBotonTema();
+if (!TOKEN) { location.href = '/'; } else { arranca(); }
+</script>
+
+<!-- proyecto-adicional-v1 -->
+<style>
+  .pillAdic{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:800;letter-spacing:.04em;background:rgba(245,130,32,.15);color:#b45f06;vertical-align:middle}
+  .resAdic{display:flex;gap:28px;flex-wrap:wrap;margin:14px 18px 6px;padding:12px 16px;border-radius:11px;background:var(--sup-2,#f7f5f3);font-size:12.5px;color:var(--texto-2)}
+  .resAdic b{display:block;font-size:17px;color:var(--texto);margin-top:2px}
+</style>
+<script>
+(function(){ /* proyecto-adicional-v1 */
+  var orig = window.pintaCotizaciones;
+  window.pintaCotizaciones = function(){
+    orig.apply(this, arguments);
+    var cots = (window.PROY || PROY || {}).cotizaciones || [];
+    var adic = {}; cots.forEach(function(c){ if (c.es_adicional) adic[c.id] = 1; });
+    var sec = document.getElementById('secCotizaciones'); if (!sec) return;
+    sec.querySelectorAll('tr.clic').forEach(function(tr){
+      var m = (tr.getAttribute('onclick') || '').match(/verCot\('([^']+)'\)/);
+      var f = tr.querySelector('.folio');
+      if (m && f && adic[m[1]] && !tr.querySelector('.pillAdic')) f.insertAdjacentHTML('afterend', '<span class="pillAdic">ADICIONAL</span>');
+    });
+    /* resumen (solo si hay algún adicional autorizado y el usuario ve precios) */
+    var aut = cots.filter(function(c){ return c.estatus === 'Autorizada'; });
+    var nAd = aut.filter(function(c){ return c.es_adicional; });
+    if (!nAd.length || typeof VE_PRECIOS === 'undefined' || !VE_PRECIOS) return;
+    var mon = {}; aut.forEach(function(c){ mon[c.moneda || 'MXN'] = 1; });
+    if (Object.keys(mon).length !== 1) return;               // mezcla de monedas: no se suma
+    var suma = function(a){ return a.reduce(function(s, c){ return s + (Number(c.subtotal) || 0); }, 0); };
+    var orig$ = suma(aut.filter(function(c){ return !c.es_adicional; })), ad$ = suma(nAd), ref = aut[0];
+    var h = '<div class="resAdic"><div>Original<b>' + cmon(ref, orig$) + '</b></div>' +
+            '<div>Adicionales (' + nAd.length + ')<b>+ ' + cmon(ref, ad$) + '</b></div>' +
+            '<div>Total del proyecto<b>' + cmon(ref, orig$ + ad$) + '</b></div></div>';
+    var tarj = sec.querySelector('.tarjeta'); if (tarj) tarj.insertAdjacentHTML('beforeend', h);
+  };
+})();
+</script>
+<script>
+/* administrativo-pct-real-v1 */
+(function(){
+  var _pinta = window.pintaAdmin;
+  function pctDeTipo(t, total, suma){
+    t = String(t || '').toLowerCase();
+    if (t.indexOf('total') >= 0) return 100;
+    if (t.indexOf('anticipo') >= 0) return 70;
+    var m = t.match(/\((\d+(?:\.\d+)?)\s*%\)/); if (m) return parseFloat(m[1]);
+    return total > 0 ? Math.round(suma * 10000 / total) / 100 : 0;
+  }
+  window.pintaAdmin = function(){
+    var r = _pinta.apply(this, arguments);
+    try {
+      var c = admSel(); if (!c || c.pendiente) return r;
+      var docs = (ADM.documentos || []).filter(function(x){ return x.id_cotizacion === c.id; });
+      if (!docs.length) return r;
+      var suma = docs.reduce(function(s, x){ return s + (x.total || 0); }, 0);
+      var pct = docs.length === 1 ? pctDeTipo(docs[0].tipo, c.total, suma) : (c.total > 0 ? Math.round(suma * 10000 / c.total) / 100 : 0);
+      var et = docs.length === 1 ? String(docs[0].tipo || 'Factura').toLowerCase() : 'facturas (' + docs.length + ')';
+      var sec = $('secAdministrativo');
+      var bs = sec.querySelectorAll('.admAviso.ok b');
+      for (var i = 0; i < bs.length; i++) {
+        if (bs[i].textContent.indexOf('ya tiene su factura de anticipo') >= 0) { bs[i].textContent = 'Esta cotización ya tiene su ' + et; break; }
+      }
+      var e1 = $('admEspEt'), e2 = $('admEsp');
+      if (e1) e1.textContent = 'FACTURADO · ' + pct + '%';
+      if (e2) e2.textContent = admFmt(suma);
+    } catch (e) { /* si algo falla, queda la pantalla de siempre */ }
+    return r;
+  };
+})();
+</script>
+<script>
+/* proyecto-adicional-compras-v1 */
+(function(){
+  var _pc = window.pintaCompras;
+  var ADIC = { d: null, item: null };
+  function $$(id){ return document.getElementById(id); }
+  function num(n){ return Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function mon(d){ return (d && d.moneda === 'USD') ? 'USD' : 'MXN'; }
+
+  window.pintaCompras = function(d){
+    var r = _pc.apply(this, arguments);
+    try { adicPinta(d); } catch (e) { if (window.console) console.error('adicionales', e); }
+    return r;
+  };
+
+  function adicPinta(d){
+    if (!d || !d.filas || !d.filas.length) return;
+    ADIC.d = d;
+    var sec = $$('secCompras');
+    var btns = sec.querySelectorAll('button[onclick^="abrirVincular("]');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i], m = (b.getAttribute('onclick') || '').match(/abrirVincular\('([^']+)'\)/);
+      if (!m) continue;
+      var f = null; d.filas.forEach(function(x){ if (x.idMaterial === m[1]) f = x; });
+      if (!f) continue;
+      var tr = b.closest('tr');
+      if (f.adicional) {
+        var pills = tr.querySelectorAll('td .pill');
+        for (var j = 0; j < pills.length; j++) {
+          if (/no cotizado/i.test(pills[j].textContent)) { pills[j].className = 'pill info'; pills[j].textContent = 'ADICIONAL · ' + f.adicional.cot + ' · ' + String(f.adicional.estatus).toUpperCase(); break; }
+        }
+        var extra = '';
+        if (f.adicional.motivo) extra += '<div style="font-size:11.5px;color:var(--texto-3,#8a8f94);margin-top:4px">' + esc(f.adicional.motivo) + '</div>';
+        if (f.adicional.estatus === 'Borrador') extra += '<a class="linkQuita" onclick="adicQuitar(\'' + esc(f.idMaterial) + '\')">quitar de adicionales</a>';
+        var br = b.previousElementSibling; if (br && br.tagName === 'BR') br.remove();
+        b.insertAdjacentHTML('afterend', extra); b.remove();
+        var ip = tr.querySelector('td.num:last-child .pill'); if (ip) { ip.className = 'pill gris'; ip.textContent = 'aparte'; }
+      } else if (f.puedeAdicional) {
+        b.insertAdjacentHTML('afterend', ' <button type="button" class="btnMini" style="border-color:#F98419;color:#c2570c" onclick="adicAbrir(\'' + esc(f.idMaterial) + '\',\'OE\')">➕ Adicional</button>');
+      }
+    }
+    if (d.adicionalesAparte > 0) {
+      var trs = sec.querySelectorAll('tr');
+      for (var k = 0; k < trs.length; k++) {
+        var c0 = trs[k].cells[0];
+        if (c0 && /^Impacto precio/.test(c0.textContent.trim())) {
+          trs[k].insertAdjacentHTML('afterend', '<tr><td><b>Adicionales (en cotización aparte)</b><div style="font-size:11.5px;color:var(--texto-3,#8a8f94)">no cuentan como sobrecosto</div></td><td class="num"><b>' + pesos.format(d.adicionalesAparte) + '</b></td></tr>');
+          break;
+        }
+      }
+    }
+    if (d.reportesAdicionales && d.reportesAdicionales.length) {
+      var h = '<div class="tarjeta" style="margin-top:14px"><h3 class="tituloTarj" style="padding:14px 18px 4px;margin:0">Instalado como adicional en reportes</h3>' +
+        '<div style="padding:0 18px 10px;font-size:12px;color:var(--texto-3,#8a8f94)">Lo que los técnicos declararon adicional en un reporte de este proyecto. Agrégalo a la cotización de adicionales.</div>' +
+        '<div class="scrollx"><table style="min-width:640px"><thead><tr><th>Material</th><th>Reporte</th><th class="num">Cantidad</th><th></th></tr></thead><tbody>';
+      d.reportesAdicionales.forEach(function(x, ix){
+        var acc = x.enCatalogo
+          ? '<button type="button" class="btnMini" style="border-color:#F98419;color:#c2570c" onclick="adicAbrir(' + ix + ',\'REP\')">➕ Adicional</button>'
+          : '<button type="button" class="btnMini" onclick="adicAltaCatalogo()">Dar de alta en catálogo</button>';
+        h += '<tr><td>' + esc(x.nombre) + (x.enCatalogo ? '' : '<br><span class="pill ojo">no está en el catálogo</span>') + '</td><td>' + esc(x.folios || '') + '</td><td class="num">' + x.cantidad + ' ' + esc(x.unidad || '') + '</td><td class="num">' + acc + '</td></tr>';
+      });
+      h += '</tbody></table></div></div>';
+      sec.insertAdjacentHTML('beforeend', h);
+    }
+  }
+
+  function cierra(){ var o = $$('ovAdic'); if (o) o.remove(); }
+  function abreModal(html){
+    cierra();
+    var ov = document.createElement('div'); ov.className = 'ovVinc'; ov.id = 'ovAdic';
+    ov.innerHTML = '<div class="ovVincCard">' + html + '</div>';
+    ov.addEventListener('click', function(ev){ if (ev.target === ov) cierra(); });
+    document.body.appendChild(ov);
+  }
+  window.adicCierra = cierra;
+  window.adicAltaCatalogo = function(){
+    abreModal('<h4>Este material no está en el catálogo</h4><div style="padding:14px 18px;font-size:13px;line-height:1.5">Para agregarlo a la cotización de adicionales primero hay que darlo de alta en Almacén (catálogo de Productos). Cuando lo des de alta, regresa aquí y pulsa Actualizar.</div>' +
+      '<div style="padding:12px 18px;text-align:right"><button type="button" class="btnMini" onclick="adicCierra()">Cerrar</button> <button type="button" class="btnMini" style="background:#F98419;color:#fff;border-color:#F98419" onclick="window.open(\'/almacen.html\',\'_blank\');adicCierra()">Abrir Almacén</button></div>');
+  };
+  window.adicAbrir = function(clave, origen){
+    var d = ADIC.d, it = null;
+    if (origen === 'REP') { it = d.reportesAdicionales[clave]; if (it) it = { idMaterial: it.idMaterial, nombre: it.nombre, unidad: it.unidad, cantidad: it.cantidad, precio: it.precioSugerido, info: 'Declarado adicional en ' + (it.folios || 'reporte') }; }
+    else { d.filas.forEach(function(f){ if (f.idMaterial === clave) it = { idMaterial: f.idMaterial, nombre: f.descripcion, unidad: f.unidad, cantidad: f.cantComprada, precio: f.precioSugerido, info: 'Comprado: ' + f.cantComprada + ' ' + (f.unidad || '') + ' · costo real ' + pesosC.format(f.costoReal) + ' por unidad' }; }); }
+    if (!it) return;
+    it.origen = origen; ADIC.item = it;
+    var destino = d.cotAdicionalAbierta
+      ? 'Se agregará a la cotización de adicionales <b>' + esc(d.cotAdicionalAbierta) + '</b> (borrador).'
+      : 'Se creará una cotización nueva de adicionales (borrador) del mismo cliente, ligada a <b>' + esc(PROY.id) + '</b>. Los siguientes adicionales se irán sumando a ella mientras siga en borrador.';
+    var inp = 'width:100%;margin-top:4px;padding:9px 11px;border:1px solid var(--linea,#d9dde1);border-radius:9px;font:inherit;background:var(--sup,#fff);color:inherit';
+    abreModal('<h4>Agregar a cotización de adicionales</h4><div style="padding:14px 18px 6px"><b>' + esc(it.nombre) + '</b>' +
+      '<div style="color:var(--texto-3,#8a8f94);font-size:12px;margin:3px 0 12px">' + esc(it.info) + '</div>' +
+      '<div style="display:flex;gap:12px"><div style="flex:1"><label style="font-size:12px;font-weight:700">Cantidad</label><input id="adCant" type="number" min="0" step="any" style="' + inp + '" value="' + it.cantidad + '"></div>' +
+      '<div style="flex:1"><label style="font-size:12px;font-weight:700">Precio de venta (sin IVA, ' + mon(d) + ')</label><input id="adPrecio" type="number" min="0" step="any" style="' + inp + '" value="' + (it.precio || '') + '"></div></div>' +
+      '<div style="font-size:12px;color:var(--texto-3,#8a8f94);margin-top:8px">' + (it.precio ? 'Sugerido del catálogo. Confírmalo o corrígelo; también lo puedes ajustar después dentro de la cotización.' : 'Este material no tiene precio en el catálogo: captúralo.') + '</div>' +
+      '<label style="font-size:12px;font-weight:700;display:block;margin-top:12px">Motivo (opcional)</label><input id="adMotivo" style="' + inp + ';text-transform:uppercase" placeholder="POR EJEMPLO: EL CLIENTE PIDIÓ UN PUNTO EXTRA">' +
+      '<div style="background:#FFF4E8;border:1px solid #F7C896;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:12.5px;line-height:1.45;color:#3a2a14">' + destino + '</div>' +
+      '<div id="adErr" style="color:#b42318;font-size:12.5px;margin-top:10px;display:none"></div></div>' +
+      '<div style="padding:12px 18px;text-align:right"><button type="button" class="btnMini" onclick="adicCierra()">Cancelar</button> <button type="button" id="adOk" class="btnMini" style="background:#F98419;color:#fff;border-color:#F98419" onclick="adicGuarda()">Agregar a adicionales</button></div>');
+  };
+  window.adicGuarda = function(){
+    var it = ADIC.item; if (!it) return;
+    var err = $$('adErr'), ok = $$('adOk'); err.style.display = 'none';
+    var cant = parseFloat($$('adCant').value), precio = parseFloat($$('adPrecio').value);
+    if (!(cant > 0)) { err.textContent = 'Captura la cantidad.'; err.style.display = ''; return; }
+    if (!(precio > 0)) { err.textContent = 'Captura el precio de venta: tú lo confirmas antes de que salga al cliente.'; err.style.display = ''; return; }
+    ok.disabled = true; ok.textContent = 'Agregando…';
+    google.script.run.withSuccessHandler(function(r){
+      DATOS_CMP = null; cargarCompras();
+      abreModal('<h4>Agregado a ' + esc(r.idCotizacion) + ' · ADICIONALES</h4><div style="padding:14px 18px 6px"><div style="font-size:13px;line-height:1.5">' + esc(r.material) + ' × ' + r.cantidad + ' quedó en la cotización de adicionales (borrador). Revisa el precio antes de enviarla al cliente.</div>' +
+        '<div style="font-weight:800;margin-top:14px">¿Vas a agregar mano de obra a este adicional?</div></div>' +
+        '<div style="padding:12px 18px;text-align:right"><button type="button" class="btnMini" onclick="adicCierra()">No por ahora</button> <button type="button" class="btnMini" style="background:#F98419;color:#fff;border-color:#F98419" onclick="window.open(\'/cotizacion.html?id=' + encodeURIComponent(r.idCotizacion) + '\',\'_blank\');adicCierra()">Sí, abrir la cotización</button></div>');
+    }).withFailureHandler(function(e){
+      ok.disabled = false; ok.textContent = 'Agregar a adicionales';
+      err.textContent = (e && e.message) ? e.message : String(e); err.style.display = '';
+    }).adicionalAgregar(TOKEN, PROY.id, { idMaterial: it.idMaterial, cantidad: cant, precio: precio, motivo: $$('adMotivo').value, origen: it.origen });
+  };
+  window.adicQuitar = function(idMat){
+    abreModal('<h4>Quitar de adicionales</h4><div style="padding:14px 18px;font-size:13px;line-height:1.5">El material sale de la cotización de adicionales (sigue en borrador) y vuelve a aparecer como no cotizado.</div>' +
+      '<div id="adErr" style="color:#b42318;font-size:12.5px;padding:0 18px 8px;display:none"></div>' +
+      '<div style="padding:12px 18px;text-align:right"><button type="button" class="btnMini" onclick="adicCierra()">Cancelar</button> <button type="button" id="adOk" class="btnMini" style="background:#c0392b;color:#fff;border-color:#c0392b" onclick="adicQuitarOk(\'' + esc(idMat) + '\')">Quitar</button></div>');
+  };
+  window.adicQuitarOk = function(idMat){
+    var ok = $$('adOk'), err = $$('adErr'); ok.disabled = true;
+    google.script.run.withSuccessHandler(function(){ cierra(); DATOS_CMP = null; cargarCompras(); })
+      .withFailureHandler(function(e){ ok.disabled = false; err.textContent = (e && e.message) ? e.message : String(e); err.style.display = ''; })
+      .adicionalQuitar(TOKEN, PROY.id, idMat);
+  };
+})();
+</script>
+<script>
+/* cierre-proyectos-v1 */
+(function(){
+  var CIERRE = { lista: null, pidiendo: false };
+  function css(){
+    var s = document.createElement('style');
+    s.textContent =
+      '.cierreAv{border-left:4px solid var(--naranja);background:var(--naranja-suave)}' +
+      '.cierreFila{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--linea)}' +
+      '.cierreFila .nom{flex:1;min-width:0;cursor:pointer}' +
+      '.cierreFila .nom small{display:block;color:var(--texto-2);font-size:12px;margin-top:2px}' +
+      '.cierreChk div{padding:4px 18px;font-size:13px}.cierreChk .si{color:var(--verde);font-weight:700}.cierreChk .no{color:var(--rojo);font-weight:700}' +
+      '.cierrePago{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}' +
+      '.cierreOpc{display:flex;gap:8px;padding:14px 18px 6px}' +
+      '.cierreOpc button{flex:1;border:1px solid var(--linea);border-radius:9px;padding:8px 10px;font-family:inherit;font-weight:600;font-size:13px;background:var(--sup-2);color:var(--texto);cursor:pointer}' +
+      '.cierreOpc button.sel{background:var(--naranja-suave);border-color:var(--naranja);color:var(--naranja-d)}' +
+      '.cierreCampo{display:flex;align-items:center;gap:10px;padding:6px 18px;font-size:13px}.cierreCampo label{width:120px;color:var(--texto-2)}' +
+      '.cierreErr{color:var(--rojo);font-size:12px;padding:4px 18px;min-height:18px}' +
+      '.cierrePie{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--linea)}';
+    document.head.appendChild(s);
+  }
+  function hoyMx(){ try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function llama(fn, args, ok, mal){
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(mal || function(e){ alerta(e); });
+    r[fn].apply(r, args);
+  }
+  function pintaFranja(){
+    var v = $('vistaLista'); if (!v) return;
+    var el = $('cierreAviso');
+    if (!CIERRE.lista || !CIERRE.lista.length) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'cierreAviso'; el.className = 'tarjeta cierreAv'; v.insertBefore(el, v.firstChild); }
+    var h = '<h2>🔔 Proyectos listos para cerrar' + (CIERRE.lista.length > 1 ? ' (' + CIERRE.lista.length + ')' : '') + '</h2><div class="sub">Cumplen los 5 requisitos. El cierre es manual.</div>';
+    CIERRE.lista.forEach(function(p){
+      h += '<div class="cierreFila"><div class="nom" onclick="abrirProyecto(\'' + esc(p.id) + '\')"><b>' + esc(p.id) + '</b> · ' + esc(p.nombre || '—') +
+        '<small>' + esc(p.cliente || '') + (p.cliente ? ' · ' : '') + 'Material instalado · sin reportes abiertos · cotizaciones resueltas · factura pagada</small></div>' +
+        '<button class="btn pri" onclick="cierreConfirma(\'' + esc(p.id) + '\',\'' + esc(p.nombre || '').replace(/\'/g, '') + '\',\'lista\')">Cerrar proyecto</button></div>';
+    });
+    el.innerHTML = h;
+  }
+  function pideLista(){
+    if (CIERRE.pidiendo) return; CIERRE.pidiendo = true;
+    llama('proyectosPorCerrar', [TOKEN], function(a){ CIERRE.lista = a || []; CIERRE.pidiendo = false; pintaFranja(); },
+      function(){ CIERRE.pidiendo = false; CIERRE.lista = []; });
+  }
+  var _pl = window.pintaLista;
+  window.pintaLista = function(){
+    var r = _pl.apply(this, arguments);
+    if (CIERRE.lista === null) pideLista(); else pintaFranja();
+    return r;
+  };
+  var _vl = window.volverLista;
+  window.volverLista = function(){ CIERRE.lista = null; return _vl.apply(this, arguments); };
+  function pintaChk(ev){
+    var v = $('vistaExp'); if (!v) return;
+    var el = $('cierreChk');
+    if (!ev || !PROY || PROY.estatus === 'Cerrado' || PROY.estatus === 'Archivado') { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'cierreChk'; el.className = 'tarjeta cierreChk'; v.insertBefore(el, v.firstChild); }
+    var h = '<h2>Requisitos para cerrar</h2><div class="sub">' + (ev.listo ? 'Cumple todo: ya puede cerrarse.' : 'Cuando se cumplan los 5, aparece el aviso para cerrar.') + '</div>';
+    ev.req.forEach(function(r){ h += '<div><span class="' + (r.ok ? 'si' : 'no') + '">' + (r.ok ? '✔' : '✘') + '</span> ' + esc(r.txt) + '</div>'; });
+    h += '<div style="height:12px"></div>';
+    if (ev.listo) h += '<div class="cierrePie"><button class="btn pri" onclick="cierreConfirma(\'' + esc(ev.id) + '\',\'' + esc(ev.nombre || '').replace(/\'/g, '') + '\',\'exp\')">Cerrar proyecto</button></div>';
+    el.innerHTML = h;
+  }
+  function refrescaChk(){
+    if (!PROY) return;
+    var id = PROY.id;
+    llama('cierreProyecto', [TOKEN, id], function(ev){ if (PROY && PROY.id === id) pintaChk(ev); }, function(){});
+  }
+  window.cierreRefresca = refrescaChk;   /* segunda-factura-v1: la pantalla de Administrativo refresca los requisitos */
+  var _me = window.mostrarExpediente;
+  window.mostrarExpediente = function(){ var r = _me.apply(this, arguments); var o = $('cierreChk'); if (o) o.remove(); refrescaChk(); return r; };
+  function ventana(id, html){
+    var o = $(id); if (o) o.remove();
+    o = document.createElement('div'); o.className = 'ovVinc'; o.id = id;
+    o.innerHTML = '<div class="ovVincCard">' + html + '</div>';
+    o.onclick = function(e){ if (e.target === o) o.remove(); };
+    document.body.appendChild(o); return o;
+  }
+  window.cierreConfirma = function(id, nombre, desde){
+    ventana('ovCierre', '<h4>Cerrar proyecto ' + esc(id) + '</h4><div style="padding:14px 18px;font-size:13px;line-height:1.5">' + esc(nombre || '') +
+      '<br>Se marca como <b>Cerrado</b>. Su cuenta en Cobranza sigue con su saldo y sus pagos.</div><div id="cierreErr" class="cierreErr"></div>' +
+      '<div class="cierrePie"><button class="btn sec" onclick="document.getElementById(\'ovCierre\').remove()">Cancelar</button>' +
+      '<button class="btn pri" id="cierreOk" onclick="cierreHaz(\'' + esc(id) + '\',\'' + desde + '\')">Cerrar proyecto</button></div>');
+  };
+  window.cierreHaz = function(id, desde){
+    var b = $('cierreOk'); b.disabled = true; b.textContent = 'Cerrando…';
+    llama('cerrarProyecto', [TOKEN, id], function(){
+      var o = $('ovCierre'); if (o) o.remove();
+      CIERRE.lista = null;
+      if (desde === 'exp') abrirProyecto(id); else cargarLista();
+    }, function(e){ b.disabled = false; b.textContent = 'Cerrar proyecto'; $('cierreErr').textContent = (e && e.message) || String(e); });
+  };
+  function etiquetaPago(p){
+    if (!p || p.estado === 'Pendiente') return '<span class="pill mal">Pendiente</span>';
+    if (p.estado === 'Parcial') return '<span class="pill ojo">Parcial · ' + (p.moneda === 'USD' ? 'US$' : '$') + Number(p.monto || 0).toLocaleString('es-MX', {minimumFractionDigits: 2}) + '</span>';
+    return '<span class="pill ok">Pagada' + (p.fecha ? ' · ' + esc(dia(p.fecha)) : '') + '</span>';
+  }
+  var _pa = window.pintaAdmin;
+  window.pintaAdmin = function(){
+    var r = _pa.apply(this, arguments);
+    if (!ADM || !ADM.documentos) return r;
+    ADM.documentos.forEach(function(x){
+      var b = document.querySelector('#secAdministrativo button[onclick^="admBaja(' + x.id + ',\'pdf\'"]');
+      if (!b || !b.parentElement) return;
+      var p = x.pago || {}; p.moneda = x.moneda;
+      var d = document.createElement('div'); d.className = 'cierrePago';
+      d.innerHTML = etiquetaPago(p) + (x.pago && x.pago.editable === false ? '<span class="meta">Pagos en Cobranza</span>' :
+        '<button class="btn sec" onclick="cierrePagoAbre(' + x.id + ')">Estado de pago</button>');
+      b.parentElement.parentElement.insertBefore(d, b.parentElement);
+    });
+    return r;
+  };
+  var PAGO = null;
+  window.cierrePagoAbre = function(id){
+    var x = ADM.documentos.filter(function(d){ return d.id === id; })[0]; if (!x) return;
+    var p = x.pago || {};
+    PAGO = { id: id, total: x.total, usd: x.moneda === 'USD', estado: p.estado || 'Pendiente' };
+    var et = (x.serie ? x.serie + '-' : '') + (x.folio || 'Factura');
+    ventana('ovPago', '<h4>Estado de pago · ' + esc(et) + '</h4><div style="padding:8px 18px 0;font-size:12px;color:var(--texto-2)">Total ' + (PAGO.usd ? 'US$' : '$') + Number(x.total || 0).toLocaleString('es-MX', {minimumFractionDigits: 2}) +
+      '. Se registra como pago en la cuenta de Cobranza del proyecto.</div><div class="cierreOpc" id="pgOpc"></div><div id="pgCampos"></div><div id="pgErr" class="cierreErr"></div>' +
+      '<div class="cierrePie"><button class="btn sec" onclick="document.getElementById(\'ovPago\').remove()">Cancelar</button><button class="btn pri" id="pgOk" onclick="cierrePagoGuarda()">Guardar</button></div>');
+    PAGO.monto = p.estado === 'Parcial' ? p.monto : ''; PAGO.fecha = p.fecha || hoyMx(); PAGO.tc = p.tc || '';
+    pintaPago();
+  };
+  function pintaPago(){
+    $('pgOpc').innerHTML = ['Pendiente', 'Parcial', 'Pagada'].map(function(e){
+      return '<button type="button" class="' + (PAGO.estado === e ? 'sel' : '') + '" onclick="cierrePagoEstado(\'' + e + '\')">' + e + '</button>'; }).join('');
+    var h = '';
+    if (PAGO.estado === 'Parcial') h += '<div class="cierreCampo"><label>Monto pagado</label><input id="pgMonto" class="admCtl" type="number" min="0" step="0.01" value="' + esc(PAGO.monto) + '" style="flex:1"></div>';
+    if (PAGO.estado !== 'Pendiente') h += '<div class="cierreCampo"><label>Fecha de pago</label><input id="pgFecha" class="admCtl" type="date" value="' + esc(PAGO.fecha) + '" style="flex:1"></div>';
+    if (PAGO.estado !== 'Pendiente' && PAGO.usd) h += '<div class="cierreCampo"><label>Tipo de cambio</label><input id="pgTc" class="admCtl" type="number" min="0" step="0.0001" value="' + esc(PAGO.tc) + '" style="flex:1"></div>';
+    $('pgCampos').innerHTML = h;
+  }
+  window.cierrePagoEstado = function(e){
+    if ($('pgMonto')) PAGO.monto = $('pgMonto').value; if ($('pgFecha')) PAGO.fecha = $('pgFecha').value; if ($('pgTc')) PAGO.tc = $('pgTc').value;
+    PAGO.estado = e; $('pgErr').textContent = ''; pintaPago();
+  };
+  window.cierrePagoGuarda = function(){
+    var d = { id: PAGO.id, estado: PAGO.estado, monto: $('pgMonto') ? $('pgMonto').value : '', fecha: $('pgFecha') ? $('pgFecha').value : '', tc: $('pgTc') ? $('pgTc').value : '' };
+    var b = $('pgOk'); b.disabled = true;
+    llama('facturaEstadoPago', [TOKEN, d], function(){
+      var o = $('ovPago'); if (o) o.remove();
+      CIERRE.lista = null; cargarAdmin(); refrescaChk();
+    }, function(e){ b.disabled = false; $('pgErr').textContent = (e && e.message) || String(e); });
+  };
+  css();
+})();
+</script>
+<!-- cobranza-desde-factura-v1 -->
+<script>
+/* segunda-factura-v1 */
+(function(){
+  var _pinta = window.pintaAdmin;
+  var fm = function(n){ return admFmt(n); };
+  function barra(p, txt){
+    return '<div id="admBarra" style="margin:14px 0 4px"><div style="height:10px;background:var(--linea);border-radius:6px;overflow:hidden"><div style="width:' + Math.min(100, p) + '%;height:100%;background:var(--naranja)"></div></div><div class="meta" style="margin-top:6px">' + txt + '</div></div>';
+  }
+  window.admTipo = function(){
+    var s = $('admTipo'); if (!s) return;
+    var t = s.value; ADM_F.tipo = t; $('admPctWrap').style.display = t === 'otro' ? '' : 'none';
+    var c = admSel(), p, monto;
+    if (t === 'resto') { p = c.pctResta; monto = c.restante; }
+    else { p = t === 'total' ? 100 : t === 'otro' ? (parseFloat($('admPct').value) || 0) : 70; monto = (c.total || 0) * p / 100; }
+    ADM_F.pct = p;
+    $('admEspEt').textContent = t === 'resto' ? 'FALTA POR FACTURAR · ' + p + '%' : (t === 'anticipo' ? 'ANTICIPO ESPERADO' : 'ESPERADO') + ' · ' + p + '%';
+    $('admEsp').textContent = fm(monto);
+    if (ADM_F.xmlB64 && p > 0) admLee();
+  };
+  window.pintaAdmin = function(){
+    var r = _pinta.apply(this, arguments);
+    try { if (window.cierreRefresca) window.cierreRefresca(); } catch (e) { /* sin checklist */ }
+    try {
+      var c = admSel(); if (!c || !(c.facturado > 0)) return r;
+      var sec = $('secAdministrativo'), left = sec.querySelector('.tarjeta'); if (!left) return r;
+      var pill = left.querySelector('.pill');
+      var txt = 'Facturado ' + fm(c.facturado) + ' de ' + fm(c.total) + ' (' + c.pctFact + '%)';
+      var sel = $('admCot');
+      if (sel) for (var i = 0; i < sel.options.length; i++) {
+        var k = ADM.cotizaciones.filter(function(x){ return x.id === sel.options[i].value; })[0];
+        if (k) sel.options[i].textContent = k.id + (k.cerrada ? ' · facturada 100%' : k.facturado > 0 ? ' · facturado ' + k.pctFact + '%' : ' · pendiente');
+      }
+      var ref = left.children[1];
+      if (c.cerrada) {
+        if (pill) { pill.className = 'pill ok'; pill.textContent = 'Facturada al 100%'; }
+        if (ref) ref.insertAdjacentHTML('afterend', barra(100, txt));
+        var av = left.querySelector('.admAviso.ok');
+        if (av) av.innerHTML = '<b>Esta cotización ya está facturada al 100%.</b> Ya no se pueden subir más facturas. Si hay trabajo extra, agrégalo como adicional (cotización nueva) y se factura aparte.';
+        return r;
+      }
+      if (pill) { pill.className = 'pill ojo'; pill.textContent = 'Facturado ' + c.pctFact + '% · falta ' + c.pctResta + '%'; }
+      if (ref) ref.insertAdjacentHTML('afterend', barra(c.pctFact, txt + ' · Falta ' + fm(c.restante) + ' (' + c.pctResta + '%)'));
+      var tp = $('admTipo');
+      if (tp) {
+        tp.innerHTML = '<option value="resto">Finiquito (lo que falta · ' + c.pctResta + '%)</option><option value="otro">Otro porcentaje</option>';
+        tp.value = 'resto'; admTipo();
+      }
+    } catch (e) { /* si algo falla, queda la pantalla de siempre */ }
+    return r;
+  };
+})();
+</script>
+<!-- segunda-factura-v1 -->
+<!-- permisos-v2-v1: el menú usa los permisos propios de Inventario, Proveedores, Pólizas y Avisos -->
+<!-- proyecto-sin-factura-v1 -->
+<style>
+  /* proyecto-sin-factura-v1 (maqueta aprobada 18/11) */
+  .sinFact{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--linea);border-radius:11px;padding:11px 13px;background:var(--sup-2);font-size:13px;margin:12px 0;cursor:pointer}
+  .sinFact input{margin-top:4px;accent-color:var(--naranja);width:16px;height:16px;flex-shrink:0}
+  .sinFact small{display:block;color:var(--texto-3);font-size:11.5px}
+  .sinFact.on{border-color:var(--naranja);background:var(--naranja-suave)}
+</style>
+<script>
+/* proyecto-sin-factura-v1: casilla "Sin factura (pago en efectivo)" en Administrativo, "Cerrado" fuera del desplegable,
+   franja de listos para cerrar sin "factura pagada" en los proyectos sin factura */
+(function(){
+  var SF = { ocupado: false };
+  function g(id){ return document.getElementById(id); }
+  function fechaDMA(f){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(f || ''); }
+  function dinero(n, mon){ return (mon === 'USD' ? 'US$' : '$') + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function oculta(el){ if (el) el.style.display = 'none'; }
+
+  /* ── Administrativo: se pinta encima de lo que ya pinta pintaAdmin (no se reescribe la original) ── */
+  var _pa = window.pintaAdmin;
+  window.pintaAdmin = function(){
+    var r = _pa.apply(this, arguments);
+    try { sfPinta(); } catch (e) { if (window.console) console.error('proyecto-sin-factura', e); }
+    return r;
+  };
+  function sfPinta(){
+    if (!ADM || !ADM.sinFactura) return;
+    var sec = g('secAdministrativo'); if (!sec) return;
+    var left = sec.querySelector('.tarjeta'); if (!left || !left.children.length) return;
+    var S = ADM.sinFactura, on = !!S.activo;
+    var conPagos = on && S.pagosPropia > 0, conPagosDuena = on && S.pagosDuena > 0;
+    var bloq = on ? (conPagos || conPagosDuena) : !S.puede;
+    var txt;
+    if (on) txt = 'Marcado' + (S.por ? ' por ' + esc(S.por) : '') + (S.fecha ? ' el ' + esc(fechaDMA(S.fecha)) : '') + '.' +
+                  (conPagos ? ' Ya hay pagos registrados en ' + esc(S.cuentaPropia) + ': no se puede desmarcar.' :
+                   conPagosDuena ? ' No se puede quitar la marca: la cotización de este proyecto se cobra en ' + esc(S.cuentaDuena) + ' y esa cuenta ya tiene pagos registrados. Si el cliente ahora quiere factura, revisa esa cuenta en Cobranza y anula los pagos que correspondan a este proyecto.' : '');
+    else if (!S.puede) txt = 'No se puede marcar: este proyecto ya tiene facturas registradas.';
+    else txt = 'Márcalo si el cliente paga sin factura. Ya no se pedirá factura para cerrar el proyecto: se pedirá que esté <b>pagado al 100%</b>. Se cobra el total con IVA.';
+    var h = '<label class="sinFact' + (on ? ' on' : '') + '" id="sfCasilla"' + (bloq ? ' style="opacity:.55;cursor:not-allowed"' : '') + '>' +
+            '<input type="checkbox" id="sfChk"' + (on ? ' checked' : '') + (bloq || SF.ocupado ? ' disabled' : '') + '>' +
+            '<div><b>Sin factura (pago en efectivo)</b><small>' + txt + '</small></div></label>' +
+            '<div class="admAviso mal" id="sfErr" style="display:none;margin:-4px 0 10px"></div>';
+    left.children[0].insertAdjacentHTML('afterend', h);
+    var chk = g('sfChk');
+    if (chk) chk.onchange = function(){ sfCambia(this.checked); };
+    if (!on) return;
+    /* marcado: pill, se ocultan los controles de factura y el "ESPERADO", se muestra cómo va el cobro */
+    var pill = left.children[0].querySelector('.pill');
+    if (pill) { pill.className = 'pill info'; pill.textContent = 'Sin factura · efectivo'; }
+    var t = g('admTipo'); if (t) oculta(t.parentElement);
+    oculta(left.querySelector('.admGrid'));
+    oculta(g('admLect'));
+    var bg = g('admGuarda'); if (bg) oculta(bg.parentElement);
+    oculta(g('admBarra'));
+    var esp = g('admEspEt'); if (esp && esp.closest) oculta(esp.closest('.tarjeta'));
+    var ce = ADM.cobroEfectivo, a = '', idc = '';
+    if (ce && ce.modo === 'doble') {
+      idc = ce.idCuenta;
+      a = '<div class="admAviso ojo" id="sfAviso"><b>' + esc(ce.mensaje || '') + '</b></div>';
+    } else if (ce && ce.modo === 'duena') {
+      idc = ce.idCuenta;
+      a = '<div class="admAviso ok" id="sfAviso"><b>Este proyecto se cobra sin factura.</b> Su cotización se cobra en la cuenta <b>' + esc(ce.idCuenta) + '</b>, junto con lo demás de esa cuenta. ' +
+          'Total de la cuenta' + (Number(ce.ivaPct) > 0 ? ' con IVA' : ' sin IVA') + ': <b>' + dinero(ce.total, ce.moneda) + '</b> · Pagado: <b>' + dinero(ce.pagado, ce.moneda) + '</b> · Falta: <b>' + dinero(ce.saldo, ce.moneda) + '</b></div>';
+    } else if (ce) {
+      idc = ce.idCuenta;
+      a = '<div class="admAviso ok" id="sfAviso"><b>Este proyecto se cobra sin factura.</b> Total a cobrar con IVA: <b>' + dinero(ce.total, ce.moneda) + '</b> · Pagado: <b>' + dinero(ce.pagado, ce.moneda) + '</b> · Falta: <b>' + dinero(ce.saldo, ce.moneda) + '</b></div>';
+    } else {
+      a = '<div class="admAviso ojo" id="sfAviso"><b>Este proyecto se cobra sin factura.</b> Todavía no tiene cuenta en Cobranza: vuelve a abrir esta pestaña en un momento.</div>';
+    }
+    a += '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">' +
+         '<button class="btn pri" type="button" onclick="sfIrCobranza(\'' + esc(idc) + '\')">Registrar pago en Cobranza →</button>' +
+         '<span style="font-size:12px;color:var(--texto-3)">Para quitar la marca, desmarca la casilla (solo si después sí habrá factura).</span></div>';
+    left.insertAdjacentHTML('beforeend', a);
+  }
+  function sfCambia(marcar){
+    if (SF.ocupado || !PROY) return;
+    SF.ocupado = true;
+    var chk = g('sfChk'); if (chk) chk.disabled = true;
+    var er = g('sfErr'); if (er) { er.textContent = ''; er.style.display = 'none'; }
+    var id = PROY.id;
+    google.script.run
+      .withSuccessHandler(function(){
+        SF.ocupado = false;
+        if (!PROY || PROY.id !== id) return;
+        cargarAdmin();
+        if (window.cierreRefresca) window.cierreRefresca();
+      })
+      .withFailureHandler(function(e){
+        SF.ocupado = false;
+        var c = g('sfChk'); if (c) { c.checked = !marcar; c.disabled = false; }
+        var x = g('sfErr'); if (x) { x.textContent = (e && e.message) ? e.message : String(e); x.style.display = ''; }
+      })
+      .proyectoSinFactura(TOKEN, id, !!marcar);
+  }
+  /* Cobranza abre la cuenta con ?cuenta=COB-NNN */
+  window.sfIrCobranza = function(idc){ window.location.href = '/?p=cobranza' + (idc ? '&cuenta=' + encodeURIComponent(idc) : ''); };
+
+  /* ── Editar proyecto: "Cerrado" solo aparece si el proyecto ya está cerrado ── */
+  var _te = window.toggleEditar;
+  window.toggleEditar = function(){
+    var r = _te.apply(this, arguments);
+    try { sfEstatus(); } catch (e) { if (window.console) console.error('proyecto-sin-factura', e); }
+    return r;
+  };
+  function sfEstatus(){
+    var s = g('edEst'); if (!s || !EDITANDO || !PROY) return;
+    var cerrado = String(PROY.estatus || '').trim().toLowerCase() === 'cerrado', opt = null, i;
+    for (i = 0; i < s.options.length; i++) if (s.options[i].value === 'Cerrado') opt = s.options[i];
+    if (cerrado && !opt) {
+      var o = document.createElement('option'); o.textContent = 'Cerrado'; o.value = 'Cerrado';
+      var arch = null; for (i = 0; i < s.options.length; i++) if (s.options[i].value === 'Archivado') arch = s.options[i];
+      s.insertBefore(o, arch);
+    } else if (!cerrado && opt) opt.remove();
+    s.value = cerrado ? 'Cerrado' : (PROY.estatus || 'Abierto');
+    if (!g('sfEstNota')) s.insertAdjacentHTML('afterend', '<div id="sfEstNota" style="flex-basis:100%;padding-left:90px;font-size:11.5px;color:var(--texto-3)">Para cerrar el proyecto usa el botón "Cerrar proyecto" cuando cumpla los requisitos.</div>');
+  }
+
+  /* ── Franja "Proyectos listos para cerrar": en un proyecto sin factura no dice "factura pagada" ── */
+  function sfFranja(){
+    var el = g('cierreAviso'); if (!el) return;
+    var sf = {}; (LISTA || []).forEach(function(p){ if (Number(p.sin_factura) === 1) sf[p.id] = 1; });
+    el.querySelectorAll('.cierreFila .nom').forEach(function(n){
+      var m = (n.getAttribute('onclick') || '').match(/abrirProyecto\('([^']+)'\)/), s = n.querySelector('small');
+      if (m && s && sf[m[1]] && s.textContent.indexOf('factura pagada') >= 0) s.textContent = s.textContent.replace('factura pagada', 'pagado en efectivo');
+    });
+  }
+  var vl = g('vistaLista');
+  if (vl && window.MutationObserver) new MutationObserver(function(){ try { sfFranja(); } catch (e) {} }).observe(vl, { childList: true, subtree: true });
+})();
+</script>
+<!-- proyecto-carpeta-nas-v1: carpeta del proyecto en el NAS (maqueta aprobada 30/11/2026) -->
+<style>
+  #nasCapa{position:fixed;inset:0;z-index:9000;background:rgba(16,19,22,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+  #nasCapa .dlg{background:var(--sup);color:var(--texto);border-radius:14px;box-shadow:0 12px 32px rgba(16,19,22,.18);width:600px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}
+  #nasCapa .cab{padding:18px 22px 6px;display:flex;gap:12px;align-items:flex-start}
+  #nasCapa .ico{width:38px;height:38px;border-radius:10px;background:rgba(249,132,25,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .nasSvg{width:20px;height:20px;stroke:var(--naranja);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #nasCapa h3{font-size:15px;font-weight:800;margin:0}
+  #nasCapa .sub{font-size:12px;color:var(--texto-2);margin-top:2px}
+  #nasCapa .cuerpo{padding:8px 22px 4px;overflow:auto}
+  #nasCapa .lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--texto-3);text-transform:uppercase;margin:12px 0 7px}
+  #nasCapa .op{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--linea);border-radius:10px;padding:10px 13px;margin-bottom:7px;cursor:pointer;background:var(--sup)}
+  #nasCapa .op:hover{border-color:rgba(249,132,25,.45)}
+  #nasCapa .op.sel{border-color:var(--naranja);background:rgba(249,132,25,.07);box-shadow:0 0 0 3px rgba(249,132,25,.12)}
+  #nasCapa .rad{width:16px;height:16px;border-radius:50%;border:2px solid #c9ced5;margin-top:2px;flex-shrink:0;box-sizing:border-box}
+  #nasCapa .op.sel .rad{border:5px solid var(--naranja)}
+  #nasCapa .op b{font-size:13px}
+  #nasCapa .det{font-size:11.5px;color:var(--texto-2);margin-top:2px}
+  #nasCapa .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+  #nasCapa .chip.ok{background:rgba(22,163,74,.10);color:#15803d} #nasCapa .chip.gr{background:rgba(139,146,156,.15);color:var(--texto-2)}
+  #nasCapa input.txt{width:100%;height:36px;border:1px solid var(--linea);border-radius:9px;padding:0 11px;background:var(--sup-2);color:var(--texto);font-family:inherit;font-size:12.5px;box-sizing:border-box}
+  #nasCapa input.txt:focus{outline:none;border-color:var(--naranja);background:var(--sup);box-shadow:0 0 0 3px rgba(249,132,25,.15)}
+  #nasCapa .busq{margin-bottom:7px}
+  #nasCapa .resB{max-height:150px;overflow:auto;margin-bottom:7px}
+  #nasCapa .ruta{background:#1b1e22;color:#e8eaed;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;border-radius:9px;padding:11px 13px;line-height:1.7;word-break:break-all}
+  #nasCapa .ruta .n{color:#ffb164;font-weight:700} #nasCapa .ruta .s{color:#8b929c}
+  #nasCapa .err{color:var(--rojo,#dc2626);font-size:12px;margin-top:8px;min-height:1em}
+  #nasCapa .pie{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px 16px;border-top:1px solid var(--linea);background:var(--sup-2)}
+  .nasBtn{font-family:inherit;font-size:12.5px;font-weight:600;border-radius:9px;height:38px;padding:0 16px;border:1px solid var(--linea);background:var(--sup);color:var(--texto);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
+  .nasBtn:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  .nasBtn.pri{background:var(--naranja);border-color:var(--naranja);color:#fff;font-weight:700;box-shadow:0 5px 14px rgba(249,132,25,.28)}
+  .nasBtn.pri:hover:not(:disabled){background:var(--naranja-d);color:#fff}
+  .nasBtn:disabled{opacity:.65;cursor:wait}
+  .nasBtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #nasToast{position:fixed;right:20px;bottom:20px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45}
+  #nasTarj .path{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
+  #nasTarj .path code{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:var(--sup-2);border:1px solid var(--linea);border-radius:8px;padding:9px 11px;white-space:normal;word-break:break-all}
+  #nasTarj .subs{border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+  #nasTarj .subs div{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linea);font-size:12.5px}
+  #nasTarj .subs div:last-child{border-bottom:none}
+  #nasTarj .subs span{display:flex;align-items:center;gap:8px} #nasTarj .subs small{color:var(--texto-3);font-size:11.5px}
+  .nasFold{width:16px;height:16px;fill:#f5b94a;flex-shrink:0}
+  #nasTarj .cuerpoN{padding:0 18px 16px}
+  #nasTarj .aviso{display:flex;gap:10px;align-items:center;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.28);color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:10px}
+  #nasTarj .nota{font-size:11.5px;color:var(--texto-3);margin-top:10px;line-height:1.5}
+  html[data-tema="oscuro"] #nasTarj .aviso{color:#fcd34d}
+</style>
+<script>
+/* proyecto-carpeta-nas-v1 */
+(function(){
+  var FOLD = '<svg class="nasFold" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  var ICO = '<svg class="nasSvg" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  var SUBS = ['01 COTIZACION', '02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS'];   /* proyecto-carpeta-nas-reportes-v1 */
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function run(fn, args, ok, mal){
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(x){ (mal || toast)(x && x.message ? x.message : String(x)); });
+    r[fn].apply(r, [TOKEN].concat(args));
+  }
+  var tReloj;
+  function toast(msg){
+    var t = document.getElementById('nasToast'); if (!t) { t = document.createElement('div'); t.id = 'nasToast'; document.body.appendChild(t); }
+    t.innerHTML = msg; t.style.display = ''; clearTimeout(tReloj); tReloj = setTimeout(function(){ t.style.display = 'none'; }, 8000);
+  }
+  window.nasCopiar = function(txt){
+    function ok(){ toast('Ruta copiada. Pégala en el Explorador de Windows.'); }
+    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(ok, viejo); return; } } catch (x) {}
+    viejo();
+    function viejo(){ var a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (x) { toast('Copia la ruta a mano: ' + e(txt)); } a.remove(); }
+  };
+  function resumenCreada(r){
+    return 'Carpeta del proyecto creada en el NAS:<br><b>' + e(r.carpeta) + '</b>' +
+      (r.copiadas && r.copiadas.length ? '<br>Cotización guardada: ' + e(r.copiadas.join(', ')) : '') +
+      (r.fallas && r.fallas.length ? '<br><span style="color:#b45309">No se pudo guardar: ' + e(r.fallas.join(' · ')) + '</span>' : '');
+  }
+  /* ── Diálogo ── */
+  var D = null;
+  function cierra(){ var c = document.getElementById('nasCapa'); if (c) c.remove(); document.removeEventListener('keydown', esc); }
+  function esc(ev){ if (ev.key === 'Escape') cierra(); }
+  function elegido(){
+    if (!D) return null;
+    if (D.sel === '__nuevo') { var i = document.getElementById('nasNuevo'); return i ? i.value.trim() : ''; }
+    return D.sel;
+  }
+  function pintaOps(){
+    var h = '';
+    D.lista.forEach(function(o){
+      h += '<div class="op' + (D.sel === o.nombre ? ' sel' : '') + '" data-v="' + e(o.nombre) + '"><span class="rad"></span><div><b>' + e(o.nombre) + '</b>' +
+        (o.tieneProyectos ? '<span class="chip ok">CUENTAS y PROYECTOS</span>' : '<span class="chip gr">proyectos sueltos' + (o.ultimo ? ' · último ' + o.ultimo : '') + '</span>') +
+        '<div class="det">' + (o.parecido != null ? 'Se parece al nombre del cliente' : 'Elegida de la búsqueda') + '</div></div></div>';
+    });
+    document.getElementById('nasOps').innerHTML = h || '<div class="det" style="margin-bottom:7px;font-size:12px;color:var(--texto-3)">No encontré una carpeta parecida. Búscala o crea una nueva.</div>';
+    document.querySelectorAll('#nasCapa .op[data-v]').forEach(function(el){ el.onclick = function(){ D.sel = el.getAttribute('data-v'); marca(); }; });
+  }
+  function marca(){
+    document.querySelectorAll('#nasCapa .op[data-v]').forEach(function(el){ el.classList.toggle('sel', el.getAttribute('data-v') === D.sel); });
+    var nv = document.getElementById('nasOpNuevo'); if (nv) nv.classList.toggle('sel', D.sel === '__nuevo');
+    previa();
+  }
+  var pReloj;
+  function previa(){
+    clearTimeout(pReloj);
+    pReloj = setTimeout(function(){
+      var cli = elegido(), caja = document.getElementById('nasPrev'), nom = (document.getElementById('nasNom').value || '').trim().toUpperCase();
+      if (!cli) { caja.innerHTML = '<span class="s">Elige la carpeta del cliente…</span>'; return; }
+      run('nasDestino', [cli], function(d){
+        caja.innerHTML = e(d.rutaWin || '') + '\\<br><span class="n">' + e(d.consecutivo + '. ' + (nom || '…')) + '</span>\\<br>' +
+          SUBS.map(function(s, i){ return '<span class="s">&nbsp;&nbsp;' + (i === SUBS.length - 1 ? '└ ' : '├ ') + e(s) + '</span>' + (i === 0 && D.r.cotizaciones && D.r.cotizaciones.length ? ' &nbsp;← ' + e(D.r.cotizaciones.join(', ')) + ' (PDF y Excel)' : ''); }).join('<br>') +
+          (d.existe ? '' : '<br><span class="s">(carpeta de cliente nueva)</span>');
+      }, function(m){ caja.innerHTML = '<span class="s">' + e(m) + '</span>'; });
+    }, 180);
+  }
+  function busca(q){
+    q = (q || '').trim().toUpperCase(); var box = document.getElementById('nasRes');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    var sin = function(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); };
+    var r = D.r.todas.filter(function(n){ return sin(n).indexOf(sin(q)) >= 0; }).slice(0, 12);
+    box.innerHTML = r.map(function(n){ return '<div class="op" data-b="' + e(n) + '"><span class="rad"></span><div><b>' + e(n) + '</b></div></div>'; }).join('') ||
+      '<div style="font-size:12px;color:var(--texto-3);margin-bottom:7px">Sin resultados.</div>';
+    box.querySelectorAll('.op[data-b]').forEach(function(el){ el.onclick = function(){
+      var n = el.getAttribute('data-b');
+      if (!D.lista.some(function(o){ return o.nombre === n; })) D.lista.push({ nombre: n, parecido: null, tieneProyectos: false, ultimo: 0 });
+      D.sel = n; box.innerHTML = ''; document.getElementById('nasBus').value = ''; pintaOps(); marca();
+      run('nasDestino', [n], function(d){ D.lista.forEach(function(o){ if (o.nombre === n) { o.tieneProyectos = d.tieneProyectos; o.ultimo = parseInt(d.consecutivo, 10) - 1; } }); pintaOps(); marca(); });
+    }; });
+  }
+  function dialogo(ref, r, alFin){
+    cierra();
+    D = { ref: ref, r: r, lista: (r.opciones || []).slice(), sel: r.opciones && r.opciones[0] ? r.opciones[0].nombre : '__nuevo', alFin: alFin };
+    var h = '<div id="nasCapa"><div class="dlg" role="dialog" aria-modal="true">' +
+      '<div class="cab"><div class="ico">' + ICO + '</div><div><h3>Carpeta del proyecto en el NAS</h3>' +
+      '<div class="sub">' + (r.cotizaciones && r.cotizaciones.length ? e(r.cotizaciones.join(', ')) + ' autorizada · ' : '') + 'proyecto <b>' + e(r.proyecto) + '</b> · cliente <b>' + e(r.cliente || '—') + '</b></div></div></div>' +
+      '<div class="cuerpo"><div class="lbl">¿Cuál es la carpeta de este cliente?</div><div id="nasOps"></div>' +
+      '<input class="txt busq" id="nasBus" type="text" autocomplete="off" placeholder="Buscar otra carpeta de cliente…"><div class="resB" id="nasRes"></div>' +
+      '<div class="op" id="nasOpNuevo"><span class="rad"></span><div style="flex:1"><b>Es cliente nuevo: crear su carpeta</b>' +
+      '<input class="txt" id="nasNuevo" type="text" data-minusculas="1" value="' + e(r.nombreNuevo || '') + '" style="margin-top:6px"></div></div>' +
+      '<div class="lbl">Nombre de la carpeta del proyecto</div><input class="txt" id="nasNom" type="text" value="' + e(r.descripcion || '') + '">' +
+      '<div class="lbl">Se va a crear</div><div class="ruta" id="nasPrev"></div><div class="err" id="nasErr"></div></div>' +
+      '<div class="pie"><button class="nasBtn" type="button" id="nasNo">Ahora no</button>' +
+      '<button class="nasBtn pri" type="button" id="nasOk"><svg viewBox="0 0 24 24"><path d="M12 11v6M9 14h6"/><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Crear carpeta</button></div>' +
+      '</div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    document.addEventListener('keydown', esc);
+    pintaOps(); marca();
+    document.getElementById('nasOpNuevo').onclick = function(ev){ D.sel = '__nuevo'; marca(); if (ev.target.id !== 'nasNuevo') document.getElementById('nasNuevo').focus(); };
+    document.getElementById('nasNuevo').oninput = previa;
+    document.getElementById('nasNom').oninput = previa;
+    document.getElementById('nasBus').oninput = function(){ busca(this.value); };
+    document.getElementById('nasNo').onclick = function(){ cierra(); toast('Sin carpeta por ahora. Puedes crearla después desde el proyecto ' + e(r.proyecto) + '.'); if (alFin) alFin(null); };
+    document.getElementById('nasOk').onclick = function(){
+      var cli = elegido(), nom = (document.getElementById('nasNom').value || '').trim(), err = document.getElementById('nasErr'), b = this;
+      err.textContent = '';
+      if (!cli) { err.textContent = 'Elige la carpeta del cliente o escribe el nombre de la nueva.'; return; }
+      if (!nom) { err.textContent = 'Escribe el nombre de la carpeta del proyecto.'; return; }
+      b.disabled = true; b.lastChild.textContent = 'Creando…';
+      run('nasCrearCarpeta', [ref, cli, nom], function(x){ cierra(); toast(resumenCreada(x)); if (alFin) alFin(x); },
+        function(m){ b.disabled = false; b.lastChild.textContent = 'Crear carpeta'; err.textContent = m; });
+    };
+  }
+  /* Punto de entrada: ref = COT-xxxxx (al autorizar) o PRY-xxx (desde el proyecto) */
+  window.nasAbrir = function(ref, alFin){
+    run('nasPreparar', [ref], function(r){
+      if (r.estado === 'elegir') return dialogo(ref, r, alFin);
+      if (r.estado === 'sinNas') toast('El NAS no está disponible ahora. La carpeta del proyecto ' + e(r.proyecto) + ' se puede crear después desde el proyecto.');
+      else if (r.estado === 'creada') toast(resumenCreada(r));
+      else if (r.estado === 'yaTiene' && r.copiadas && r.copiadas.length) toast('Guardada en la carpeta del proyecto: ' + e(r.copiadas.join(', ')));
+      if (alFin) alFin(r);
+    }, function(m){ toast('Carpeta del NAS: ' + e(m)); if (alFin) alFin(null); });
+  };
+
+  /* ── Cotización: al autorizar ── */
+  if (typeof window.setEstatus === 'function' && typeof window.pintaEstatus === 'function') {
+    var espera = 0, sOrig = window.setEstatus, pOrig = window.pintaEstatus;
+    window.setEstatus = function(est){ if (est === 'Autorizada') espera = Date.now(); return sOrig.apply(this, arguments); };
+    window.pintaEstatus = function(est){
+      var r = pOrig.apply(this, arguments);
+      if (est === 'Autorizada' && espera && Date.now() - espera < 10 * 60 * 1000 && typeof COT_ID !== 'undefined' && COT_ID) {
+        espera = 0; var id = COT_ID; setTimeout(function(){ nasAbrir(id); }, 250);
+      }
+      return r;
+    };
+  }
+
+  /* ── Proyecto: tarjeta en Resumen ── */
+  function tarjeta(){
+    var sec = document.getElementById('secResumen'); if (!sec || typeof PROY === 'undefined' || !PROY) return;
+    var t = document.getElementById('nasTarj'); if (!t) { t = document.createElement('div'); t.id = 'nasTarj'; t.className = 'tarjeta'; t.style.marginTop = '18px'; sec.appendChild(t); }
+    var idP = PROY.id;
+    t.innerHTML = '<h3 class="tituloTarj" style="display:flex;align-items:center;gap:8px">' + FOLD + 'Carpeta en el NAS</h3><div class="cuerpoN" style="color:var(--texto-3);font-size:12px">Revisando…</div>';
+    run('nasEstadoProyecto', [idP], function(s){
+      if (!PROY || PROY.id !== idP) return;
+      var c = t.querySelector('.cuerpoN'), h = '';
+      var btnCrear = '<button class="nasBtn pri" type="button" id="nasCrear">Crear carpeta</button>';
+      if (!s.montado) {
+        h = '<div class="aviso">⚠ No se pudo revisar: el NAS no respondió. El proyecto no se afecta.</div><div style="display:flex;justify-content:flex-end"><button class="nasBtn pri" type="button" id="nasReint">Reintentar</button></div>';
+      } else if (s.carpeta && s.existe) {
+        h = '<div class="path"><code title="' + e(s.rutaWin) + '">' + e(s.rutaWin) + '</code><button class="nasBtn" type="button" id="nasCopia"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar ruta</button></div>' +
+          '<div class="subs">' + s.subs.map(function(x){ return '<div><span>' + FOLD + e(x.nombre) + '</span><small>' + (x.archivos == null ? '—' : x.archivos ? x.archivos + ' archivo' + (x.archivos === 1 ? '' : 's') : '—') + '</small></div>'; }).join('') + '</div>' +
+          '<div class="nota">El navegador no puede abrir el Explorador de Windows: “Copiar ruta” y la pegas en el Explorador.</div>';
+      } else if (s.carpeta && !s.existe) {
+        h = '<div class="aviso">⚠ No encuentro la carpeta que tenía guardada (¿la movieron o le cambiaron el nombre?):<br>' + e(s.rutaWin) + '</div><div style="display:flex;justify-content:flex-end">' + btnCrear + '</div>';
+      } else {
+        h = '<div style="font-size:12.5px;color:var(--texto-2);margin-bottom:10px">Este proyecto aún no tiene carpeta en el NAS.</div><div style="display:flex;justify-content:flex-end">' + btnCrear + '</div>';
+      }
+      c.style.color = ''; c.style.fontSize = ''; c.innerHTML = h;
+      var b1 = document.getElementById('nasCopia'); if (b1) b1.onclick = function(){ nasCopiar(s.rutaWin); };
+      var b2 = document.getElementById('nasReint'); if (b2) b2.onclick = tarjeta;
+      var b3 = document.getElementById('nasCrear'); if (b3) b3.onclick = function(){ b3.disabled = true; nasAbrir(idP, function(){ tarjeta(); }); setTimeout(function(){ b3.disabled = false; }, 1500); };
+    }, function(m){ var c = t.querySelector('.cuerpoN'); if (c) c.textContent = m; });
+  }
+  if (typeof window.pintaResumen === 'function' && document.getElementById('secResumen')) {
+    var prOrig = window.pintaResumen;
+    window.pintaResumen = function(){ var r = prOrig.apply(this, arguments); try { tarjeta(); } catch (x) {} return r; };
+  }
+})();
+</script>
+<!-- proyecto-carpeta-nas-mandar-v1: botón "Mandar documentos al NAS" (opción A, 30/11/2026) -->
+<style>
+  #nasTarj .nasPend{font-size:11px;font-weight:700;color:#b45309;background:rgba(217,119,6,.11);padding:2px 8px;border-radius:99px;margin-left:8px;white-space:nowrap}
+  #nasTarj .nasDer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px}
+  #nasTarj .nasAlDia{font-size:11.5px;font-weight:700;color:#15803d;background:rgba(22,163,74,.10);padding:4px 10px;border-radius:99px}
+  #nasMCapa{position:fixed;inset:0;z-index:9000;background:rgba(16,19,22,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+  #nasMCapa .dlg{background:var(--sup);color:var(--texto);border-radius:14px;box-shadow:0 12px 32px rgba(16,19,22,.18);width:580px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden}
+  #nasMCapa .cab{padding:16px 20px 6px} #nasMCapa .cab b{font-size:15px;font-weight:800} #nasMCapa .cab div{font-size:12px;color:var(--texto-2);margin-top:2px}
+  #nasMCapa .cuerpo{padding:4px 20px 8px;overflow:auto}
+  #nasMCapa .lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--texto-3);text-transform:uppercase;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center}
+  #nasMCapa .lbl a{color:var(--texto-3);text-decoration:none;cursor:pointer;margin-left:6px} #nasMCapa .lbl a:hover{color:var(--naranja-d)}
+  #nasMCapa label.it{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--linea);border-radius:9px;margin-bottom:5px;font-size:12.5px;cursor:pointer}
+  #nasMCapa label.it:hover{border-color:rgba(249,132,25,.45)}
+  #nasMCapa label.it input{width:16px;height:16px;accent-color:var(--naranja);margin:0;cursor:pointer}
+  #nasMCapa label.it small{margin-left:auto;color:var(--texto-3);font-size:11px;white-space:nowrap}
+  #nasMCapa label.it.ya{opacity:.5;cursor:default}
+  #nasMCapa .anu{font-size:10px;font-weight:700;color:#b45309;margin-left:6px}
+  #nasMCapa .vacio{font-size:12px;color:var(--texto-3);padding:6px 0}
+  #nasMCapa .err{color:var(--rojo,#dc2626);font-size:12px;margin-top:6px;min-height:1em;white-space:pre-line}
+  #nasMCapa .pie{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 14px;border-top:1px solid var(--linea);background:var(--sup-2)}
+</style>
+<script>
+/* proyecto-carpeta-nas-mandar-v1 */
+(function(){
+  if (!document.getElementById('secResumen')) return;
+  var GRUPOS = ['02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS'];
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function dia(f){ var m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function run(fn, args, ok, mal){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(x){ mal(x && x.message ? x.message : String(x)); }); r[fn].apply(r, [TOKEN].concat(args)); }
+  function aviso(msg){
+    var t = document.getElementById('nasToast'); if (!t) { t = document.createElement('div'); t.id = 'nasToast'; document.body.appendChild(t); }
+    t.innerHTML = msg; t.style.display = ''; clearTimeout(aviso.r); aviso.r = setTimeout(function(){ t.style.display = 'none'; }, 8000);
+  }
+  function refresca(){ if (typeof PROY !== 'undefined' && PROY && typeof window.pintaResumen === 'function') window.pintaResumen(); }
+  function mejora(t){
+    if (!t || t.getAttribute('data-mandar') === '1' || !t.querySelector('.subs') || typeof PROY === 'undefined' || !PROY) return;
+    t.setAttribute('data-mandar', '1');
+    var idP = PROY.id;
+    run('nasPendientes', [idP], function(r){
+      if (!PROY || PROY.id !== idP || !document.body.contains(t)) return;
+      t.querySelectorAll('.subs > div').forEach(function(row){
+        var nom = (row.firstElementChild && row.firstElementChild.textContent || '').trim(), n = r.porGrupo[nom];
+        if (n) row.lastElementChild.insertAdjacentHTML('beforeend', '<b class="nasPend" style="display:inline-block">' + n + ' por mandar</b>');
+      });
+      var c = t.querySelector('.cuerpoN'), sub = t.querySelector('.subs');
+      var d = document.createElement('div'); d.className = 'nasDer';
+      d.innerHTML = r.total ? '<button class="nasBtn pri" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Mandar documentos al NAS (' + r.total + ')</button>'
+        : (r.docs.length ? '<span class="nasAlDia">✓ Reportes, compras, salidas y facturas al día en el NAS</span>' : '');
+      sub.parentNode.insertBefore(d, sub.nextSibling);
+      var b = d.querySelector('button'); if (b) b.onclick = function(){ dialogo(idP, r); };
+    }, function(){ /* sin NAS o sin carpeta: la tarjeta ya lo dice */ });
+  }
+  function dialogo(idP, r){
+    var cap = document.getElementById('nasMCapa'); if (cap) cap.remove();
+    var h = '<div id="nasMCapa"><div class="dlg" role="dialog" aria-modal="true"><div class="cab"><b>Mandar documentos al NAS</b><div>' + e(idP) + ' · ' + e(String(r.carpeta || '').split('/').pop()) + '</div></div><div class="cuerpo">';
+    GRUPOS.forEach(function(g){
+      var ds = r.docs.filter(function(d){ return d.grupo === g; });
+      var pend = ds.filter(function(d){ return !d.enNas; }).length;
+      h += '<div class="lbl"><span>' + e(g) + '</span>' + (pend ? '<span><a data-g="' + e(g) + '" data-v="1">todas</a> · <a data-g="' + e(g) + '" data-v="0">ninguna</a></span>' : '') + '</div>';
+      if (!ds.length) h += '<div class="vacio">Este proyecto no tiene ' + (g === '02 REPORTES' ? 'reportes técnicos' : g === '03 COMPRAS' ? 'compras' : g === '04 SALIDAS' ? 'salidas' : 'facturas') + ' en el sistema.</div>';
+      ds.forEach(function(d){
+        h += '<label class="it' + (d.enNas ? ' ya' : '') + '"><input type="checkbox" data-g="' + e(g) + '" value="' + e(g + '|' + d.clave) + '"' + (d.enNas ? ' disabled' : ' checked') + '>' +
+          '<span>' + e(d.etiqueta) + (d.anulada ? '<span class="anu">ANULADA</span>' : '') + '</span><small>' + (d.enNas ? 'ya está en el NAS' : e(dia(d.fecha))) + '</small></label>';
+      });
+    });
+    h += '<div class="err" id="nasMErr"></div></div><div class="pie"><button class="nasBtn" type="button" id="nasMNo">Cancelar</button><button class="nasBtn pri" type="button" id="nasMOk"></button></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    var capa = document.getElementById('nasMCapa'), ok = document.getElementById('nasMOk');
+    function cuenta(){ var n = capa.querySelectorAll('input[type=checkbox]:checked:not(:disabled)').length; ok.textContent = n ? 'Mandar ' + n + ' al NAS' : 'Mandar al NAS'; ok.disabled = !n; }
+    function cierra(){ capa.remove(); document.removeEventListener('keydown', tecla); }
+    function tecla(ev){ if (ev.key === 'Escape') cierra(); }
+    document.addEventListener('keydown', tecla);
+    capa.addEventListener('change', cuenta);
+    capa.querySelectorAll('.lbl a').forEach(function(a){ a.onclick = function(){ var g = a.getAttribute('data-g'), v = a.getAttribute('data-v') === '1';
+      capa.querySelectorAll('input[type=checkbox]:not(:disabled)').forEach(function(x){ if (x.getAttribute('data-g') === g) x.checked = v; }); cuenta(); }; });
+    capa.onclick = function(ev){ if (ev.target === capa) cierra(); };
+    document.getElementById('nasMNo').onclick = cierra;
+    ok.onclick = function(){
+      var sel = [].map.call(capa.querySelectorAll('input[type=checkbox]:checked:not(:disabled)'), function(x){ return x.value; });
+      if (!sel.length) return;
+      ok.disabled = true; ok.textContent = 'Mandando…'; document.getElementById('nasMErr').textContent = '';
+      run('nasMandar', [idP, sel], function(x){
+        if (x.fallas && x.fallas.length) { document.getElementById('nasMErr').textContent = (x.hechos.length ? 'Se mandaron ' + x.hechos.length + '. ' : '') + 'No se pudo:\n' + x.fallas.join('\n'); ok.disabled = false; cuenta(); refresca(); return; }
+        cierra(); aviso('Listo: ' + x.hechos.length + ' documento' + (x.hechos.length === 1 ? '' : 's') + ' mandado' + (x.hechos.length === 1 ? '' : 's') + ' al NAS.'); refresca();
+      }, function(m){ document.getElementById('nasMErr').textContent = m; ok.disabled = false; cuenta(); });
+    };
+    cuenta();
+  }
+  new MutationObserver(function(){ var t = document.getElementById('nasTarj'); if (t && t.querySelector('.subs') && t.getAttribute('data-mandar') !== '1') mejora(t); })
+    .observe(document.getElementById('secResumen'), { childList: true, subtree: true });
+})();
+</script>
+<!-- factura-moneda-tc-v1 -->
+<script>
+/* factura-moneda-tc-v1 (01/12/2026): factura en pesos de una cotización en dólares (o al revés).
+   La moneda la dice el XML; aquí se captura el tipo de cambio de la factura, se ve su equivalente y el avance
+   de la cotización va en la moneda de la cotización. En "Ya guardadas": moneda, TC, equivalente y "Cambiar TC". */
+(function(){
+  var MON = 'MXN';
+  function sm(m){ return m === 'USD' ? 'US$' : '$'; }
+  function fmt(n, m){ return sm(m) + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function tcTxt(n){ return Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+  function nom(m){ return m === 'USD' ? 'dólares' : 'pesos'; }
+  function css(){
+    if (document.getElementById('fmtcCss')) return;
+    var s = document.createElement('style'); s.id = 'fmtcCss';
+    s.textContent =
+      '.fmtcCaja{border:1px solid var(--linea);border-left:4px solid #2563eb;border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--sup-2)}' +
+      '.fmtcTit{font-weight:700;font-size:14px}' +
+      '.fmtcFila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}' +
+      '.fmtcBtn{font-size:12px !important;padding:6px 10px !important}' +
+      '.fmtcCuenta{display:flex;flex-wrap:wrap;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:12px;background:var(--sup)}' +
+      '.fmtcCuenta>div{flex:1 1 150px;padding:9px 14px}' +
+      '.fmtcCuenta>div.op{flex:0 0 auto;padding:9px 6px;color:var(--texto-3);align-self:center}' +
+      '.fmtcCuenta>div.ult{border-left:1px solid var(--linea)}' +
+      '.fmtcCuenta small{display:block;color:var(--texto-3);font-size:11px}' +
+      '.fmtcEsp{margin-top:8px;padding-top:8px;border-top:1px solid var(--linea)}' +
+      '.fmtcPill{font-size:10.5px !important;padding:1px 7px !important;margin-left:4px}';
+    document.head.appendChild(s);
+  }
+  function cotSel(){ try { return admSel(); } catch (e) { return null; } }
+  function cotDe(id){ return ((ADM && ADM.cotizaciones) || []).filter(function(x){ return x.id === id; })[0]; }
+
+  /* Las cantidades de la cotización (esperado, facturado, falta) van en la moneda de la cotización */
+  window.admFmt = function(n){ return fmt(n, MON); };
+
+  /* "Esperado": en una cotización en USD, cuánto sería en pesos al TC de la cotización */
+  function espMxn(){
+    var o = document.getElementById('fmtcEsp'); if (o) o.remove();
+    var c = cotSel(), ev = $('admEsp'); if (!c || !ev || c.moneda !== 'USD' || !(c.tipo_cambio > 0) || !c.pendiente) return;
+    var monto = ADM_F.tipo === 'resto' ? c.restante : (c.total || 0) * (Number(ADM_F.pct) || 0) / 100;
+    ev.parentElement.insertAdjacentHTML('beforeend', '<div class="meta fmtcEsp" id="fmtcEsp">Si se factura en pesos: ≈ <b>' + fmt(monto * c.tipo_cambio, 'MXN') +
+      ' MXN</b> al TC de la cotización (' + tcTxt(c.tipo_cambio) + ')</div>');
+  }
+  var _tipo = window.admTipo;
+  window.admTipo = function(){ var r = _tipo.apply(this, arguments); try { espMxn(); } catch (e) { /* sin equivalente */ } return r; };
+
+  function mejora(){
+    css();
+    var c = cotSel(); if (!c || !ADM) return;
+    var sec = $('secAdministrativo'), left = sec && sec.querySelector('.tarjeta'); if (!left) return;
+    /* 1. La cotización está en USD */
+    if (c.moneda === 'USD' && !document.getElementById('fmtcLey')) {
+      var ref = $('admCot') ? $('admCot').parentElement : null;
+      if (!ref) for (var j = 0; j < left.children.length; j++) { var ch = left.children[j]; if (ch.className === 'meta' && ch.textContent.indexOf(c.id) === 0) { ref = ch; break; } }
+      if (ref) ref.insertAdjacentHTML('beforeend', '<span id="fmtcLey"> · <b>Cotización en USD</b>' + (c.tipo_cambio > 0 ? ' (TC de la cotización ' + tcTxt(c.tipo_cambio) + ')' : '') + '</span>');
+    }
+    espMxn();
+    /* 2. Ya guardadas: cada factura en su moneda; si es de otra moneda que su cotización, TC y equivalente */
+    var hayCruzada = false;
+    (ADM.documentos || []).forEach(function(x){
+      var b = document.querySelector('#secAdministrativo button[onclick^="admBaja(' + x.id + ',\'pdf\'"]'); if (!b) return;
+      var fila = b.parentElement.parentElement, m0 = null;
+      for (var i = 0; i < fila.children.length; i++) if (fila.children[i].className === 'meta') { m0 = fila.children[i]; break; }
+      var k = cotDe(x.id_cotizacion) || {}, mc = k.moneda === 'USD' ? 'USD' : 'MXN', mf = String(x.moneda || 'MXN').toUpperCase();
+      var cruz = mf !== mc;
+      if (m0) m0.innerHTML = esc(dia(x.fecha)) + ' · ' + fmt(x.total, mf) + (cruz ? '<span class="pill info fmtcPill">' + mf + '</span>' : '');
+      if (!cruz) return;
+      if (x.id_cotizacion === c.id) hayCruzada = true;
+      var pct = k.total > 0 && x.total_equiv != null ? Math.round(x.total_equiv * 10000 / k.total) / 100 : null;
+      if (m0) m0.insertAdjacentHTML('afterend', '<div class="meta">' + (x.tc_factura > 0
+        ? 'TC ' + tcTxt(x.tc_factura) + ' · equivale a ' + fmt(x.total_equiv, mc) + (pct != null ? ' (' + pct + '%)' : '')
+        : 'Sin tipo de cambio: captúralo con "Cambiar TC"') + '</div>');
+      b.parentElement.insertAdjacentHTML('beforeend', '<button class="btn sec" onclick="fmtcCambia(' + x.id + ')">Cambiar TC</button>');
+    });
+    /* 3. "FACTURADO" (cotización al 100%): con el equivalente, no con la suma de facturas en otra moneda */
+    var et = $('admEspEt'), ev = $('admEsp');
+    if (hayCruzada && et && ev && /^FACTURADO/.test(et.textContent)) { et.textContent = 'FACTURADO · ' + c.pctFact + '%'; ev.textContent = fmt(c.facturado, MON); }
+    /* 4. Al elegir otro XML se vuelve a calcular el tipo de cambio */
+    var xi = $('admXml');
+    if (xi && xi.onchange && !xi._fmtc) { var o = xi.onchange; xi.onchange = function(){ ADM_F.tc = ''; ADM_F.tcMan = false; return o.apply(this, arguments); }; xi._fmtc = 1; }
+  }
+  var _pinta = window.pintaAdmin;
+  window.pintaAdmin = function(){
+    var c0 = cotSel(); MON = (c0 && c0.moneda === 'USD') ? 'USD' : 'MXN';
+    var r = _pinta.apply(this, arguments);
+    try { mejora(); } catch (e) { if (window.console) console.error('factura-moneda-tc', e); }
+    return r;
+  };
+
+  /* Lectura del XML: moneda, y si es otra que la de la cotización, el recuadro del tipo de cambio */
+  function cajaTc(x){
+    var mf = x.monedaFact, mc = x.monedaCot, c = cotSel(), tot = c ? c.total : 0;
+    var pctEq = tot > 0 ? Math.round(x.equiv * 10000 / tot) / 100 : 0;
+    return '<div class="fmtcCaja"><div class="fmtcTit">Factura en ' + nom(mf) + ' de una cotización en ' + nom(mc) + '</div>' +
+      '<div class="meta" style="margin-top:4px;line-height:1.5">El XML dice que esta factura es en <b>' + mf + '</b> y la cotización ' + esc(ADM_F.cot) + ' está en <b>' + mc +
+      '</b>. Indica el tipo de cambio con que se facturó, para saber cuánto de la cotización ya se cubrió.</div>' +
+      '<div class="fmtcFila"><label class="meta" for="fmtcTc"><b>Tipo de cambio de la factura</b></label>' +
+      '<input id="fmtcTc" class="admCtl" type="number" min="0" step="0.0001" value="' + x.tc + '" style="width:110px" onchange="fmtcTc(this.value)">' +
+      (x.tcCot > 0 && Math.abs(x.tcCot - x.tc) > 0.00005 ? '<button type="button" class="btn sec fmtcBtn" onclick="fmtcTc(' + x.tcCot + ')">Usar el de la cotización (' + tcTxt(x.tcCot) + ')</button>' : '') +
+      (ADM_F.tcMan && Math.abs(x.tcSug - x.tc) > 0.00005 ? '<button type="button" class="btn sec fmtcBtn" onclick="fmtcTc(\'\')">Volver al calculado (' + tcTxt(x.tcSug) + ')</button>' : '') + '</div>' +
+      '<div class="meta" style="margin-top:6px">' + (ADM_F.tcMan ? 'Tipo de cambio capturado.' : 'Lo calculé con el total de la factura y el ' + x.pct + '% esperado de la cotización.') +
+      ' Si se facturó con otro tipo de cambio (el del DOF de ese día, por ejemplo), cámbialo.</div>' +
+      '<div class="fmtcCuenta"><div><small>FACTURA</small><b>' + fmt(x.total, mf) + ' ' + mf + '</b></div><div class="op">' + (mc === 'USD' ? '÷ ' : '× ') + tcTxt(x.tc) + ' =</div>' +
+      '<div><small>EQUIVALE A</small><b>' + fmt(x.equiv, mc) + '</b></div>' +
+      '<div class="ult"><small>DE LA COTIZACIÓN</small><b>' + pctEq.toFixed(2) + '%</b> de ' + fmt(tot, mc) + '</div></div></div>';
+  }
+  window.fmtcTc = function(v){
+    var n = Number(v);
+    if (v === '' || !(n > 0)) { ADM_F.tcMan = false; ADM_F.tc = ''; } else { ADM_F.tcMan = true; ADM_F.tc = n; }
+    admLee();
+  };
+  window.admLee = function(){
+    $('admLect').innerHTML = '<div class="meta">Leyendo el XML…</div>';
+    var tcEnv = ADM_F.tcMan && Number(ADM_F.tc) > 0 ? Number(ADM_F.tc) : '';
+    google.script.run.withSuccessHandler(function(x){
+      ADM_F.lectura = x;
+      var mf = x.monedaFact || String(x.moneda || 'MXN').toUpperCase();
+      var d = function(t, v, st){ return '<div' + (st ? ' style="' + st + '"' : '') + '><small>' + t + '</small><b>' + esc(v) + '</b></div>'; };
+      var h = '<div class="admDatos"><div style="flex:1 1 100%;border-top:none;background:var(--sup-2)"><small>DATOS LEÍDOS DEL XML</small></div>' + d('UUID', x.uuid) +
+              d('Serie y folio', (x.serie || '') + (x.serie && x.folio ? '-' : '') + (x.folio || '—')) + d('Fecha', dia(x.fecha)) + d('RFC receptor', x.rfc) +
+              d('Subtotal', fmt(x.subtotal, mf)) + d('IVA', fmt(x.iva, mf)) + d('Total', fmt(x.total, mf)) +
+              d('Moneda', mf === 'USD' ? 'USD · dólares' : 'MXN · pesos', x.cruzada ? 'background:rgba(37,99,235,.08)' : '') + '</div>';
+      if (x.cruzada) h += cajaTc(x);
+      h += x.duplicada ? '<div class="admAviso mal"><b>UUID repetido:</b> ' + esc(x.duplicada) + '. No se puede guardar otra vez.</div>'
+                       : '<div class="admAviso ok"><b>UUID nuevo:</b> no existe otra factura con este folio fiscal.</div>';
+      h += x.avisos.length ? '<div class="admAviso ojo">' + x.avisos.map(esc).join(' ') + '<br><label><input type="checkbox" id="admConf" onchange="admListo()"> Guardar de todos modos</label></div>'
+                           : '<div class="admAviso ok"><b>Total correcto:</b> ' + (x.cruzada ? 'al tipo de cambio ' + tcTxt(x.tc) + ' equivale al ' : 'coincide con el ') + x.pct + '% de ' + esc(ADM_F.cot) + '.</div>';
+      $('admLect').innerHTML = h; admListo();
+    }).withFailureHandler(function(e){ ADM_F.lectura = null; $('admLect').innerHTML = '<div class="admAviso mal">' + esc(e && e.message || e) + '</div>'; admListo(); })
+      .leerFacturaXml(TOKEN, { xmlB64: ADM_F.xmlB64, idCotizacion: ADM_F.cot, tipo: ADM_F.tipo, pct: ADM_F.pct, tc: tcEnv });
+  };
+  window.admGuarda = function(){
+    var b = $('admGuarda'); b.disabled = true;
+    var er = document.getElementById('fmtcErrG'); if (er) er.remove();
+    var x = ADM_F.lectura;
+    google.script.run.withSuccessHandler(function(){ cargarAdmin(); })
+      .withFailureHandler(function(e){
+        b.parentElement.insertAdjacentHTML('beforebegin', '<div class="admAviso mal" id="fmtcErrG">' + esc(e && e.message || e) + '</div>'); admListo();
+      })
+      .guardarFacturaAnticipo(TOKEN, { idProyecto: PROY.id, idCotizacion: ADM_F.cot, xmlB64: ADM_F.xmlB64, pdfB64: ADM_F.pdfB64, tipo: ADM_F.tipo, pct: ADM_F.pct,
+        confirmaDiferencia: !!($('admConf') && $('admConf').checked), tc: x && x.cruzada ? x.tc : '' });
+  };
+
+  /* Cambiar el tipo de cambio de una factura ya guardada (ventana dentro de la página) */
+  window.fmtcCambia = function(id){
+    var x = ((ADM && ADM.documentos) || []).filter(function(d){ return d.id === id; })[0]; if (!x) return;
+    var k = cotDe(x.id_cotizacion) || {}, mc = k.moneda === 'USD' ? 'USD' : 'MXN', mf = String(x.moneda || 'MXN').toUpperCase();
+    var et = (x.serie ? x.serie + '-' : '') + (x.folio || 'Factura');
+    var o = document.getElementById('fmtcOv'); if (o) o.remove();
+    o = document.createElement('div'); o.className = 'ovVinc'; o.id = 'fmtcOv';
+    o.innerHTML = '<div class="ovVincCard"><h4>Tipo de cambio · ' + esc(et) + '</h4>' +
+      '<div style="padding:8px 18px 4px;font-size:12px;color:var(--texto-2)">Factura por ' + fmt(x.total, mf) + ' ' + mf + ' de ' + esc(x.id_cotizacion) + ' (cotización en ' + mc + ').</div>' +
+      '<div class="cierreCampo"><label>Tipo de cambio</label><input id="fmtcNuevo" class="admCtl" type="number" min="0" step="0.0001" value="' + (x.tc_factura || '') + '" style="flex:1"></div>' +
+      '<div class="cierreCampo"><label>Equivale a</label><b id="fmtcEq"></b></div><div id="fmtcErr2" class="cierreErr"></div>' +
+      '<div class="cierrePie"><button class="btn sec" id="fmtcNo">Cancelar</button><button class="btn pri" id="fmtcOk">Guardar</button></div></div>';
+    document.body.appendChild(o);
+    var inp = document.getElementById('fmtcNuevo'), eq = document.getElementById('fmtcEq');
+    var calc = function(){ var t = Number(inp.value); eq.textContent = t > 0 ? fmt(mc === 'USD' ? x.total / t : x.total * t, mc) : '—'; };
+    inp.oninput = calc; calc(); inp.focus();
+    var cierra = function(){ o.remove(); };
+    o.onclick = function(ev){ if (ev.target === o) cierra(); };
+    document.getElementById('fmtcNo').onclick = cierra;
+    document.getElementById('fmtcOk').onclick = function(){
+      var bt = this; bt.disabled = true; document.getElementById('fmtcErr2').textContent = '';
+      google.script.run.withSuccessHandler(function(){ cierra(); cargarAdmin(); })
+        .withFailureHandler(function(e){ bt.disabled = false; document.getElementById('fmtcErr2').textContent = (e && e.message) || String(e); })
+        .cambiarTcFactura(TOKEN, x.id, inp.value);
+    };
+  };
+})();
+</script>
+</body>
+</html>

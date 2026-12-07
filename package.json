@@ -1,0 +1,17 @@
+{
+  "name": "orange-domotics-local",
+  "version": "1.0.0",
+  "description": "Sistema de gestión Orange Domotics — servidor local",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node db.js --seed"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.19.2",
+    "form-data": "^4.0.6",
+    "pdfkit": "^0.19.1"
+  }
+}

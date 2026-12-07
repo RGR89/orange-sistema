@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Consultas</title>
+<script>
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Concha ── */
+  .app{display:flex; min-height:100vh; min-height:100dvh}
+
+  .lateral{
+    width:var(--lateral); flex-shrink:0; background:var(--sup);
+    border-right:1px solid var(--linea); display:flex; flex-direction:column;
+    padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  }
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px; display:block; filter:invert(1) sepia(1) saturate(2) hue-rotate(335deg) brightness(1.1)}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+
+  .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+    letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+
+  .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+    color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+    border:none; background:none; font-family:inherit; width:100%; text-align:left;
+    transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+  .nav[disabled]{opacity:.42; cursor:not-allowed}
+  .nav[disabled]:hover{background:none; transform:none; color:var(--texto-2)}
+
+  .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+  .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease}
+  .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+  /* ── Zona principal ── */
+  .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .btn:active{transform:translateY(1px)}
+
+  .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .cifras{grid-template-columns:repeat(2,1fr)} }
+  .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .cifra .v.bien{color:var(--verde)} .cifra .v.mal{color:var(--rojo)} .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .conDesliz{position:relative}
+  .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  @media (prefers-color-scheme: dark){
+    .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  }
+  .conDesliz.hayMas::after{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tbody tr{transition:background-color .15s ease}
+  tbody tr:hover{background:var(--sup-2)}
+  tbody tr.clic{cursor:pointer}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuerte{font-weight:700}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .capa.oculta{display:none}
+  .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* ── Celular: la barra lateral se vuelve cajón ── */
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+    opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+
+  @media (max-width:860px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:13px 16px}
+    .lienzo{padding:18px 16px 34px}
+    .titulo{font-size:17px}
+    .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .cifra .v{font-size:21px}
+    .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .ocultaChico{display:none} }
+  @media (max-width:560px){ .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .cifras{grid-template-columns:1fr 1fr}
+    .cifra{padding:13px 14px}
+    .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Consultas ═══════════════ */
+  .pestanas{display:flex;gap:2px;padding:0 26px;background:var(--sup);
+    border-bottom:1px solid var(--linea);overflow-x:auto;position:sticky;top:71px;z-index:19}
+  .pestana{font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 16px;border:none;
+    background:none;color:var(--texto-2);cursor:pointer;border-bottom:2px solid transparent;
+    margin-bottom:-1px;white-space:nowrap;flex:none;transition:color .18s ease}
+  .pestana:hover{color:var(--texto)}
+  .pestana[aria-selected="true"]{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+  @media (prefers-color-scheme: dark){ .pestana[aria-selected="true"]{color:#ffa94d} }
+  .pestana .n{font-weight:500;opacity:.65;margin-left:6px}
+  @media (max-width:860px){ .pestanas{padding:0 16px;top:64px} }
+
+  .conFicha{display:grid;grid-template-columns:1fr 372px;gap:18px;align-items:start}
+  .conFicha > *{min-width:0}
+  @media (max-width:1120px){ .conFicha{grid-template-columns:1fr} }
+
+  .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  .listaDoc{max-height:calc(100vh - 330px);overflow-y:auto;min-height:220px}
+  tbody tr.elegido{background:var(--naranja-suave)}
+  tbody tr.elegido:hover{background:var(--naranja-suave)}
+  .folio{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;font-weight:600}
+  td.fecha{white-space:nowrap}
+  .sub2{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+  .ficha{position:sticky;top:130px}
+  .fichaTop{padding:18px}
+  .fichaTop .nom{font-weight:800;font-size:15.5px;line-height:1.3}
+  .fichaTop .meta{font-size:11.5px;color:var(--texto-3);margin-top:4px;line-height:1.5}
+  .fichaTop .etiquetas{margin-top:11px;display:flex;gap:6px;flex-wrap:wrap}
+  .fichaTop .gran{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:14px 0 2px}
+  .fichaTop .gran small{font-size:13px;font-weight:600;color:var(--texto-2);letter-spacing:0}
+
+  .desglose{margin:0;padding:14px 18px;border-top:1px solid var(--linea);
+    display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13px}
+  .desglose dt{color:var(--texto-2)}
+  .desglose dd{margin:0;text-align:right;font-weight:600;word-break:break-word}
+  .desglose dd.apagado{color:var(--texto-3);font-weight:500}
+
+  .subtitulo{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:14px 18px 8px;border-top:1px solid var(--linea)}
+  .reng{display:flex;gap:11px;align-items:baseline;padding:9px 18px;
+    border-top:1px solid var(--linea);font-size:12.5px}
+  .reng .d{min-width:0;flex:1}
+  .reng .d b{display:block;font-weight:600;line-height:1.35}
+  .reng .d span{color:var(--texto-3);font-size:11px}
+  .reng .q{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .reng .q em{display:block;font-style:normal;font-weight:500;font-size:11px;color:var(--texto-3)}
+  .listaReng{max-height:330px;overflow-y:auto}
+
+  .parrafo{padding:12px 18px;font-size:12.5px;line-height:1.65;color:var(--texto-2);
+    border-top:1px solid var(--linea);white-space:pre-wrap}
+  .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 18px;
+    border-top:1px solid var(--linea)}
+  .fotos a{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--linea)}
+  .fotos img{width:100%;height:100%;object-fit:cover;display:block}
+  .accionesFicha{padding:14px 18px;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
+
+  .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+  html[data-tema="oscuro"] .marca svg{filter:brightness(0) invert(1)}
+</style>
+<script src="/gas-shim.js"></script>
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <!-- ═══ Barra lateral ═══ -->
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav" data-ruta="tablero"><span class="ic">▦</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">&#128197;</span>Calendario</button>
+    <button class="nav" data-ruta="cotizacion" data-permiso="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav" data-ruta="inventario" data-permiso="almacen"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav on" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav" data-ruta="proveedores" data-permiso="almacen"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0">
+          <div class="n" id="quienN">—</div>
+          <div class="r" id="quienR">—</div>
+        </div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  
+  <!-- ═══ Principal ═══ -->
+  <div class="principal">
+    <header class="cabecera">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div>
+        <div class="titulo">Consultas</div>
+        <div class="bajada" id="bajada">Cargando…</div>
+      </div>
+      <div class="acciones">
+        <button class="btn sec" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro">🌙</button>
+        <button class="btn sec" onclick="cargar()">↻<span class="rotulo"> Actualizar</span></button>
+        <button class="btn sec" id="btnSolic" style="display:none" onclick="verSolicitudes()">🛎️<span class="rotulo"> Solicitudes</span></button>
+        <button class="btn sec" onclick="exportar()">⇩<span class="rotulo"> Exportar</span></button>
+      </div>
+    </header>
+
+    <div class="pestanas" role="tablist">
+      <button class="pestana" role="tab" data-sec="reportes" aria-selected="true">
+        Reportes de servicio<span class="n" id="nRep">0</span></button>
+      <button class="pestana" role="tab" data-sec="entradas" aria-selected="false">
+        Órdenes de entrada<span class="n" id="nEnt">0</span></button>
+      <button class="pestana" role="tab" data-sec="salidas" aria-selected="false">
+        Órdenes de salida<span class="n" id="nSal">0</span></button>
+    </div>
+
+    <main class="lienzo">
+      <div class="conFicha">
+        <div class="tarjeta" style="margin-bottom:0">
+          <div class="buscador">
+            <span class="lupa">⌕</span>
+            <input id="q" type="text" autocomplete="off" placeholder="Buscar…" oninput="render()">
+          </div>
+          <div class="filtros" id="filtros"></div>
+          <div class="listaDoc conDesliz" id="envoltura">
+            <div class="tablaWrap">
+              <table>
+                <thead id="encabezados"></thead>
+                <tbody id="filas"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta ficha" id="ficha" style="margin-bottom:0"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="capa" id="capa"><div class="giro"></div><p id="capaTxt">Cargando consultas…</p></div>
+
+<script>
+/* ═══════════════════ Consultas · Orange Domotics ═══════════════════
+
+   Tres secciones, ni una más:
+     · Reportes de servicio — hasta ahora NINGUNA pantalla enseñaba un
+       reporte terminado. reportes.html solo captura.
+     · Órdenes de entrada
+     · Órdenes de salida
+
+   Se quitaron clientes, personal, proveedores e inventario: los cuatro
+   eran una copia de una pantalla que ya existe, y tener el mismo dato en
+   dos lugares es tener dos lugares donde puede estar mal.
+
+   Las órdenes se listan AGRUPADAS por folio. Una compra de 27 piezas es un
+   documento, no 27 renglones.                                            */
+
+var TOKEN = localStorage.getItem('od_token') || '';
+var $ = function(id){ return document.getElementById(id); };
+var pesos = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+function ir(ruta){ window.location.href = '/?p=' + ruta; }
+
+function salir(){
+  google.script.run.withSuccessHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).withFailureHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).cerrarSesion(TOKEN);
+}
+
+function expirada(){
+  var c = $('capa'); c.classList.remove('oculta');
+  c.innerHTML = '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p>' +
+    '<p>Inicia sesión de nuevo para continuar.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+/* ── Estado ── */
+var D = { reportes: [], entradas: [], salidas: [] };
+var VE_PRECIOS = false, SEC = 'reportes', FILTRO = 'todos', ELEGIDO = '';
+var ES_ADMIN = false, SOLIC_PEND = 0, ORDEN_ACT = null;
+
+/* Los minutos se guardan como minutos y se enseñan como h:mm. Convertirlos a
+   dinero necesitaría una tarifa por hora que no existe en ninguna tabla:
+   inventarla daría un número que se ve exacto y no lo es. */
+function horas(min){
+  if (min == null) return '';
+  var h = Math.floor(min / 60), m = min % 60;
+  return h + ':' + (m < 10 ? '0' : '') + m;
+}
+function dia(f){
+  var s = String(f || '').slice(0, 10);
+  var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!p) return s;
+  var MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return (+p[3]) + ' ' + MES[(+p[2]) - 1] + ' ' + p[1].slice(2);
+}
+
+/* ── Definición de cada sección: columnas, filtros y cómo se busca ──
+   Todo junto para que agregar una columna sea tocar un solo lugar, en vez
+   de tres funciones separadas que se van desincronizando. */
+var SECCIONES = {
+  reportes: {
+    lista: function(){ return D.reportes; },
+    buscar: 'Buscar por folio, cliente, técnico o proyecto…',
+    columnas: function(){
+      return '<tr><th>Folio</th><th class="ocultaChico">Fecha</th><th>Cliente</th>' +
+             '<th class="ocultaMini">Técnico</th><th class="ocultaMini">Tipo</th>' +
+             '<th class="num">Horas</th><th class="num ocultaChico">Mat.</th></tr>';
+    },
+    fila: function(r){
+      var e = '';
+      if (r.conAdicional) e += ' <span class="pill ojo">adicional</span>';
+      if (!r.tienePdf)    e += ' <span class="pill gris">sin PDF</span>';
+      if (r.fotos)        e += ' <span class="pill info">' + r.fotos + ' foto(s)</span>';
+      return '<td><span class="folio">' + esc(r.folio) + '</span>' + e +
+               '<div class="sub2">' + esc(r.proyecto || r.estatus || '') + '</div></td>' +
+             '<td class="fecha ocultaChico">' + esc(dia(r.fecha)) + '</td>' +
+             '<td>' + esc(r.cliente) + '</td>' +
+             '<td class="ocultaMini">' + esc(r.tecnico) + '</td>' +
+             '<td class="ocultaMini">' + esc(r.tipo) + '</td>' +
+             '<td class="num">' + (r.minutos != null ? horas(r.minutos) : '—') + '</td>' +
+             '<td class="num ocultaChico">' + (r.materiales || '—') + '</td>';
+    },
+    clave: function(r){ return r.folio; },
+    texto: function(r){ return [r.folio, r.cliente, r.tecnico, r.tipo, r.proyecto].join(' '); },
+    filtros: function(a){
+      return [
+        ['todos','Todos', a.length],
+        ['instalacion','Instalación', a.filter(function(r){ return /instal/i.test(r.tipo); }).length],
+        ['servicio','Servicio', a.filter(function(r){ return /servic/i.test(r.tipo); }).length],
+    ['ambos','Ambos', a.filter(function(r){ return /ambos/i.test(r.tipo); }).length],
+        ['adicional','Con adicional', a.filter(function(r){ return r.conAdicional; }).length],
+        ['conHoras','Con horas', a.filter(function(r){ return r.minutos != null; }).length],
+        ['sinPdf','Sin PDF', a.filter(function(r){ return !r.tienePdf; }).length]
+      ];
+    },
+    pasa: function(r, f){
+      if (f === 'instalacion') return /instal/i.test(r.tipo);
+      if (f === 'servicio')    return /servic/i.test(r.tipo);
+  if (f === 'ambos')      return /ambos/i.test(r.tipo);
+      if (f === 'adicional')   return !!r.conAdicional;
+      if (f === 'conHoras')    return r.minutos != null;
+      if (f === 'sinPdf')      return !r.tienePdf;
+      return true;
+    },
+    csv: function(a){
+      return [['Folio','Fecha','Cliente','Tecnico','Tipo','Proyecto','Minutos','Materiales','PDF','Fotos']]
+        .concat(a.map(function(r){
+          return [r.folio,r.fecha,r.cliente,r.tecnico,r.tipo,r.proyecto,
+                  r.minutos == null ? '' : r.minutos, r.materiales, r.tienePdf ? 'si' : 'no', r.fotos];
+        }));
+    }
+  },
+
+  entradas: {
+    lista: function(){ return D.entradas; },
+    buscar: 'Buscar por orden, proveedor o quien registró…',
+    columnas: function(){
+      return '<tr><th>Orden</th><th class="ocultaChico">Fecha</th><th>Proveedor</th>' +
+             '<th class="num">Rengl.</th><th class="num ocultaMini">Piezas</th>' +
+             '<th class="ocultaChico">Registró</th></tr>';
+    },
+    fila: function(o){
+      var e = (o.sinCosto > 0)
+        ? ' <span class="pill ojo">' + o.sinCosto + ' sin costo</span>' : '';
+      if (o.anulada) e += ' <span class="pill" style="background:#fde8e8;color:#c0392b">ANULADA</span>';
+      return '<td><span class="folio">' + esc(o.orden) + '</span>' + e + '</td>' +
+             '<td class="fecha ocultaChico">' + esc(dia(o.fecha)) + '</td>' +
+             '<td>' + esc(o.contraparte || '—') + '</td>' +
+             '<td class="num">' + o.renglones + '</td>' +
+             '<td class="num ocultaMini">' + o.piezas + '</td>' +
+             '<td class="ocultaChico">' + esc(o.registro) + '</td>';
+    },
+    clave: function(o){ return o.orden; },
+    texto: function(o){ return [o.orden, o.contraparte, o.registro].join(' '); },
+    filtros: function(a){
+      var f = [['todos','Todas', a.length]];
+      /* El filtro de costo solo aparece si el usuario puede ver costos: si no,
+         sinCosto llega en null y el conteo sería siempre cero. */
+      if (VE_PRECIOS) f.push(['sinCosto','Sin costo',
+        a.filter(function(o){ return o.sinCosto > 0; }).length]);
+      f.push(['varias','De 2 o más renglones', a.filter(function(o){ return o.renglones > 1; }).length]);
+      return f;
+    },
+    pasa: function(o, f){
+      if (f === 'sinCosto') return o.sinCosto > 0;
+      if (f === 'varias')   return o.renglones > 1;
+      return true;
+    },
+    csv: function(a){
+      return [['Orden','Fecha','Proveedor','Renglones','Piezas','SinCosto','Registro']]
+        .concat(a.map(function(o){
+          return [o.orden,o.fecha,o.contraparte,o.renglones,o.piezas,
+                  o.sinCosto == null ? '' : o.sinCosto, o.registro];
+        }));
+    }
+  },
+
+  salidas: {
+    lista: function(){ return D.salidas; },
+    buscar: 'Buscar por orden, cliente, proyecto o quien registró…',
+    columnas: function(){
+      return '<tr><th>Orden</th><th class="ocultaChico">Fecha</th><th>Cliente</th>' +
+             '<th class="ocultaMini">Proyecto</th><th class="num">Rengl.</th>' +
+             '<th class="num ocultaMini">Piezas</th></tr>';
+    },
+    fila: function(o){
+      var an = o.anulada ? ' <span class="pill" style="background:#fde8e8;color:#c0392b">ANULADA</span>' : '';
+      return '<td><span class="folio">' + esc(o.orden) + '</span>' + an + '</td>' +
+             '<td class="fecha ocultaChico">' + esc(dia(o.fecha)) + '</td>' +
+             '<td>' + esc(o.contraparte || '—') + '</td>' +
+             '<td class="ocultaMini">' + esc(o.proyecto || '—') + '</td>' +
+             '<td class="num">' + o.renglones + '</td>' +
+             '<td class="num ocultaMini">' + o.piezas + '</td>';
+    },
+    clave: function(o){ return o.orden; },
+    texto: function(o){ return [o.orden, o.contraparte, o.proyecto, o.registro].join(' '); },
+    filtros: function(a){
+      return [
+        ['todos','Todas', a.length],
+        ['conProyecto','Ligadas a proyecto', a.filter(function(o){ return !!o.proyecto; }).length],
+        ['sinProyecto','Sin proyecto', a.filter(function(o){ return !o.proyecto; }).length]
+      ];
+    },
+    pasa: function(o, f){
+      if (f === 'conProyecto') return !!o.proyecto;
+      if (f === 'sinProyecto') return !o.proyecto;
+      return true;
+    },
+    csv: function(a){
+      return [['Orden','Fecha','Cliente','Proyecto','Renglones','Piezas','Registro']]
+        .concat(a.map(function(o){
+          return [o.orden,o.fecha,o.contraparte,o.proyecto,o.renglones,o.piezas,o.registro];
+        }));
+    }
+  }
+};
+
+function S(){ return SECCIONES[SEC]; }
+
+/* ── Lista ── */
+function visibles(){
+  var s = S(), q = $('q').value.toLowerCase().trim();
+  return s.lista().filter(function(r){
+    if (!s.pasa(r, FILTRO)) return false;
+    if (!q) return true;
+    return s.texto(r).toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+function pintaFiltros(){
+  var s = S();
+  $('filtros').innerHTML = s.filtros(s.lista()).map(function(d){
+    return '<button class="filtro" data-f="' + d[0] + '" aria-pressed="' + (FILTRO === d[0]) + '">' +
+           esc(d[1]) + '<span class="n">' + d[2] + '</span></button>';
+  }).join('');
+  $('filtros').querySelectorAll('.filtro').forEach(function(b){
+    b.addEventListener('click', function(){ FILTRO = b.dataset.f; pintaFiltros(); render(); });
+  });
+}
+
+function render(){
+  var s = S(), arr = visibles();
+  $('encabezados').innerHTML = s.columnas();
+
+  var total = s.lista().length;
+  var nombre = SEC === 'reportes' ? 'reportes' : 'órdenes';
+  $('bajada').textContent = arr.length === total
+    ? total + ' ' + nombre
+    : arr.length + ' de ' + total + ' ' + nombre;
+
+  if (!arr.length) {
+    $('filas').innerHTML = '<tr><td colspan="7"><div class="vacio">' +
+      '<b>Nada coincide</b>Prueba con otra palabra o quita el filtro.</div></td></tr>';
+    return;
+  }
+  $('filas').innerHTML = arr.map(function(r){
+    var id = s.clave(r);
+    return '<tr class="clic' + (id === ELEGIDO ? ' elegido' : '') +
+           '" data-id="' + esc(id) + '">' + s.fila(r) + '</tr>';
+  }).join('');
+  $('filas').querySelectorAll('tr[data-id]').forEach(function(tr){
+    tr.addEventListener('click', function(){ elegir(tr.dataset.id); });
+  });
+}
+
+/* ── Ficha ── */
+function elegir(id){
+  ELEGIDO = id;
+  render();
+  $('ficha').innerHTML = '<div class="sinElegir">Cargando…</div>';
+  var falla = function(e){
+    $('ficha').innerHTML = '<div class="sinElegir"><span class="ic">⚠️</span>' +
+      esc(e && e.message ? e.message : e) + '</div>';
+  };
+  if (SEC === 'reportes') {
+    google.script.run.withSuccessHandler(pintaReporte).withFailureHandler(falla)
+      .detalleReporte(TOKEN, id);
+  } else {
+    google.script.run.withSuccessHandler(pintaOrden).withFailureHandler(falla)
+      .detalleOrden(TOKEN, SEC, id);
+  }
+}
+
+function pintaReporte(r){
+  if (!r || r.folio !== ELEGIDO) return;   /* llegó tarde: ya eligieron otro */
+  var h = '<div class="fichaTop">' +
+    '<div class="nom">' + esc(r.folio) + ' · ' + esc(r.tipo || 'Servicio') + '</div>' +
+    '<div class="meta">' + esc(dia(r.fecha)) + ' · ' + esc(r.cliente) +
+      (r.proyecto ? '<br>' + esc(r.proyecto) : '') + '</div>';
+
+  if (r.minutos != null) {
+    h += '<div class="gran">' + esc(r.horaInicio) + ' <small>→ ' + esc(r.horaFin) + '</small></div>' +
+         '<div class="meta">' + horas(r.minutos) + ' en sitio</div>';
+  }
+  h += '<div class="etiquetas">';
+  h += r.urlPdf ? '<span class="pill ok">con PDF</span>' : '<span class="pill gris">sin PDF</span>';
+  if (r.estatus) h += '<span class="pill info">' + esc(r.estatus) + '</span>';
+  h += '</div></div>';
+
+  h += '<dl class="desglose">' +
+    '<dt>Técnico</dt><dd>' + esc(r.tecnico) + '</dd>' +
+    '<dt>Dirección</dt><dd' + (r.direccion ? '>' + esc(r.direccion) : ' class="apagado">sin capturar') + '</dd>' +
+    '<dt>Fotos</dt><dd' + (r.fotos.length ? '>' + r.fotos.length : ' class="apagado">ninguna') + '</dd>' +
+    '</dl>';
+
+  if (r.materiales.length) {
+    h += '<div class="subtitulo">Material usado · ' + r.materiales.length + '</div><div class="listaReng">';
+    h += r.materiales.map(function(m){
+      /* El adicional se enseña como etiqueta y no como columna aparte: es una
+         parte de la cantidad, no otra cantidad. Ponerlo en su propia columna
+         invitaba a sumarlo dos veces. */
+      var ad = m.adicional > 0
+        ? '<span class="pill ojo">adicional ' + m.adicional + '</span>' : '';
+      return '<div class="reng"><div class="d"><b>' + esc(m.material) + '</b>' +
+             '<span>' + esc(m.id) + '</span> ' + ad + '</div>' +
+             '<div class="q">' + m.cantidad + '<em>' + esc(m.unidad) + '</em></div></div>';
+    }).join('');
+    h += '</div>';
+  } else {
+    h += '<div class="subtitulo">Material usado</div>' +
+         '<div class="parrafo" style="border-top:none;color:var(--texto-3)">Sin material capturado.</div>';
+  }
+
+  if (r.descripcion) {
+    h += '<div class="subtitulo">Descripción del trabajo</div>' +
+         '<div class="parrafo" style="border-top:none">' + esc(r.descripcion) + '</div>';
+  }
+
+  if (r.fotos.length) {
+    h += '<div class="subtitulo">Fotos</div><div class="fotos">' +
+      r.fotos.map(function(f){
+        return '<a href="' + esc(f) + '" target="_blank" rel="noopener">' +
+               '<img src="' + esc(f) + '" alt="Foto del reporte ' + esc(r.folio) + '" loading="lazy"></a>';
+      }).join('') + '</div>';
+  } else if (r.ligaFotosVieja) {
+    h += '<div class="accionesFicha">' +
+      '<a class="btn sec" href="' + esc(r.ligaFotosVieja) + '" target="_blank" rel="noopener" ' +
+      'style="text-decoration:none;display:inline-block">Fotos en Drive</a></div>';
+  }
+
+  if (r.urlPdf) {
+    h += '<div class="accionesFicha">' +
+      '<a class="btn pri" href="' + esc(r.urlPdf) + '" target="_blank" rel="noopener" ' +
+      'style="text-decoration:none;display:inline-block">Abrir PDF</a></div>';
+  }
+  $('ficha').innerHTML = h;
+}
+
+function pintaOrden(o){
+  if (!o || o.orden !== ELEGIDO) return;
+  ORDEN_ACT = o;
+  var sello = o.anulada
+    ? '<div class="etiquetas"><span class="pill" style="background:#fde8e8;color:#c0392b">ANULADA</span></div>'
+    : (o.solicitudPendiente ? '<div class="etiquetas"><span class="pill" style="background:#fff4e0;color:#b9770e">Anulación solicitada</span></div>' : '');
+  var h = '<div class="fichaTop">' +
+    '<div class="nom">' + esc(o.orden) + '</div>' +
+    '<div class="meta">' + esc(dia(o.fecha)) + ' · ' + esc(o.contraparte || '—') + '</div>' +
+    '<div class="gran">' + o.renglones.length + ' <small>renglón(es)</small></div>' +
+    sello +
+    '</div>';
+  h += '<div class="accionesFicha"><a class="btn sec" href="/descargar/orden/' + o.tipo + '/' + encodeURIComponent(o.orden) + '" target="_blank" rel="noopener">⬇ Descargar PDF</a></div>';
+
+  h += '<dl class="desglose">' +
+    '<dt>' + esc(o.etiquetaContraparte) + '</dt><dd>' + esc(o.contraparte || '—') + '</dd>' +
+    '<dt>Registró</dt><dd>' + esc(o.registro || '—') + '</dd>' +
+    (o.proyecto ? '<dt>Proyecto</dt><dd>' + esc(o.proyecto) + '</dd>' : '') +
+    (o.total != null ? '<dt>Total</dt><dd>' + pesos.format(o.total) + '</dd>' : '') +
+    '</dl>';
+
+  h += '<div class="subtitulo">Materiales</div><div class="listaReng">';
+  h += o.renglones.map(function(m){
+    var costo = (m.costo != null && m.costo > 0)
+      ? '<span>' + pesos.format(m.costo) + ' c/u</span>'
+      : (m.costo === 0 ? '<span class="pill ojo">sin costo</span>' : '');
+    return '<div class="reng"><div class="d"><b>' + esc(m.material) + '</b>' +
+           '<span>' + esc(m.id) + '</span> ' + costo + '</div>' +
+           '<div class="q">' + m.cantidad + '<em>' + esc(m.unidad) + '</em></div></div>';
+  }).join('');
+  h += '</div>';
+
+  if (o.notas) {
+    h += '<div class="subtitulo">Notas</div>' +
+         '<div class="parrafo" style="border-top:none">' + esc(o.notas) + '</div>';
+  }
+
+  /* ── Anulación ── */
+  if (o.anulada) {
+    h += '<div class="subtitulo">Anulación</div>' +
+         '<div class="parrafo" style="border-top:none;color:#c0392b"><b>Orden anulada</b>' +
+         (o.anuladaPor ? ' por ' + esc(o.anuladaPor) : '') +
+         (o.anuladaFecha ? ' · ' + esc(dia(o.anuladaFecha)) : '') +
+         (o.motivoAnulacion ? '<br>Motivo: ' + esc(o.motivoAnulacion) : '') + '</div>';
+  } else if (o.solicitudPendiente) {
+    var sp = o.solicitudPendiente;
+    h += '<div class="subtitulo">Solicitud de anulación</div>' +
+         '<div class="parrafo" style="border-top:none">Solicitada por <b>' + esc(sp.quien) + '</b>' +
+         (sp.fecha ? ' · ' + esc(dia(sp.fecha)) : '') +
+         (sp.motivo ? '<br>Motivo: ' + esc(sp.motivo) : '') + '</div>';
+    if (o.esAdmin) {
+      h += '<div class="accionesFicha">' +
+        '<button class="btn pri" onclick="resolver(\'' + esc(sp.id) + '\',true)">Autorizar anulación</button>' +
+        '<button class="btn sec" onclick="resolver(\'' + esc(sp.id) + '\',false)">Rechazar</button></div>';
+    }
+  } else if (o.puedeAnular) {
+    h += '<div class="accionesFicha">' +
+      (o.esAdmin
+        ? '<button class="btn sec" onclick="anularActual()">Anular orden</button>'
+        : '<button class="btn sec" onclick="solicitarActual()">Solicitar anulación</button>') +
+      '</div>';
+  }
+
+  $('ficha').innerHTML = h;
+}
+
+/* ── Acciones de anulación ── */
+function actualizaBotonSolic(){
+  var b = $('btnSolic'); if (!b) return;
+  if (ES_ADMIN && SOLIC_PEND > 0){ b.style.display=''; b.title = SOLIC_PEND + ' solicitud(es) pendiente(s)';
+    b.querySelector('.rotulo').textContent = ' Solicitudes (' + SOLIC_PEND + ')'; }
+  else b.style.display='none';
+}
+function anularActual(){
+  var o = ORDEN_ACT; if (!o) return;
+  if (!confirm('¿Anular la orden ' + o.orden + '? Sus materiales dejarán de contar en el inventario.')) return;
+  var motivo = prompt('Motivo de la anulación (opcional):','') || '';
+  google.script.run.withSuccessHandler(function(r){
+    if (r.negativos && r.negativos.length){
+      alert('Orden anulada. Aviso: ' + r.negativos.length + ' material(es) quedaron en negativo:\n' +
+        r.negativos.map(function(n){return '· ' + n.nombre + ' (' + n.stock + ')';}).join('\n'));
+    }
+    recargarYReabrir(o.orden);
+  }).withFailureHandler(srvErr).anularOrden(TOKEN, o.tipo, o.orden, motivo);
+}
+function solicitarActual(){
+  var o = ORDEN_ACT; if (!o) return;
+  var motivo = prompt('¿Por qué quieres anular la orden ' + o.orden + '? (se enviará al administrador)','') || '';
+  google.script.run.withSuccessHandler(function(r){
+    alert(r.yaExistia ? 'Ya había una solicitud pendiente para esta orden.' : 'Solicitud enviada. Un administrador la revisará.');
+    recargarYReabrir(o.orden);
+  }).withFailureHandler(srvErr).anularOrden(TOKEN, o.tipo, o.orden, motivo);
+}
+function resolver(idSolicitud, aprobar){
+  if (aprobar && !confirm('¿Autorizar la anulación? Los materiales dejarán de contar en el inventario.')) return;
+  if (!aprobar && !confirm('¿Rechazar esta solicitud de anulación?')) return;
+  google.script.run.withSuccessHandler(function(r){
+    cerrarModalSolic();
+    recargarYReabrir(r.orden || (ORDEN_ACT ? ORDEN_ACT.orden : ''));
+  }).withFailureHandler(srvErr).resolverAnulacion(TOKEN, idSolicitud, aprobar);
+}
+function recargarYReabrir(orden){
+  var reabrir = orden || ELEGIDO;
+  var sec = SEC;
+  google.script.run.withSuccessHandler(function(d){
+    pinta(d);
+    if (reabrir && sec !== 'reportes'){ SEC = sec; ELEGIDO = reabrir; verSeccion(sec); elegir(reabrir); }
+  }).withFailureHandler(function(){ cargar(); }).consultasResumen(TOKEN);
+}
+function srvErr(e){ alert((e && e.message) ? e.message : e); }
+
+/* ── Modal de solicitudes pendientes (admin) ── */
+function verSolicitudes(){
+  google.script.run.withSuccessHandler(pintaSolicitudes).withFailureHandler(srvErr).solicitudesAnulacion(TOKEN);
+}
+function pintaSolicitudes(lista){
+  cerrarModalSolic();
+  var ov = document.createElement('div'); ov.id = 'ovSolic';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px';
+  var card = '<div style="background:var(--sup);border-radius:14px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)">' +
+    '<div style="padding:16px 18px;border-bottom:1px solid var(--linea);display:flex;align-items:center;justify-content:space-between">' +
+    '<b style="font-size:15px">Solicitudes de anulación</b>' +
+    '<button class="btn sec" onclick="cerrarModalSolic()">Cerrar</button></div><div style="padding:12px 18px">';
+  if (!lista.length){ card += '<p style="color:var(--texto-3)">No hay solicitudes pendientes.</p>'; }
+  else {
+    lista.forEach(function(s){
+      card += '<div style="border:1px solid var(--linea);border-radius:10px;padding:12px;margin-bottom:10px">' +
+        '<div><b>' + esc(s.orden) + '</b> · ' + (s.tipo==='entradas'?'Entrada':'Salida') +
+        ' · ' + s.renglones + ' renglón(es)</div>' +
+        '<div style="font-size:12px;color:var(--texto-3);margin:4px 0">Solicitó ' + esc(s.solicita) +
+        (s.fecha?(' · '+esc(dia(s.fecha))):'') + (s.motivo?('<br>Motivo: '+esc(s.motivo)):'') + '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px">' +
+        '<button class="btn pri" onclick="resolver(\'' + esc(s.id) + '\',true)">Autorizar</button>' +
+        '<button class="btn sec" onclick="resolver(\'' + esc(s.id) + '\',false)">Rechazar</button></div></div>';
+    });
+  }
+  card += '</div></div>';
+  ov.innerHTML = card;
+  ov.addEventListener('click', function(ev){ if (ev.target === ov) cerrarModalSolic(); });
+  document.body.appendChild(ov);
+}
+function cerrarModalSolic(){ var o = $('ovSolic'); if (o) o.remove(); }
+
+function fichaVacia(){
+  var q = SEC === 'reportes' ? 'un reporte' : 'una orden';
+  $('ficha').innerHTML = '<div class="sinElegir"><span class="ic">◧</span>' +
+    'Elige ' + q + ' de la lista para ver el detalle.</div>';
+}
+
+/* ── Pestañas ── */
+function verSeccion(sec){
+  SEC = sec; FILTRO = 'todos'; ELEGIDO = '';
+  document.querySelectorAll('.pestana').forEach(function(b){
+    b.setAttribute('aria-selected', b.dataset.sec === sec);
+  });
+  $('q').value = '';
+  $('q').placeholder = S().buscar;
+  pintaFiltros(); render(); fichaVacia(); avisaDesliz();
+}
+
+/* ── Exportar lo que se está viendo ── */
+function exportar(){
+  var filas = S().csv(visibles());
+  var cel = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; };
+  /* El BOM va porque sin él Excel en Windows abre los acentos como ├í. */
+  var csv = '\ufeff' + filas.map(function(f){ return f.map(cel).join(','); }).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'consultas-' + SEC + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+/* ── Carga ── */
+function pinta(d){
+  D = { reportes: d.reportes || [], entradas: d.entradas || [], salidas: d.salidas || [] };
+  VE_PRECIOS = !!d.vePrecios;
+  ES_ADMIN = !!d.esAdmin; SOLIC_PEND = d.solicitudesPendientes || 0;
+  actualizaBotonSolic();
+  $('nRep').textContent = D.reportes.length;
+  $('nEnt').textContent = D.entradas.length;
+  $('nSal').textContent = D.salidas.length;
+  verSeccion(SEC);
+  $('capa').classList.add('oculta');
+}
+
+function cargar(){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando consultas…';
+  google.script.run
+    .withSuccessHandler(pinta)
+    .withFailureHandler(function(e){
+      var c = $('capa'); c.classList.remove('oculta');
+      c.innerHTML = '<p style="font-weight:800;color:var(--texto)">No se pudo cargar</p>' +
+        '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+        '<button class="btn sec" onclick="location.reload()">Reintentar</button>';
+    })
+    .consultasResumen(TOKEN);
+}
+
+function avisaDesliz(){
+  var e = $('envoltura'); if (!e) return;
+  var w = e.querySelector('.tablaWrap'); if (!w) return;
+  var hay = function(){ e.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4); };
+  w.addEventListener('scroll', hay); window.addEventListener('resize', hay); hay();
+}
+
+document.querySelectorAll('.pestana').forEach(function(b){
+  b.addEventListener('click', function(){ verSeccion(b.dataset.sec); });
+});
+
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    var r = b.dataset.ruta;
+    if (r === 'consultas') { cajon(false); return; }
+    ir(r);
+  });
+});
+
+function arranca(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res || res.error || !res.usuario) return expirada();
+      var u = res.usuario;
+      $('quienN').textContent = u.nombre || '—';
+      $('quienR').textContent = u.rol || '';
+      $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+      document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+        if (!(u.accesos && u.accesos[b.dataset.permiso])) {
+          b.setAttribute('disabled','');
+          b.title = 'No tienes acceso a este módulo';
+        }
+      });
+      cargar();
+    })
+    .withFailureHandler(function(){ expirada(); })
+    .getSesion(TOKEN);
+}
+
+pintaBotonTema();
+if (!TOKEN) { location.href = '/'; } else { arranca(); }
+</script>
+</body>
+</html>

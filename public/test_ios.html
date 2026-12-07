@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Audio iOS</title><!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+</head>
+<body style="font-family:sans-serif;padding:20px">
+<h2>Test grabación iOS</h2>
+<button id="btn" style="padding:20px;font-size:18px;background:#F98419;color:#fff;border:none;border-radius:12px;width:100%">
+  🎤 Iniciar grabación
+</button>
+<div id="log" style="margin-top:20px;font-size:14px;white-space:pre-wrap;background:#f4f4f4;padding:12px;border-radius:8px;min-height:100px"></div>
+<audio id="player" controls style="width:100%;margin-top:12px;display:none"></audio>
+
+<script>
+var log = document.getElementById('log');
+var btn = document.getElementById('btn');
+var player = document.getElementById('player');
+var rec, chunks = [], stream;
+
+function escribir(msg){ log.textContent += '\n' + msg; }
+
+btn.onclick = function(){
+  if(rec && rec.state === 'recording'){
+    rec.stop(); return;
+  }
+  escribir('Solicitando micrófono...');
+  navigator.mediaDevices.getUserMedia({audio:true, video:false})
+  .then(function(s){
+    stream = s;
+    escribir('Micrófono OK');
+    // detectar formato
+    var tipos = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg'];
+    var mime = '';
+    tipos.forEach(function(t){ 
+      try{ if(MediaRecorder.isTypeSupported(t)){ if(!mime) mime=t; escribir('Soporta: '+t); } }
+      catch(e){ escribir('Error checking '+t+': '+e.message); }
+    });
+    escribir('Usando: ' + (mime||'default'));
+    chunks = [];
+    try {
+      rec = mime ? new MediaRecorder(s,{mimeType:mime}) : new MediaRecorder(s);
+    } catch(e) {
+      escribir('Error MediaRecorder: '+e.message);
+      try{ rec = new MediaRecorder(s); escribir('MediaRecorder sin mime OK'); }
+      catch(e2){ escribir('MediaRecorder falla: '+e2.message); return; }
+    }
+    rec.ondataavailable = function(e){ if(e.data.size>0) chunks.push(e.data); };
+    rec.onstart = function(){ btn.textContent='⏹ Detener'; escribir('Grabando...'); };
+    rec.onstop = function(){
+      btn.textContent='🎤 Iniciar grabación';
+      var blob = new Blob(chunks, {type: rec.mimeType||mime||'audio/mp4'});
+      escribir('Grabación lista: '+blob.size+' bytes, tipo: '+blob.type);
+      player.src = URL.createObjectURL(blob);
+      player.style.display='block';
+      stream.getTracks().forEach(function(t){t.stop();});
+    };
+    rec.start();
+  })
+  .catch(function(e){ escribir('ERROR getUserMedia: '+e.name+' - '+e.message); });
+};
+</script>
+</body>
+</html>

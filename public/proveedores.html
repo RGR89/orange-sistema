@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Proveedores</title>
+<script>
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Concha ── */
+  .app{display:flex; min-height:100vh; min-height:100dvh}
+
+  .lateral{
+    width:var(--lateral); flex-shrink:0; background:var(--sup);
+    border-right:1px solid var(--linea); display:flex; flex-direction:column;
+    padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  }
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px; display:block; filter:invert(1) sepia(1) saturate(2) hue-rotate(335deg) brightness(1.1)}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+
+  .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+    letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+
+  .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+    color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+    border:none; background:none; font-family:inherit; width:100%; text-align:left;
+    transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+  .nav[disabled]{opacity:.42; cursor:not-allowed}
+  .nav[disabled]:hover{background:none; transform:none; color:var(--texto-2)}
+
+  .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+  .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease}
+  .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+  /* ── Zona principal ── */
+  .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .btn:active{transform:translateY(1px)}
+
+  .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .cifras{grid-template-columns:repeat(2,1fr)} }
+  .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .cifra .v.bien{color:var(--verde)} .cifra .v.mal{color:var(--rojo)} .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .conDesliz{position:relative}
+  .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  @media (prefers-color-scheme: dark){
+    .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  }
+  .conDesliz.hayMas::after{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tbody tr{transition:background-color .15s ease}
+  tbody tr:hover{background:var(--sup-2)}
+  tbody tr.clic{cursor:pointer}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuerte{font-weight:700}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .capa.oculta{display:none}
+  .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* ── Celular: la barra lateral se vuelve cajón ── */
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+    opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+
+  @media (max-width:860px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:13px 16px}
+    .lienzo{padding:18px 16px 34px}
+    .titulo{font-size:17px}
+    .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .cifra .v{font-size:21px}
+    .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .ocultaChico{display:none} }
+  @media (max-width:560px){ .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .cifras{grid-template-columns:1fr 1fr}
+    .cifra{padding:13px 14px}
+    .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Catálogos ═══════════════ */
+  .conFicha{display:grid;grid-template-columns:1fr 370px;gap:18px;align-items:start}
+  .conFicha > *{min-width:0}
+  @media (max-width:1080px){ .conFicha{grid-template-columns:1fr} }
+
+  .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  .listaCat{max-height:calc(100vh - 300px);overflow-y:auto;min-height:220px}
+  tbody tr.elegido{background:var(--naranja-suave)}
+  tbody tr.elegido:hover{background:var(--naranja-suave)}
+  .nombreCat{font-weight:600;line-height:1.3}
+  .idCat{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11px;color:var(--texto-3);margin-top:2px}
+  .apagadoFila{opacity:.55}
+
+  .ficha{position:sticky;top:88px}
+  .fichaTop{padding:18px}
+  .fichaTop .nom{font-weight:800;font-size:16px;line-height:1.3}
+  .fichaTop .meta{font-size:11.5px;color:var(--texto-3);margin-top:4px}
+  .fichaTop .etiquetas{margin-top:11px;display:flex;gap:6px;flex-wrap:wrap}
+  .desglose{margin:0;padding:14px 18px;border-top:1px solid var(--linea);
+    display:grid;grid-template-columns:auto 1fr;gap:10px 14px;font-size:13px}
+  .desglose dt{color:var(--texto-2);white-space:nowrap}
+  .desglose dd{margin:0;text-align:right;font-weight:600;word-break:break-word;min-width:0}
+  .desglose dd.apagado{color:var(--texto-3);font-weight:500}
+  .desglose a{color:var(--naranja-d);text-decoration:none}
+  .desglose a:hover{text-decoration:underline}
+
+  .subtitulo{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:14px 18px 8px;border-top:1px solid var(--linea);
+    display:flex;align-items:center;gap:8px}
+  .subtitulo .btnMini{margin-left:auto;font-family:inherit;font-size:11.5px;font-weight:700;
+    padding:4px 10px;border-radius:7px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);cursor:pointer;text-transform:none;letter-spacing:0}
+  .subtitulo .btnMini:hover{border-color:var(--naranja);color:var(--naranja-d)}
+
+  .dir{display:flex;gap:11px;align-items:flex-start;padding:10px 18px;
+    border-top:1px solid var(--linea);font-size:12.5px}
+  .dir .d{min-width:0;flex:1}
+  .dir .d b{display:block;font-weight:700;font-size:11px;color:var(--texto-2);
+    text-transform:uppercase;letter-spacing:.04em}
+  .dir .d span{display:block;line-height:1.45;margin-top:2px}
+  .dir .x{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;
+    line-height:1;padding:2px 4px;border-radius:6px;flex-shrink:0}
+  .dir .x:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+
+  .accionesFicha{padding:14px 18px;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
+  .btn.peligro{background:var(--sup);border:1px solid var(--linea);color:var(--rojo)}
+  .btn.peligro:hover{background:rgba(220,38,38,.08);border-color:var(--rojo)}
+
+  .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+  /* ── Formulario ── */
+  .telon{position:fixed;inset:0;background:rgba(8,11,15,.55);z-index:60;
+    display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
+  .telon.oculta{display:none}
+  .dialogo{background:var(--sup);border-radius:14px;box-shadow:var(--s3);width:100%;max-width:520px;
+    border:1px solid var(--linea)}
+  .dialogo h2{font-size:16px;font-weight:800;padding:18px 20px 0}
+  .dialogo .pieDialogo{padding:16px 20px;border-top:1px solid var(--linea);display:flex;gap:8px;
+    justify-content:flex-end;flex-wrap:wrap}
+  .campos{padding:16px 20px;display:grid;gap:14px}
+  .campo label{display:block;font-size:11.5px;font-weight:700;color:var(--texto-2);
+    text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+  .campo input,.campo select,.campo textarea{width:100%;font-family:inherit;font-size:14px;
+    color:var(--texto);padding:10px 12px;border:1px solid var(--linea);border-radius:9px;
+    background:var(--sup-2)}
+  .campo input:focus,.campo select:focus,.campo textarea:focus{outline:none;
+    border-color:var(--naranja);background:var(--sup)}
+  .campo textarea{resize:vertical;min-height:70px}
+  .campo .pista{font-size:11.5px;color:var(--texto-3);margin-top:5px;line-height:1.45}
+  .dosCampos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:520px){ .dosCampos{grid-template-columns:1fr} }
+  .errorForma{margin:0 20px;padding:11px 13px;border-radius:9px;font-size:12.5px;line-height:1.5;
+    background:rgba(220,38,38,.1);color:var(--rojo);border:1px solid rgba(220,38,38,.25)}
+  .errorForma.oculta{display:none}
+
+  html[data-tema="oscuro"] .marca svg{filter:brightness(0) invert(1)}
+</style>
+<script src="/gas-shim.js"></script>
+<script src="/predictivo.js"></script>
+<!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <!-- ═══ Barra lateral ═══ -->
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav" data-ruta="tablero"><span class="ic">🎛️</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">&#128197;</span>Calendario</button>
+    <button class="nav" data-ruta="cotizacion" data-permiso="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav" data-ruta="inventario" data-permiso="inventario"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+    <button class="nav" data-ruta="cobranza" data-permiso="cobranza"><span class="ic">💰</span>Cobranza</button>
+    <button class="nav" data-ruta="polizas" data-permiso="polizas"><span class="ic">🛡️</span>Pólizas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav on" data-ruta="proveedores" data-permiso="proveedores"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+    <button class="nav" data-ruta="avisos" data-permiso="avisos"><span class="ic">🔔</span>Avisos</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0">
+          <div class="n" id="quienN">—</div>
+          <div class="r" id="quienR">—</div>
+        </div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  
+  <!-- ═══ Principal ═══ -->
+  <div class="principal">
+    <header class="cabecera">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div>
+        <div class="titulo">Proveedores</div>
+        <div class="bajada" id="bajada">Cargando…</div>
+      </div>
+      <div class="acciones">
+        <button class="btn sec" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro">🌙</button>
+        <button class="btn sec" onclick="cargar()">↻<span class="rotulo"> Actualizar</span></button>
+        <button class="btn sec" onclick="exportar()">⇩<span class="rotulo"> Exportar</span></button>
+        <button class="btn pri" onclick="abreForma(null)">+<span class="rotulo"> Nuevo proveedor</span></button>
+      </div>
+    </header>
+
+    <main class="lienzo">
+      <div class="conFicha">
+        <div class="tarjeta" style="margin-bottom:0">
+          <div class="buscador">
+            <span class="lupa">⌕</span>
+            <input id="q" type="text" autocomplete="off" placeholder="Buscar por nombre, contacto, teléfono o correo…" oninput="render()">
+          </div>
+          <div class="filtros" id="filtros"></div>
+          <div class="listaCat conDesliz" id="envoltura">
+            <div class="tablaWrap">
+              <table>
+                <thead><tr><th>Nombre</th><th class="ocultaChico">Tipo</th><th class="ocultaMini">Contacto</th><th>Teléfono</th></tr></thead>
+                <tbody id="filas"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta ficha" id="ficha" style="margin-bottom:0"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="telon oculta" id="telon">
+  <div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="tituloForma">
+    <h2 id="tituloForma">Nuevo</h2>
+    <div class="errorForma oculta" id="errorForma"></div>
+    <div class="campos" id="campos"></div>
+    <div class="pieDialogo">
+      <button class="btn sec" onclick="cierraForma()">Cancelar</button>
+      <button class="btn pri" id="btnGuardar" onclick="guardar()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capa"><div class="giro"></div><p id="capaTxt">Cargando…</p></div>
+
+<script>
+/* ═══════════════ Catálogo · Orange Domotics ═══════════════
+   Este archivo lo genera armar-catalogos.py. Clientes, proveedores y
+   personal salen del mismo molde: lo único distinto es CFG.
+   Si hay que corregir algo, se corrige en el generador, no aquí — si no,
+   el arreglo llega a una pantalla y a las otras dos no.              */
+
+var CFG = {"titulo": "Proveedores", "singular": "proveedor", "articulo": "el", "coleccion": "proveedores", "buscar": "Buscar por nombre, contacto, teléfono o correo…", "nuevo": "Nuevo proveedor", "campos": [{"k": "nombre", "et": "Nombre", "req": true}, {"k": "tipo", "et": "Tipo", "opciones": ["Distribuidor", "Fabricante", "Servicios", "Ferretería", "Otro"]}, {"k": "contacto", "et": "Contacto"}, {"k": "telefono", "et": "Teléfono", "tipo": "tel", "par": true}, {"k": "correo", "et": "Correo", "tipo": "email", "par": true}, {"k": "direccion", "et": "Dirección"}, {"k": "notas", "et": "Notas", "largo": true}], "columnas": [{"et": "Nombre", "clave": "nombre", "principal": true}, {"et": "Tipo", "clave": "tipo", "clase": "ocultaChico"}, {"et": "Contacto", "clave": "contacto", "clase": "ocultaMini"}, {"et": "Teléfono", "clave": "telefono"}], "direcciones": false, "ruta": "proveedores"};
+var TOKEN = localStorage.getItem('od_token') || '';
+var $ = function(id){ return document.getElementById(id); };
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+function ir(ruta){ window.location.href = '/?p=' + ruta; }
+
+function salir(){
+  google.script.run.withSuccessHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).withFailureHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).cerrarSesion(TOKEN);
+}
+
+function expirada(){
+  var c = $('capa'); c.classList.remove('oculta');
+  c.innerHTML = '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p>' +
+    '<p>Inicia sesión de nuevo para continuar.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+var LISTA = [], DIRS = {}, FILTRO = 'todos', ELEGIDO = '', EDITANDO = null, YO = null;
+
+function reg(id){ return LISTA.filter(function(r){ return r.id === id; })[0] || null; }
+function activo(r){ return (r.estatus || 'Activo') === 'Activo'; }
+function esPersonal(){ return CFG.ruta === 'personal'; }
+
+/* ── Filtros ── */
+function defsFiltro(){
+  var d = [['todos','Todos', LISTA.length]];
+  if (esPersonal()) {
+    d.push(['activos','Activos', LISTA.filter(activo).length]);
+    d.push(['inactivos','Inactivos', LISTA.filter(function(r){ return !activo(r); }).length]);
+    d.push(['admins','Administradores',
+      LISTA.filter(function(r){ return r.nivel === 'Administrador total'; }).length]);
+    d.push(['tecnicos','Técnicos', LISTA.filter(function(r){ return r.rol === 'Técnico'; }).length]);
+  } else {
+    /* Los tipos salen de los datos, no de una lista fija: si mañana
+       aparece un tipo nuevo en la base, el filtro aparece solo. */
+    var vistos = {};
+    LISTA.forEach(function(r){ if (r.tipo) vistos[r.tipo] = (vistos[r.tipo] || 0) + 1; });
+    Object.keys(vistos).sort().forEach(function(t){ d.push(['tipo:' + t, t, vistos[t]]); });
+    d.push(['sinTelefono','Sin teléfono',
+      LISTA.filter(function(r){ return !r.telefono; }).length]);
+  }
+  return d;
+}
+function pasaFiltro(r){
+  if (FILTRO === 'todos') return true;
+  if (FILTRO === 'activos')   return activo(r);
+  if (FILTRO === 'inactivos') return !activo(r);
+  if (FILTRO === 'admins')    return r.nivel === 'Administrador total';
+  if (FILTRO === 'tecnicos')  return r.rol === 'Técnico';
+  if (FILTRO === 'sinTelefono') return !r.telefono;
+  if (FILTRO.indexOf('tipo:') === 0) return r.tipo === FILTRO.slice(5);
+  return true;
+}
+function pintaFiltros(){
+  $('filtros').innerHTML = defsFiltro().map(function(d){
+    return '<button class="filtro" data-f="' + esc(d[0]) + '" aria-pressed="' +
+           (FILTRO === d[0]) + '">' + esc(d[1]) + '<span class="n">' + d[2] + '</span></button>';
+  }).join('');
+  $('filtros').querySelectorAll('.filtro').forEach(function(b){
+    b.addEventListener('click', function(){ FILTRO = b.dataset.f; pintaFiltros(); render(); });
+  });
+}
+
+/* ── Lista ── */
+function visibles(){
+  var q = $('q').value.sa().trim();
+  return LISTA.filter(function(r){
+    if (!pasaFiltro(r)) return false;
+    if (!q) return true;
+    return [r.id, r.nombre, r.tipo, r.rol, r.nivel, r.usuario, r.contacto, r.telefono, r.correo]
+      .filter(Boolean).join(' ').sa().indexOf(q) >= 0;
+  });
+}
+
+function render(){
+  var arr = visibles();
+  $('bajada').textContent = arr.length === LISTA.length
+    ? LISTA.length + ' registro(s)'
+    : arr.length + ' de ' + LISTA.length;
+
+  if (!arr.length) {
+    $('filas').innerHTML = '<tr><td colspan="' + CFG.columnas.length + '">' +
+      '<div class="vacio"><b>Nada coincide</b>Prueba con otra palabra o quita el filtro.</div>' +
+      '</td></tr>';
+    return;
+  }
+
+  $('filas').innerHTML = arr.map(function(r){
+    var celdas = CFG.columnas.map(function(c){
+      var cls = c.clase ? ' class="' + c.clase + '"' : '';
+      if (c.principal) {
+        var pill = (esPersonal() && !activo(r)) ? ' <span class="pill gris">inactivo</span>' : '';
+        return '<td' + cls + '><div class="nombreCat">' + esc(r[c.clave] || '—') + pill + '</div>' +
+               '<div class="idCat">' + esc(r.id) + '</div></td>';
+      }
+      return '<td' + cls + '>' + esc(r[c.clave] || '—') + '</td>';
+    }).join('');
+    var apagado = (esPersonal() && !activo(r)) ? ' apagadoFila' : '';
+    return '<tr class="clic' + apagado + (r.id === ELEGIDO ? ' elegido' : '') +
+           '" data-id="' + esc(r.id) + '">' + celdas + '</tr>';
+  }).join('');
+
+  $('filas').querySelectorAll('tr[data-id]').forEach(function(tr){
+    tr.addEventListener('click', function(){ elegir(tr.dataset.id); });
+  });
+}
+
+/* ── Ficha ── */
+function elegir(id){
+  ELEGIDO = id; render();
+  var r = reg(id); if (!r) return;
+
+  var h = '<div class="fichaTop"><div class="nom">' + esc(r.nombre || '—') + '</div>' +
+          '<div class="meta">' + esc(r.id) + '</div><div class="etiquetas">';
+  if (esPersonal()) {
+    h += activo(r) ? '<span class="pill ok">activo</span>' : '<span class="pill gris">inactivo</span>';
+    if (r.nivel === 'Administrador total') h += '<span class="pill info">administrador</span>';
+    if (r.accesoAlmacen === 'Sí') h += '<span class="pill ojo">almacén</span>';
+    if (YO && YO.id === r.id) h += '<span class="pill info">eres tú</span>';
+  } else if (r.tipo) {
+    h += '<span class="pill info">' + esc(r.tipo) + '</span>';
+  }
+  h += '</div></div>';
+
+  h += '<dl class="desglose">';
+  CFG.campos.forEach(function(c){
+    if (c.k === 'nombre' || c.k === 'tipo' || c.k === 'contrasena' || c.k === 'notas') return;
+    var v = r[c.k];
+    if (c.k === 'telefono' && v) {
+      v = '<a href="tel:' + esc(String(v).replace(/[^0-9+]/g,'')) + '">' + esc(v) + '</a>';
+    } else if (c.k === 'correo' && v) {
+      v = '<a href="mailto:' + esc(v) + '">' + esc(v) + '</a>';
+    } else {
+      v = v ? esc(v) : '';
+    }
+    h += '<dt>' + esc(c.et) + '</dt>' +
+         (v ? '<dd>' + v + '</dd>' : '<dd class="apagado">sin capturar</dd>');
+  });
+  h += '</dl>';
+
+  if (r.notas) {
+    h += '<div class="subtitulo">Notas</div>' +
+         '<div style="padding:0 18px 14px;font-size:12.5px;line-height:1.6;color:var(--texto-2);' +
+         'white-space:pre-wrap">' + esc(r.notas) + '</div>';
+  }
+
+  if (CFG.direcciones) {
+    var ds = DIRS[r.id] || [];
+    h += '<div class="subtitulo">Direcciones · ' + ds.length +
+         '<button class="btnMini" onclick="nuevaDireccion()">+ Agregar</button></div>';
+    h += ds.length
+      ? ds.map(function(d){
+          return '<div class="dir"><div class="d"><b>' + esc(d.etiqueta || 'Otra') + '</b>' +
+                 '<span>' + esc(d.direccion || '') + '</span></div>' +
+                 '<button class="x" title="Quitar dirección" ' +
+                 'onclick="borraDireccion(\'' + esc(d.id) + '\')">✕</button></div>';
+        }).join('')
+      : '<div style="padding:10px 18px 14px;font-size:12.5px;color:var(--texto-3)">' +
+        'Sin direcciones capturadas. Las que agregues aquí aparecen en el selector de Reportes.</div>';
+  }
+
+  h += '<div class="accionesFicha">' +
+       '<button class="btn pri" onclick="abreForma(\'' + esc(r.id) + '\')">Editar</button>';
+  if (esPersonal()) {
+    h += activo(r)
+      ? '<button class="btn sec" onclick="cambiaEstatus(\'' + esc(r.id) + '\',\'Inactivo\')">Desactivar</button>'
+      : '<button class="btn sec" onclick="cambiaEstatus(\'' + esc(r.id) + '\',\'Activo\')">Activar</button>';
+  }
+  h += '<button class="btn peligro" onclick="pideBorrar(\'' + esc(r.id) + '\')">Borrar</button>' +
+       '</div>';
+
+  $('ficha').innerHTML = h;
+}
+
+function fichaVacia(){
+  $('ficha').innerHTML = '<div class="sinElegir"><span class="ic">◧</span>Elige ' +
+    CFG.articulo + ' ' + CFG.singular + ' de la lista para ver su ficha.</div>';
+}
+
+/* ── Formulario ── */
+function abreForma(id){
+  EDITANDO = id ? reg(id) : null;
+  $('tituloForma').textContent = EDITANDO
+    ? ('Editar ' + CFG.singular + ' · ' + EDITANDO.id)
+    : CFG.nuevo;
+  $('errorForma').classList.add('oculta');
+
+  var h = '', abierto = false;
+  CFG.campos.forEach(function(c, i){
+    /* Los campos marcados "par" se acomodan de dos en dos: teléfono y
+       correo al lado, no uno debajo del otro estirado a lo ancho. */
+    var sig = CFG.campos[i + 1];
+    if (c.par && !abierto && sig && sig.par) { h += '<div class="dosCampos">'; abierto = true; }
+    h += '<div class="campo"><label for="f-' + c.k + '">' + esc(c.et) +
+         (c.req ? ' *' : '') + '</label>';
+    if (c.opciones) {
+      h += '<select id="f-' + c.k + '">' + c.opciones.map(function(o){
+        return '<option value="' + esc(o) + '">' + esc(o) + '</option>';
+      }).join('') + '</select>';
+    } else if (c.largo) {
+      h += '<textarea id="f-' + c.k + '"></textarea>';
+    } else {
+      h += '<input id="f-' + c.k + '" type="' + (c.tipo || 'text') + '"' +
+           (c.tipo === 'password' ? ' autocomplete="new-password"' : '') + '>';
+    }
+    if (c.pista) h += '<div class="pista">' + esc(c.pista) + '</div>';
+    h += '</div>';
+    if (abierto && (!sig || !sig.par || !c.par)) { h += '</div>'; abierto = false; }
+  });
+  if (abierto) h += '</div>';
+  $('campos').innerHTML = h;
+
+  CFG.campos.forEach(function(c){
+    var el = $('f-' + c.k); if (!el) return;
+    if (c.k === 'contrasena') { el.value = ''; return; }
+    el.value = EDITANDO ? (EDITANDO[c.k] == null ? '' : EDITANDO[c.k]) : '';
+  });
+
+  $('telon').classList.remove('oculta');
+  document.body.style.overflow = 'hidden';
+  var primero = $('f-' + CFG.campos[0].k); if (primero) primero.focus();
+}
+
+function cierraForma(){
+  $('telon').classList.add('oculta');
+  document.body.style.overflow = '';
+  EDITANDO = null;
+}
+
+function errorForma(msg){
+  var e = $('errorForma');
+  e.textContent = msg;
+  e.classList.remove('oculta');
+  e.scrollIntoView({ block: 'nearest' });
+}
+
+function guardar(){
+  var d = {};
+  for (var i = 0; i < CFG.campos.length; i++) {
+    var c = CFG.campos[i], el = $('f-' + c.k);
+    var v = el ? String(el.value).trim() : '';
+    if (c.req && !v) { errorForma(c.et + ' es obligatorio.'); el.focus(); return; }
+    d[c.k] = v;
+  }
+  if (!EDITANDO && CFG.ruta === 'personal' && !d.contrasena) {
+    errorForma('La contraseña es obligatoria para dar de alta.'); return;
+  }
+  /* Al editar sin escribir contraseña no se manda el campo: mandarlo vacío
+     haría que el servidor la reescribiera en blanco. */
+  if (EDITANDO && !d.contrasena) delete d.contrasena;
+
+  $('btnGuardar').disabled = true;
+  var bien = function(){
+    $('btnGuardar').disabled = false;
+    cierraForma();
+    cargar();
+  };
+  var mal = function(e){
+    $('btnGuardar').disabled = false;
+    errorForma(e && e.message ? e.message : String(e));
+  };
+  if (EDITANDO) {
+    google.script.run.withSuccessHandler(bien).withFailureHandler(mal)
+      .actualizarProveedor(TOKEN, EDITANDO.id, d);
+  } else {
+    google.script.run.withSuccessHandler(bien).withFailureHandler(mal)
+      .crearProveedor(TOKEN, d);
+  }
+}
+
+/* ── Borrar ──
+   Se pregunta primero al servidor en cuántos lugares se usa. Confirmar a
+   ciegas y que truene después es peor que avisar antes con el número. */
+function pideBorrar(id){
+  var r = reg(id); if (!r) return;
+  google.script.run
+    .withSuccessHandler(function(uso){
+      if (uso && uso.length) {
+        var det = uso.map(function(u){ return u.cuantos + ' ' + u.que; }).join(', ');
+        alert('No se puede borrar a ' + r.nombre + ': tiene ' + det + '.\n\n' +
+          (CFG.ruta === 'personal'
+            ? 'Desactívalo en vez de borrarlo — así su nombre sigue apareciendo en lo que ya hizo.'
+            : 'Borrarlo dejaría esos registros sin dueño.'));
+        return;
+      }
+      if (!confirm('¿Borrar a ' + r.nombre + '? Esto no se puede deshacer.')) return;
+      google.script.run
+        .withSuccessHandler(function(){ ELEGIDO = ''; cargar(); })
+        .withFailureHandler(function(e){ alert(e && e.message ? e.message : e); })
+        .eliminarProveedor(TOKEN, id);
+    })
+    .withFailureHandler(function(e){ alert(e && e.message ? e.message : e); })
+    .usoDeProveedor(TOKEN, id);
+}
+
+function cambiaEstatus(id, estatus){
+  var r = reg(id); if (!r) return;
+  if (estatus !== 'Activo' && !confirm('¿Desactivar a ' + r.nombre +
+      '?\n\nNo podrá entrar al sistema y se le cerrará la sesión que tenga abierta.')) return;
+  google.script.run
+    .withSuccessHandler(function(){ cargar(); })
+    .withFailureHandler(function(e){ alert(e && e.message ? e.message : e); })
+    .cambiarEstatusPersonal(TOKEN, id, estatus);
+}
+
+/* ── Direcciones (solo clientes) ── */
+function nuevaDireccion(){
+  if (!ELEGIDO) return;
+  var etiqueta = prompt('Etiqueta de la dirección (Casa, Oficina, Obra…):', 'Obra');
+  if (etiqueta === null) return;
+  var direccion = prompt('Dirección completa:');
+  if (!direccion) return;
+  google.script.run
+    .withSuccessHandler(function(){ cargar(); })
+    .withFailureHandler(function(e){ alert(e && e.message ? e.message : e); })
+    .crearDireccion(TOKEN, { idCliente: ELEGIDO, etiqueta: etiqueta, direccion: direccion });
+}
+function borraDireccion(id){
+  if (!confirm('¿Quitar esta dirección?')) return;
+  google.script.run
+    .withSuccessHandler(function(){ cargar(); })
+    .withFailureHandler(function(e){ alert(e && e.message ? e.message : e); })
+    .eliminarDireccion(TOKEN, id);
+}
+
+/* ── Exportar lo que se está viendo ── */
+function exportar(){
+  var arr = visibles();
+  var llaves = ['id'].concat(CFG.campos
+    .filter(function(c){ return c.k !== 'contrasena'; })
+    .map(function(c){ return c.k; }));
+  if (CFG.ruta === 'personal') llaves.push('estatus');
+  var cel = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; };
+  /* El BOM va porque sin él Excel en Windows abre los acentos como ├í. */
+  var csv = '﻿' + [llaves.map(cel).join(',')].concat(
+    arr.map(function(r){ return llaves.map(function(k){ return cel(r[k]); }).join(','); })
+  ).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = CFG.ruta + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+/* ── Carga ── */
+function pinta(d){
+  LISTA = d[CFG.coleccion] || [];
+  DIRS = d.direcciones || {};
+  pintaFiltros();
+  render();
+  if (ELEGIDO && reg(ELEGIDO)) elegir(ELEGIDO); else { ELEGIDO = ''; fichaVacia(); }
+  $('capa').classList.add('oculta');
+  avisaDesliz();
+}
+
+function cargar(){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando…';
+  google.script.run
+    .withSuccessHandler(pinta)
+    .withFailureHandler(function(e){
+      var c = $('capa'); c.classList.remove('oculta');
+      c.innerHTML = '<p style="font-weight:800;color:var(--texto)">No se pudo cargar</p>' +
+        '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+        '<button class="btn sec" onclick="location.reload()">Reintentar</button>';
+    })
+    .getDatosProveedores(TOKEN);
+}
+
+function avisaDesliz(){
+  var e = $('envoltura'); if (!e) return;
+  var w = e.querySelector('.tablaWrap'); if (!w) return;
+  var hay = function(){ e.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4); };
+  w.addEventListener('scroll', hay); window.addEventListener('resize', hay); hay();
+}
+
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    var r = b.dataset.ruta;
+    if (r === CFG.ruta) { cajon(false); return; }
+    ir(r);
+  });
+});
+
+/* Escape cierra el formulario, y el clic fuera del recuadro también. Sin
+   esto, la única salida era el botón Cancelar. */
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && !$('telon').classList.contains('oculta')) cierraForma();
+});
+$('telon').addEventListener('click', function(e){ if (e.target === $('telon')) cierraForma(); });
+
+function arranca(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res || res.error || !res.usuario) return expirada();
+      var u = res.usuario; YO = u;
+      $('quienN').textContent = u.nombre || '—';
+      $('quienR').textContent = u.rol || '';
+      $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+      document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+        if (!(u.accesos && u.accesos[b.dataset.permiso])) {
+          b.setAttribute('disabled','');
+          b.title = 'No tienes acceso a este módulo';
+        }
+      });
+      cargar();
+    })
+    .withFailureHandler(function(){ expirada(); })
+    .getSesion(TOKEN);
+}
+
+pintaBotonTema();
+if (!TOKEN) { location.href = '/'; } else { arranca(); }
+</script>
+<!-- permisos-v2-v1: el menú usa los permisos propios de Inventario, Proveedores, Pólizas y Avisos -->
+</body>
+</html>

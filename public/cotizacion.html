@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Cotización</title>
+<script>
+  /* Va aquí arriba y no al final: si se aplicara después, la pantalla
+     parpadearía en claro antes de ponerse oscura. */
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════ ORANGE DOMOTICS · COTIZACIÓN (concha de escritorio) ═══════
+     Misma concha que el tablero. Acomodo A: partidas en tabla ancha y
+     los totales fijos en el panel derecho mientras se captura. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  /* Modo oscuro. Tres caminos, a propósito:
+       @media          → si el usuario no ha elegido, sigue al sistema
+       [data-tema=oscuro] → lo eligió a mano
+       [data-tema=claro]  → lo eligió a mano, y gana aunque el sistema esté oscuro
+     El bloque de variables se repite porque CSS no deja unir un @media con un
+     selector de atributo; es la duplicación más barata de las opciones. */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+    --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+    --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+    --naranja-suave:#2a1d10;
+    --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --naranja-suave:#FFF6EC;
+    --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+  /* ── Concha ── */
+  .app{display:flex;min-height:100vh;min-height:100dvh}
+  .lateral{width:var(--lateral);flex-shrink:0;background:var(--sup);border-right:1px solid var(--linea);
+    display:flex;flex-direction:column;padding:20px 14px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px;display:block}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+  html[data-tema="claro"] .marca img{filter:none}
+  .seccion{font-size:10.5px;font-weight:700;color:var(--texto-3);text-transform:uppercase;
+    letter-spacing:.08em;padding:0 10px;margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+  .nav{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;color:var(--texto-2);
+    cursor:pointer;font-size:13.5px;font-weight:500;border:none;background:none;font-family:inherit;
+    width:100%;text-align:left;transition:background-color .18s ease,color .18s ease,transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2);color:var(--texto);transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave);color:var(--naranja-d);font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  html[data-tema="oscuro"] .nav.on{color:#ffa94d}
+  html[data-tema="claro"] .nav.on{color:var(--naranja-d)}
+  .nav .ic{width:18px;text-align:center;font-size:15px;flex-shrink:0}
+  .nav[disabled]{opacity:.42;cursor:not-allowed}
+  .nav[disabled]:hover{background:none;transform:none;color:var(--texto-2)}
+  .pie{margin-top:auto;padding-top:16px;border-top:1px solid var(--linea)}
+  .quien{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .salir:hover{background:var(--sup-2);color:var(--texto)}
+
+  .principal{flex:1;min-width:0;display:flex;flex-direction:column}
+  .cabecera{background:var(--sup);border-bottom:1px solid var(--linea);padding:14px 24px;
+    display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:30}
+  .hamb{display:none;border:1px solid var(--linea);background:var(--sup);color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52vw}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:12.5px;padding:9px 14px;border-radius:8px;
+    cursor:pointer;transition:transform .16s var(--curva),box-shadow .18s ease,background-color .18s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 5px 14px rgba(249,132,25,.28)}
+  .btn.pri:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 9px 20px rgba(249,132,25,.36)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover:not(:disabled){background:var(--sup-2);border-color:var(--texto-3)}
+  .btn.verde{background:var(--verde);color:#fff}
+  .btn.verde:hover:not(:disabled){filter:brightness(1.08)}
+  .btn.mini{padding:5px 10px;font-size:11.5px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .lienzo{padding:20px 24px 44px;flex:1}
+
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--s1);margin-bottom:16px}
+  .tarjeta h2{font-size:13.5px;font-weight:800;padding:14px 16px 0}
+  .tarjeta .sub{font-size:11.5px;color:var(--texto-2);padding:1px 16px 12px}
+  .cuerpo{padding:0 16px 16px}
+
+  label{display:block;font-size:10.5px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;margin-bottom:5px}
+  input,textarea{width:100%;font-family:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--linea);
+    border-radius:8px;background:var(--sup-2);color:var(--texto);transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+  input::placeholder,textarea::placeholder{color:var(--texto-3)}
+  input:focus,textarea:focus{outline:none;border-color:var(--naranja);background:var(--sup);
+    box-shadow:0 0 0 3px rgba(249,132,25,.13)}
+  textarea{resize:vertical;min-height:64px}
+  /* cotizacion-moneda-v2 */
+  select#moneda{width:100%;font-family:inherit;font-size:13px;padding:9px 32px 9px 11px;border:1px solid var(--linea);border-radius:8px;background-color:var(--sup-2);color:var(--texto);cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none;transition:border-color .16s ease,box-shadow .16s ease;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b929c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+  select#moneda:focus{outline:none;border-color:var(--naranja);box-shadow:0 0 0 3px rgba(249,132,25,.13)}
+  .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+  .campo{position:relative}
+
+  /* Resultados del buscador de clientes */
+  #cliRes{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--sup);
+    border:1px solid var(--linea);border-radius:9px;box-shadow:var(--s2);z-index:25;overflow:hidden;max-height:210px;overflow-y:auto}
+  #cliRes div{padding:9px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--linea)}
+  #cliRes div:last-child{border-bottom:none}
+  #cliRes div:hover{background:var(--naranja-suave)}
+
+  /* ── Rejilla principal: partidas + panel de totales ── */
+  .conRail{display:grid;grid-template-columns:1fr 296px;gap:16px;align-items:start}
+  @media (max-width:1140px){ .conRail{grid-template-columns:1fr} }
+  /* Sin esto, la columna crece para caber la tabla completa en vez de dejar
+     que la tabla se deslice, y en celular la página entera se desborda.
+     Es el min-width:auto que traen por omisión las pistas de grid. */
+  .conRail > *{min-width:0}
+  .blk{min-width:0}
+  .rail{position:sticky;top:80px}
+  @media (max-width:1140px){ .rail{position:static} }
+
+  /* ── Bloques ── */
+  .blk{border:1px solid var(--linea);border-radius:11px;margin-bottom:13px;overflow:visible;background:var(--sup);box-shadow:var(--s1)}
+  .bcab{display:flex;align-items:center;gap:9px;padding:10px 13px;background:var(--sup-2);border-bottom:1px solid var(--linea);border-radius:10px 10px 0 0}
+  .bcab .bn{font-weight:800;font-size:12.5px;letter-spacing:.02em}
+  /* renombrar-bloque-v1 */
+  .bcab .bn{cursor:text;border-radius:6px;padding:2px 5px;margin:-2px -5px}
+  .bcab .bn:hover{background:var(--sup);box-shadow:inset 0 0 0 1px var(--linea)}
+  .bcab .bn input{font:inherit;letter-spacing:inherit;text-transform:uppercase;width:210px;max-width:46vw;padding:2px 6px;border:1px solid var(--naranja,#f97316);border-radius:6px;background:var(--sup);color:var(--texto);outline:none}
+  .bcab .bsub{margin-left:auto;font-size:12px;color:var(--texto-2);font-weight:600}
+  .bcab .bsub b{color:var(--texto);font-size:13px;margin-left:5px}
+
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--texto-2);
+    text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:8px 11px;border-bottom:1px solid var(--linea);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  th.num{text-align:right}
+  /* encabezado-fijo-v1 */
+  .tablaWrap.fija{overflow:visible}
+  .tablaWrap.fija th{position:sticky;top:var(--altCab,72px);z-index:6;box-shadow:0 1px 0 var(--linea)}
+  td input{padding:6px 8px;font-size:12.5px;text-align:right}
+  td input.txt{text-align:left}
+  /* cotizacion-unidad-estilo-v1: mismas reglas que input */
+  td select.txt{font-family:inherit;font-size:12.5px;padding:6px 28px 6px 8px;border:1px solid var(--linea);border-radius:8px;background-color:var(--sup-2);color:var(--texto);text-align:left;
+    transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease;cursor:pointer;
+    -webkit-appearance:none;-moz-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b929c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 9px center}
+  td select.txt:focus{outline:none;border-color:var(--naranja);background-color:var(--sup);box-shadow:0 0 0 3px rgba(249,132,25,.13)}
+  td select.txt option{background:var(--sup);color:var(--texto)}
+  .pdesc{font-weight:600;font-size:12.5px;line-height:1.3}
+  .psub{font-size:10.5px;color:var(--texto-3);margin-top:1px}
+  .imp{font-weight:700;white-space:nowrap}
+  .xbtn{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;font-weight:700;
+    padding:2px 6px;border-radius:6px;font-family:inherit}
+  .xbtn:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+
+  /* Partida capturada a mano: sin id de material */
+  tr.manual{background:#FFFDF7}
+  @media (prefers-color-scheme: dark){ tr.manual{background:#221a10} }
+  html[data-tema="oscuro"] tr.manual{background:#221a10}
+  html[data-tema="claro"] tr.manual{background:#FFFDF7}
+  tr.manual > td:first-child{border-left:3px solid var(--naranja)}
+  .avisoManual{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;
+    background:var(--naranja-suave);border:1px solid rgba(249,132,25,.3);border-radius:8px;font-size:11.5px;margin-top:7px}
+
+  .buscador{padding:10px 13px;border-top:1px solid var(--linea);background:var(--sup-2);position:relative;border-radius:0 0 10px 10px}
+  .res{position:absolute;left:13px;right:13px;top:calc(100% - 4px);background:var(--sup);border:1px solid var(--linea);
+    border-radius:9px;box-shadow:var(--s2);z-index:50;overflow:hidden;max-height:260px;overflow-y:auto}
+  .res div{padding:9px 12px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--linea)}
+  .res div:last-child{border-bottom:none}
+  .res div:hover{background:var(--naranja-suave)}
+  .res .nuevo{color:var(--naranja-d);font-weight:800}
+
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.info{background:rgba(79,168,196,.16);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  html[data-tema="oscuro"] .pill.info{color:#7cc9e3}
+  html[data-tema="claro"] .pill.info{color:#2b7d99}
+
+  .tot{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+  .tot .g{color:var(--texto-2)}
+  .tot.grande{border-top:1px solid var(--linea);margin-top:6px;padding-top:9px;font-weight:800;font-size:16px}
+  .chico{font-size:11.5px}
+
+  .vacio{text-align:center;padding:26px 16px;color:var(--texto-3);font-size:12.5px}
+
+  .capa{position:fixed;inset:0;background:rgba(14,18,24,.55);z-index:80;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center;backdrop-filter:blur(2px)}
+  .capa.hide{display:none}
+  .capa .caja{background:var(--sup);border-radius:14px;padding:26px 30px;box-shadow:var(--s3);
+    display:flex;flex-direction:column;align-items:center;gap:13px;max-width:380px}
+  .giro{width:32px;height:32px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* Lista de cotizaciones guardadas */
+  #capaLista{position:fixed;inset:0;background:rgba(14,18,24,.5);z-index:70;display:flex;
+    align-items:flex-start;justify-content:center;padding:36px 16px;overflow:auto;backdrop-filter:blur(2px)}
+  #capaLista .caja{background:var(--sup);border-radius:14px;max-width:760px;width:100%;
+    box-shadow:var(--s3);overflow:hidden}
+  #capaLista .cab{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--linea)}
+  #capaLista .cab b{font-size:14.5px}
+  .cotItem{border-bottom:1px solid var(--linea);padding:11px 18px;cursor:pointer}
+  .cotItem:hover{background:var(--sup-2)}
+  #capaLista .caja{display:flex;flex-direction:column;max-height:calc(100vh - 72px)}
+  #lcuerpo{overflow-y:auto;flex:1;min-height:80px}
+  .lfiltros{padding:10px 18px;border-bottom:1px solid var(--linea);display:grid;gap:9px}
+  .lfiltros input{width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid var(--linea);border-radius:9px;font-family:inherit;font-size:13px;background:var(--sup);color:var(--texto);outline:none}
+  .lfiltros input:focus{border-color:var(--naranja)}
+  /* cotizacion-lista-moneda-v1 */
+  .monL{display:inline-block;padding:1px 7px;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.05em;border:1px solid;vertical-align:1px;margin-right:6px}
+  .monL.usd{background:rgba(79,168,196,.14);border-color:rgba(79,168,196,.45);color:#2b7d99}
+  .monL.mxn{background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.35);color:var(--verde)}
+  @media (prefers-color-scheme: dark){ .monL.usd{color:#7cc9e3} }
+  html[data-tema="oscuro"] .monL.usd{color:#7cc9e3}
+  html[data-tema="claro"] .monL.usd{color:#2b7d99}
+  .chipsL .sepL{width:1px;background:var(--linea);margin:0 4px;align-self:stretch}
+  .chipsL button.monC.on.usd{background:#4FA8C4;border-color:#4FA8C4;color:#fff}
+  .chipsL button.monC.on.mxn{background:var(--verde);border-color:var(--verde);color:#fff}
+  .chipsL{display:flex;gap:6px;flex-wrap:wrap}
+  .chipsL button{font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:99px;border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer}
+  .chipsL button.on{background:var(--texto);color:var(--sup);border-color:var(--texto)}
+  .chipsL button i{font-style:normal;opacity:.65;margin-left:4px}
+  .bcab .butil{margin-left:auto;font-size:11.5px;color:var(--texto-2);font-weight:600;white-space:nowrap}
+  .bcab .butil b{font-weight:800}
+  .bcab .butil + .bsub{margin-left:14px}
+  .condCampo{margin-bottom:9px}
+  .mv{border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);border-radius:6px;font-size:10px;line-height:1;padding:3px 6px;cursor:pointer}
+  .mv:hover{border-color:var(--naranja);color:var(--naranja-d)}
+  .acc{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+  .bcab .mvb{display:inline-flex;gap:3px}
+  #sinGuardar{display:none;margin-left:8px;font-size:10.5px;font-weight:800;color:var(--ambar);background:rgba(217,119,6,.13);padding:2px 8px;border-radius:99px}
+  .cotItem .acciones{display:flex;gap:6px;margin-top:7px}
+  .condCampo label{display:block;font-size:11px;font-weight:700;color:var(--texto-2);margin-bottom:3px}
+  .condCampo input,.condCampo textarea{width:100%;box-sizing:border-box;padding:7px 10px;border:1.5px solid var(--linea);border-radius:8px;font-family:inherit;font-size:12.5px;background:var(--sup);color:var(--texto);outline:none;resize:vertical}
+  .condCampo input:focus,.condCampo textarea:focus{border-color:var(--naranja)}
+
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+  @media (max-width:900px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:12px 15px}
+    .lienzo{padding:16px 15px 40px}
+    .titulo{font-size:17px}
+    .bajada{max-width:44vw}
+    .acciones .rotulo{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+<script src="/gas-shim.js"></script>
+<!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+<style id="cotSinFlechas">/* cotizacion-sin-flechas-v1: sin flechas en las celdas de números */
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+</style>
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav" data-ruta="tablero"><span class="ic">🎛️</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">&#128197;</span>Calendario</button>
+    <button class="nav on" data-ruta="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav" data-ruta="inventario" data-permiso="inventario"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+    <button class="nav" data-ruta="cobranza" data-permiso="cobranza"><span class="ic">💰</span>Cobranza</button>
+    <button class="nav" data-ruta="polizas" data-permiso="polizas"><span class="ic">🛡️</span>Pólizas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav" data-ruta="proveedores" data-permiso="proveedores"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+    <button class="nav" data-ruta="avisos" data-permiso="avisos"><span class="ic">🔔</span>Avisos</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0"><div class="n" id="quienN">—</div><div class="r" id="quienR">—</div></div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <div class="principal">
+    <header class="cabecera">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div style="min-width:0">
+        <div class="titulo">Cotización</div>
+        <div class="bajada" id="titulo">Selecciona cliente y descripción</div>
+      </div>
+      <div class="acciones">
+        <!-- cotizacion-barra-v1 -->
+        <button class="btn sec bfant" onclick="abrirLista()" title="Cotizaciones guardadas"><svg class="ico"><use href="#cb-lista"/></svg><span class="rotulo"> Guardadas</span></button>
+        <button class="btn sec bfant" onclick="nuevaCot()" title="Cotización nueva"><svg class="ico"><use href="#cb-mas"/></svg><span class="rotulo"> Nueva</span></button>
+        <div class="cbDesc">
+          <button class="btn sec" id="btnDesc" type="button" onclick="cbMenu(event)" title="Descargar"><svg class="ico"><use href="#cb-bajar"/></svg><span class="rotulo" id="btnDescTxt"> Descargar</span><svg class="ico fl"><use href="#cb-flecha"/></svg></button>
+          <div class="cbMenu" id="cbMenu">
+            <button class="cbIt" id="btnExcel" type="button" onclick="cbCierra();descargarExcel('xlsx')"><svg class="ico"><use href="#cb-excel"/></svg>Excel<small>.xlsx</small></button>
+            <button class="cbIt" id="btnPdf" type="button" onclick="cbCierra();descargarExcel('pdf')"><svg class="ico"><use href="#cb-pdf"/></svg>PDF<small>.pdf</small></button>
+            <hr>
+            <button class="cbIt" id="btnRefPdf" type="button" onclick="cbCierra();refrescarPdf()" title="Guarda, regenera el PDF y lo baja con la versión más nueva"><svg class="ico"><use href="#cb-refrescar"/></svg>Volver a generar PDF</button>
+          </div>
+        </div>
+        <button class="btn sec bfant" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro"></button>
+        <button class="btn pri" onclick="guardar(false)"><svg class="ico"><use href="#cb-guardar"/></svg><span class="rotulo">Guardar</span></button>
+      </div>
+    </header>
+
+    <main class="lienzo">
+      <div class="tarjeta">
+        <h2>Cliente y proyecto</h2>
+        <div class="sub">Folio <b id="folio">COT-…</b><span id="sinGuardar">● Sin guardar</span></div>
+        <div class="cuerpo">
+          <div class="campos cbCampos">
+            <!-- cotizacion-barra-v1: descripción a todo lo ancho; cliente, atención y ciudad en una fila; moneda con botones -->
+            <div class="cbAncho"><label>Descripción del servicio o proyecto</label>
+              <input id="desc" type="text" placeholder="—" oninput="titulo()"></div>
+            <div class="campo">
+              <label>Cliente</label>
+              <input id="cliBuscar" type="text" placeholder="Escribe para buscar…" autocomplete="off" oninput="buscarCli()">
+              <div id="cliRes" style="display:none"></div>
+            </div>
+            <div><label>Atención</label><input id="atencion" type="text" placeholder="—"></div>
+            <div><label>Ciudad</label><input id="ciudad" type="text" placeholder="—"></div>
+            <div class="cbAncho cbMonFila">
+              <div><label>Moneda</label>
+                <div class="cbMon" id="cbMon"><button type="button" class="mxn" onclick="cbMoneda('MXN')">MXN</button><button type="button" class="usd" onclick="cbMoneda('USD')">USD</button></div>
+                <select id="moneda" onchange="cambiaMoneda(this.value)" style="display:none" tabindex="-1" aria-hidden="true"><option value="MXN">Pesos (MXN)</option><option value="USD">Dólares (USD)</option></select></div>
+              <div id="tcWrap" style="display:none"><label>Tipo de cambio estimado</label><input id="tc" type="number" min="0" step="0.0001" placeholder="Ej. 17.50" oninput="cambiaTC(this.value)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="conRail">
+        <div>
+          <div style="display:flex;gap:8px;margin-bottom:13px">
+            <input id="nombreBloque" type="text" placeholder="Nombre del bloque (CCTV, REDES, MANO DE OBRA…)" style="flex:1">
+            <button class="btn sec" onclick="addBloque()" style="white-space:nowrap">+ Bloque</button>
+          </div>
+
+          <div id="bloques"></div>
+          <p id="vacio" class="vacio">Agrega un bloque y busca productos por marca, modelo o descripción.</p>
+        </div>
+
+        <div class="rail">
+          <div class="tarjeta totbox">
+            <h2>Totales</h2>
+            <div class="cuerpo">
+              <div class="tot"><span class="g">Subtotal</span><span id="tSub">$0.00</span></div>
+              <div class="tot"><span class="g">IVA 16%</span><span id="tIva">$0.00</span></div>
+              <div class="tot grande"><span>Total</span><span id="tTot">$0.00</span></div>
+              <div class="tot chico" style="display:none"><!-- quitar-costo-utilidad-v1 -->
+                <span class="g">Costo / Utilidad</span><span id="tMar">$0.00</span>
+              </div>
+              <div id="tTipo"></div><!-- utilidad-por-tipo-v1 -->
+            </div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Estatus</h2>
+            <div class="cuerpo"><div id="estatusBar">
+              <span class="pill ojo">Sin guardar</span>
+              <div style="font-size:11px;color:var(--texto-3);margin-top:7px">Guarda la cotización para poder cambiar su estatus.</div>
+            </div></div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Condiciones comerciales</h2>
+            <div class="sub">Solo de esta cotización · salen en el Excel y el PDF</div>
+            <div class="cuerpo">
+              <details id="condDet"><summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--naranja-d)">Ver / editar</summary>
+                <div id="condForma" style="margin-top:10px"></div></details>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn sec mini" onclick="condPred(false)">Restablecer</button>
+                <button class="btn sec mini" onclick="condPred(true)">Usar como predeterminadas</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tarjeta">
+            <h2>Notas</h2>
+            <div class="cuerpo">
+              <textarea id="notas" rows="3" placeholder="El equipo se entrega configurado y probado…"></textarea>
+              <button class="btn pri" onclick="guardar(true)" style="width:100%;margin-top:11px">Guardar y enviar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="capa hide" id="overlay"><div class="caja"><div class="giro"></div><p id="ovtxt">Cargando…</p></div></div>
+
+<script>
+/* ═══════════ Cotización · Orange Domotics ═══════════
+   La lógica de captura es la que ya estaba probada (bloques, partidas,
+   % de margen de ganancia sobre la venta, refresco sin re-render para no robar el foco). Lo nuevo:
+   la concha de escritorio, y el alta de producto al catálogo desde aquí. */
+
+var TOKEN = localStorage.getItem('od_token') || '';
+
+/* pegar-mayusculas-v1: lo que se pega entra en MAYÚSCULAS */
+document.addEventListener('paste', function(e){
+  var t = e.target;
+  if (!t || t.readOnly || t.disabled) return;
+  var esTexto = t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search)?$/i.test(t.getAttribute('type') || ''));
+  if (!esTexto || /correo|mail|url|token|pass/i.test((t.id || '') + ' ' + (t.name || ''))) return;
+  var cb = e.clipboardData || window.clipboardData; if (!cb) return;
+  var txt = cb.getData('text'); if (!txt) return;
+  e.preventDefault();
+  var up = txt.toUpperCase();
+  var ok = false; try { ok = document.execCommand('insertText', false, up); } catch (x) {}
+  if (!ok) { t.setRangeText(up, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles:true })); }
+}, true);
+var BASEURL = location.origin;
+var fmt = new Intl.NumberFormat('es-MX', { style:'currency', currency:'MXN' });
+var $ = function(id){ return document.getElementById(id); };
+
+var UNIDADES=[]; /* unidades-homogeneas-v1 */
+/* unidad-pieza-v1: nombre oficial de la unidad (PZA→PIEZA, SERV→SERVICIO…) */
+function normUni(u){ var k=String(u||'').trim().replace(/\.$/,'').toUpperCase(); var A={PZA:'PIEZA',PZ:'PIEZA',PZAS:'PIEZA',PIEZAS:'PIEZA',SERV:'SERVICIO',SERVICIOS:'SERVICIO',MTS:'METRO LINEAL',MT:'METRO LINEAL',M:'METRO LINEAL',METRO:'METRO LINEAL',METROS:'METRO LINEAL',LOTES:'LOTE',BOBINAS:'BOBINA',CAJAS:'CAJA',JUEGOS:'JUEGO',ROLLOS:'ROLLO',BOLSAS:'BOLSA'}; return A[k]||k; }
+var FOLIO='COT-…', CLIENTES=[], CATALOGO=[], bloques=[], cliSel=null, COT_ID=null, ESTATUS=null, ES_ADMIN=false;
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function round(n){ return Math.round(n*100)/100; }
+
+/* ── Tema claro / oscuro ──
+   Sin elección guardada se sigue al sistema; el botón fija una y la recuerda. */
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+/* ── Concha ── */
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+function ir(ruta){ window.location.href='/?p='+ruta; }
+function volver(){ ir('inicio'); }
+function salir(){
+  google.script.run.withSuccessHandler(function(){ localStorage.removeItem('od_token'); location.href='/'; })
+    .withFailureHandler(function(){ localStorage.removeItem('od_token'); location.href='/'; })
+    .cerrarSesion(TOKEN);
+}
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    if (b.dataset.ruta === 'cotizacion') { cajon(false); return; }
+    ir(b.dataset.ruta);
+  });
+});
+
+/* ── Sesión ── */
+function arranca(){
+  google.script.run.withSuccessHandler(function(res){
+    if (!res || res.error || !res.usuario) return expirada();
+    var u = res.usuario;
+    ES_ADMIN = !!(u.accesos && u.accesos.personal);
+    $('quienN').textContent = u.nombre || '—';
+    $('quienR').textContent = u.rol || '';
+    $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+    document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+      if (!(u.accesos && u.accesos[b.dataset.permiso])) { b.setAttribute('disabled',''); b.title='No tienes acceso a este módulo'; }
+    });
+    init();
+  }).withFailureHandler(function(){ expirada(); }).getSesion(TOKEN);
+}
+function expirada(){
+  var o=$('overlay'); o.classList.remove('hide');
+  o.querySelector('.caja').innerHTML =
+    '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p><p>Inicia sesión de nuevo.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+/* ── Condiciones comerciales de ESTA cotización (se congelan al guardar) ── */
+var COND_DEF = {}, COND = {};
+/* cotizacion-moneda-v2: la moneda vive en COND.codigoMoneda (se guarda con las condiciones de la cotización) */
+function esUSD(){ return /usd/i.test(String((COND || {}).codigoMoneda || '')); }
+function ajustaMoneda(){
+  var m = esUSD() ? 'USD' : 'MXN';
+  fmt = new Intl.NumberFormat('es-MX', { style:'currency', currency:m });
+  if ($('moneda')) $('moneda').value = m;
+  if ($('tcWrap')) { $('tcWrap').style.display = m === 'USD' ? '' : 'none'; if ($('tc') && document.activeElement !== $('tc')) $('tc').value = COND.tipoCambio || ''; }
+}
+function cambiaMoneda(v){
+  COND.moneda = v === 'USD' ? 'DÓLARES AMERICANOS' : 'MONEDA NACIONAL';
+  COND.codigoMoneda = v === 'USD' ? 'USD' : 'MXN';
+  if (v !== 'USD') delete COND.tipoCambio;
+  pintaCond(); render();
+}
+function cambiaTC(v){ COND.tipoCambio = Number(v) > 0 ? Number(v) : 0; pintaTipo(); }
+var pesosMX = new Intl.NumberFormat('es-MX', { style:'currency', currency:'MXN' });
+var _pintaCond0 = pintaCond;
+pintaCond = function(){ _pintaCond0.apply(this, arguments); ajustaMoneda(); };
+var COND_CAMPOS = [['condicionPago','Condición de pago','a'],['condComerciales','Condiciones comerciales','a'],['vigencia','Vigencia'],['tiempoEntrega','Tiempo de entrega'],
+  ['instalacion','Instalación'],['jornada','Jornada'],['garantia','Garantía'],['entrega','Lugar de entrega'],
+  ['moneda','Moneda'],['codigoMoneda','Código de moneda'],['notasProyecto','Alcance / notas del proyecto','a'],
+  ['elaboro','Elaboró (vacío: quien exporta)'],['reviso','Revisó'],['correo','Correo'],['puesto','Puesto']];
+function pintaCond(){
+  var h = '';
+  COND_CAMPOS.forEach(function(c){
+    var v = COND[c[0]] == null ? '' : COND[c[0]];
+    h += '<div class="condCampo"><label>'+esc(c[1])+'</label>' + (c[2]==='a'
+      ? '<textarea rows="4" data-k="'+c[0]+'" oninput="condSet(this)">'+esc(v)+'</textarea>'
+      : '<input type="text" data-k="'+c[0]+'" value="'+esc(v)+'" oninput="condSet(this)">') + '</div>';
+  });
+  var f = $('condForma'); if (f) f.innerHTML = h;
+}
+function condSet(el){ COND[el.getAttribute('data-k')] = el.value; }
+function condPred(guardarComo){
+  if (!guardarComo) { COND = Object.assign({}, COND_DEF); pintaCond(); return; }
+  if (!confirm('¿Usar estas condiciones como las predeterminadas para las cotizaciones NUEVAS?')) return;
+  google.script.run.withSuccessHandler(function(r){ COND_DEF = r || COND; alert('Listo: las cotizaciones nuevas empezarán con estas condiciones.'); })
+    .withFailureHandler(function(e){ alert(e.message); }).setConfiguracion(TOKEN, COND);
+}
+function init(){
+  google.script.run.withSuccessHandler(function(res){
+    FOLIO = res.folio || FOLIO; CLIENTES = res.clientes || []; CATALOGO = res.productos || []; UNIDADES = res.unidades || [];
+    COND_DEF = res.condiciones || {}; COND = Object.assign({}, COND_DEF);
+    var _qid = new URLSearchParams(location.search).get('id'); /* tablero-acceso-directo-v1: ?id=COT-… abre esa cotización */
+    if (_qid) window.__SIN_BORRADOR = true;
+    listo();
+    if (_qid) { try { history.replaceState(null, '', '/?p=cotizacion'); } catch (e) {} abrirCot(_qid); }
+  }).withFailureHandler(function(e){
+    $('overlay').classList.remove('hide'); $('ovtxt').textContent = 'Error: ' + e.message;
+  }).getDatosCotizacion(TOKEN);
+}
+function listo(){ $('folio').textContent = FOLIO; titulo(); pintaCond(); render(); $('overlay').classList.add('hide'); SAVED = estadoCot(); ofreceBorrador(); iniciaVigilante(); }
+
+/* ── Cambios sin guardar: aviso, indicador y respaldo en este navegador ── */
+var SAVED = '', DRAFT_KEY = 'od_cot_borrador';
+function estadoCot(){
+  return JSON.stringify({ c: cliSel ? cliSel.id : '', n: ($('cliBuscar').value||''), a: $('atencion').value, ci: $('ciudad').value,
+    d: $('desc').value, no: $('notas').value, b: bloques.map(function(b){ return { n:b.nombre, p:b.partidas.map(function(p){
+      return [p.idMaterial,p.descripcion,p.marca,p.modelo,p.unidad,p.cantidad,p.precio,p.costo,p.claveSat]; }) }; }), co: COND });
+}
+function marcaGuardado(){ SAVED = estadoCot(); try { localStorage.removeItem(DRAFT_KEY); } catch(e){} pintaSinGuardar(); }
+function hayCambios(){ return estadoCot() !== SAVED; }
+function pintaSinGuardar(){ var e = $('sinGuardar'); if (e) e.style.display = hayCambios() ? 'inline-block' : 'none'; }
+function iniciaVigilante(){
+  setInterval(function(){
+    pintaSinGuardar();
+    if (!hayCambios()) return;
+    var vacio = !bloques.some(function(b){ return b.partidas.length; }) && !$('desc').value.trim() && !$('cliBuscar').value.trim();
+    if (vacio) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ts: Date.now(), cotId: COT_ID, estatus: ESTATUS, cliSel: cliSel,
+      cli: $('cliBuscar').value, atencion: $('atencion').value, ciudad: $('ciudad').value, desc: $('desc').value, notas: $('notas').value,
+      bloques: bloques, cond: COND })); } catch(e){}
+  }, 1000);
+  window.addEventListener('beforeunload', function(ev){ if (hayCambios()) { ev.preventDefault(); ev.returnValue = ''; return ''; } });
+}
+function ofreceBorrador(){
+  if (window.__SIN_BORRADOR) return; /* tablero-acceso-directo-v1 */
+  var d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch(e){}
+  if (!d || !d.bloques) return;
+  var cuando = new Date(d.ts).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+  if (!confirm('Hay una cotización sin guardar de ' + cuando + (d.desc ? ' («' + d.desc + '»)' : '') + '.\n\n¿Quieres recuperarla?')) { try { localStorage.removeItem(DRAFT_KEY); } catch(e){} return; }
+  COT_ID = d.cotId || null; cliSel = d.cliSel || null;
+  $('cliBuscar').value = d.cli || ''; $('atencion').value = d.atencion || ''; $('ciudad').value = d.ciudad || ''; $('desc').value = d.desc || ''; $('notas').value = d.notas || '';
+  bloques = d.bloques || []; COND = Object.assign({}, COND_DEF, d.cond || {});
+  $('folio').textContent = COT_ID || FOLIO; pintaCond(); pintaEstatus(d.estatus || null); titulo(); render(); pintaSinGuardar();
+}
+function duplicaCot(id){
+  if (hayCambios() && !confirm('Hay cambios sin guardar. ¿Descartarlos y duplicar ' + id + '?')) return;
+  google.script.run.withSuccessHandler(function(r){ SAVED = estadoCot(); cerrarLista(); abrirCot(r.id); })
+    .withFailureHandler(function(e){ alert(e.message); }).duplicarCotizacion(TOKEN, id);
+}
+/* cot-eliminar-autorizacion-v1 */
+function eliminaCot(id){
+  google.script.run.withSuccessHandler(function(i){
+    var aviso = '';
+    if (i.estatus === 'Autorizada') {
+      aviso = '\n\n⚠ Esta cotización está AUTORIZADA' + (i.idProyecto ? ' y ligada al proyecto ' + i.idProyecto + (i.proyecto ? ' (' + i.proyecto + ')' : '') : '') + '.';
+      if (i.idProyecto) aviso += '\nEl proyecto NO se borra: conserva ' + i.reportes + ' reporte(s), ' + i.entradas + ' entrada(s) y ' + i.salidas + ' salida(s) de almacén' + (i.cuentas ? ' y ' + i.cuentas + ' cuenta(s) de cobranza' : '') + '.' +
+        (i.otrasAutorizadas ? '' : '\nSin esta cotización el proyecto se queda sin meta cotizada.');
+    }
+    var msg = i.esAdmin
+      ? '¿Cancelar ' + id + '? Dejará de aparecer en la lista (queda guardada y se puede restaurar).' + aviso + '\n\nMotivo (opcional):'
+      : 'No tienes permiso para eliminar cotizaciones. Se enviará una solicitud al administrador y la cotización seguirá visible hasta que la autorice.' + aviso + '\n\nEscribe el motivo:';
+    var motivo = prompt(msg, '');
+    if (motivo === null) return;
+    motivo = String(motivo).trim();
+    if (!i.esAdmin && !motivo) { alert('Escribe el motivo para enviar la solicitud.'); return; }
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.solicitada) { alert(r.yaExistia ? 'Ya había una solicitud pendiente para ' + id + '.' : 'Solicitud enviada al administrador.'); cerrarLista(); abrirLista(); return; }
+      if (COT_ID === id) { SAVED = estadoCot(); COT_ID = null; nuevaCot(); }
+      cerrarLista(); abrirLista();
+    }).withFailureHandler(function(e){ alert(e.message); }).eliminarCotizacion(TOKEN, id, motivo);
+  }).withFailureHandler(function(e){ alert(e.message); }).infoCancelarCot(TOKEN, id);
+}
+function restauraCot(id){
+  if (!confirm('¿Restaurar ' + id + '? Vuelve a su estatus anterior y aparece otra vez en la lista.')) return;
+  google.script.run.withSuccessHandler(function(r){
+    if (COT_ID === id) pintaEstatus(r.estatus);
+    if ($('capaLista')) { cerrarLista(); abrirLista(); }
+  }).withFailureHandler(function(e){ alert(e.message); }).restaurarCotizacion(TOKEN, id);
+}
+function cargaSol(){
+  var d = $('lSol'); if (!d || !ES_ADMIN) return;
+  google.script.run.withSuccessHandler(function(a){
+    a = a || []; if (!d) return;
+    if (!a.length) { d.innerHTML = ''; return; }
+    d.innerHTML = '<div style="margin:0 18px 8px;padding:10px 12px;border-radius:10px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.25)">' +
+      '<b style="color:var(--rojo);font-size:12.5px">' + a.length + (a.length === 1 ? ' solicitud de eliminación pendiente' : ' solicitudes de eliminación pendientes') + '</b>' +
+      a.map(function(s){
+        return '<div style="margin-top:8px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px">' +
+          '<b>' + esc(s.cotizacion) + '</b> · ' + esc(s.cliente) + ' · ' + fmt.format(s.total || 0) + (s.estatusCot === 'Autorizada' ? ' · <b style="color:var(--rojo)">AUTORIZADA</b>' : '') +
+          '<div style="color:var(--texto-3);font-size:11.5px">' + esc(s.solicita) + ' · ' + esc(s.fecha) + ' — “' + esc(s.motivo) + '”</div></div>' +
+          '<button class="btn sec mini" onclick="resuelveElim(\'' + esc(s.id) + '\',true)">Autorizar</button>' +
+          '<button class="btn sec mini" onclick="resuelveElim(\'' + esc(s.id) + '\',false)">Rechazar</button></div>';
+      }).join('') + '</div>';
+  }).withFailureHandler(function(){}).solicitudesEliminarCot(TOKEN);
+}
+function resuelveElim(idSol, ap){
+  if (!confirm(ap ? '¿Autorizar? La cotización se cancelará (se puede restaurar).' : '¿Rechazar la solicitud? La cotización se queda como está.')) return;
+  google.script.run.withSuccessHandler(function(r){
+    if (r && r.aviso) alert(r.aviso);
+    cerrarLista(); abrirLista();
+  }).withFailureHandler(function(e){ alert(e.message); }).resolverEliminarCot(TOKEN, idSol, !!ap);
+}
+
+/* ── Cliente ── */
+function buscarCli(){
+  var q = $('cliBuscar').value.toUpperCase().trim(), r = $('cliRes');
+  cliSel = null;
+  if (!q) { r.style.display='none'; titulo(); return; }
+  var ms = CLIENTES.filter(function(c){ return c.nombre.toUpperCase().indexOf(q) >= 0; }).slice(0,8);
+  r.innerHTML = ms.map(function(c){ return '<div data-id="'+esc(c.id)+'">'+esc(c.nombre)+'</div>'; }).join('')
+    || '<div style="color:var(--texto-3)">Sin coincidencias — se dará de alta como cliente nuevo</div>';
+  r.style.display='block';
+  r.querySelectorAll('div[data-id]').forEach(function(d){
+    d.onclick = function(){
+      cliSel = CLIENTES.filter(function(c){ return c.id === d.getAttribute('data-id'); })[0];
+      $('cliBuscar').value = cliSel.nombre; $('atencion').value = cliSel.atencion || '';
+      r.style.display='none'; titulo();
+    };
+  });
+}
+document.addEventListener('click', function(e){
+  if (!e.target.closest('#cliBuscar') && !e.target.closest('#cliRes')) $('cliRes').style.display='none';
+});
+function titulo(){
+  var c = cliSel ? cliSel.nombre : ($('cliBuscar').value || ''), d = $('desc').value || '';
+  $('titulo').textContent = ((COT_ID||FOLIO)+' '+c+' '+d).toUpperCase().trim();
+}
+
+/* ── Bloques y partidas ── */
+function addBloque(){
+  var n = ($('nombreBloque').value||'').trim();
+  if (!n) { $('nombreBloque').focus(); return; }
+  bloques.push({ nombre:n.toUpperCase(), partidas:[], q:'' });
+  $('nombreBloque').value=''; render();
+}
+
+/* Costo y utilidad de un bloque (se ve en su encabezado). */
+function utilTxt(b){
+  var v = 0, c = 0;
+  b.partidas.forEach(function(p){ v += p.cantidad*p.precio; c += p.cantidad*p.costo; });
+  var u = v - c, pct = v > 0 ? Math.round(u/v*1000)/10 : null;
+  return 'Costo <b>'+fmt.format(round(c))+'</b> · Utilidad <b style="color:'+(u<0?'var(--rojo)':'var(--verde)')+'">'+fmt.format(round(u))+(pct==null?'':' ('+pct+'%)')+'</b>';
+}
+function render(){
+  /* unidad-pieza-v2 */
+  bloques.forEach(function(b){ (b.partidas||[]).forEach(function(p){ if (p.unidad) p.unidad = normUni(p.unidad); }); });
+  $('vacio').style.display = bloques.length ? 'none' : 'block';
+  var host = $('bloques'); host.innerHTML = '';
+
+  bloques.forEach(function(b, bi){
+    var sub = b.partidas.reduce(function(s,p){ return s + p.cantidad*p.precio; }, 0);
+
+    var filas = b.partidas.map(function(p, pi){
+      var impTxt = fmt.format(round(p.cantidad*p.precio));
+      var ro = ESTATUS==='Autorizada' ? 'readonly' : '';
+      var cel =
+        '<td class="num"><input type="number" min="0" step="any" value="'+p.cantidad+'" style="width:64px" oninput="upd('+bi+','+pi+',\'cantidad\',this.value)"></td>' +
+        '<td class="num"><input class="inpV" type="number" min="0" step="0.01" value="'+p.precio+'" style="width:82px" oninput="upd('+bi+','+pi+',\'precio\',this.value)"></td>' +
+        '<td class="num"><input class="inpC" type="number" min="0" step="0.01" value="'+p.costo+'" style="width:82px" oninput="upd('+bi+','+pi+',\'costo\',this.value)"></td>' +
+        '<td class="num"><input class="inpP" type="number" step="0.1" max="99.9" value="'+pctDe(p)+'" style="width:58px" title="% de margen de ganancia (sobre la venta)" oninput="updPct('+bi+','+pi+',this.value)"></td>' +
+        '<td class="num imp">'+impTxt+'</td>';
+      cel += tdAccion(bi, pi, p);
+
+      if (p.manual) {
+        /* Partida capturada a mano: todavía sin id de material. Mientras no se
+           dé de alta, el sistema la va a tratar como servicio. Se avisa aquí
+           mismo porque es donde se puede arreglar. */
+        return '<tr class="pitem manual"><td>' +
+          '<input class="txt" type="text" value="'+esc(p.descripcion)+'" placeholder="Descripción del material" onchange="setP('+bi+','+pi+',\'descripcion\',this.value)">' +
+          /* flex-wrap y un mínimo por campo: sin eso, Unidad y Clave SAT se
+             quedaban con su ancho fijo y aplastaban a Marca y Modelo hasta
+             dejar el placeholder cortado en "Mar" y "Moc". */
+          '<div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap">' +
+            '<input class="txt" type="text" value="'+esc(p.marca)+'" placeholder="Marca" onchange="setP('+bi+','+pi+',\'marca\',this.value)" style="flex:1 1 110px;min-width:96px">' +
+            '<input class="txt" type="text" value="'+esc(p.modelo)+'" placeholder="Modelo" onchange="setP('+bi+','+pi+',\'modelo\',this.value)" style="flex:1 1 110px;min-width:96px">' +
+            selUni(bi,pi,p) +
+            '<input class="txt" type="text" value="'+esc(p.claveSat)+'" placeholder="Clave SAT" onchange="setP('+bi+','+pi+',\'claveSat\',this.value)" style="flex:0 0 108px">' +
+          '</div>' +
+          avisoManual(bi,pi,p) +
+        '</td>' + cel + '</tr>';
+      }
+
+      var servicio = !p.idMaterial || !!p.esServicio;
+      return '<tr class="pitem"><td>' +
+        '<div class="pdesc">'+esc(p.descripcion)+'</div>' +
+        '<div class="psub">' + (servicio
+            ? '<span class="pill info">servicio</span> se ejecuta, no se compra'
+            : esc([p.marca,p.modelo].filter(Boolean).join(' · ')) + ' · ' + esc(p.unidad) + ' · SAT ' + esc(p.claveSat||'—')) +
+        '</div></td>' + cel + '</tr>';
+    }).join('');
+
+    /* Buscador del bloque */
+    var q = b.q || '', res = '';
+    if (q) {
+      var ms = CATALOGO.filter(function(p){
+        return (p.marca+' '+p.modelo+' '+p.descripcion).toUpperCase().indexOf(q.toUpperCase()) >= 0;
+      }).slice(0,7);
+      var items = ms.map(function(p){
+        var gi = CATALOGO.indexOf(p);
+        return '<div onclick="addp('+bi+','+gi+')">'+(p.esServicio?'<span class="pill info">servicio</span> ':'')+'<b>'+esc(p.marca)+'</b> '+esc(p.modelo)+' — '+esc(p.descripcion)+
+               ' · <span style="color:var(--texto-3)">'+fmt.format(p.precioVenta||0)+'</span></div>';
+      }).join('');
+      res = '<div class="res">' + (items || '<div style="color:var(--texto-3)">Sin coincidencias en el catálogo</div>') +
+            '<div class="nuevo" onclick="addManual('+bi+')">＋ Agregar «'+esc(q)+'» como partida nueva</div></div>';
+    }
+
+    var card = document.createElement('div');
+    card.className = 'blk';
+    card.innerHTML =
+      '<div class="bcab"><span class="bn" title="Clic para cambiar el nombre del bloque" onclick="renBlk('+bi+',this)">◆ '+esc(b.nombre)+'</span>' +
+        '<span class="mvb"><button class="mv" onclick="movb('+bi+',-1)" title="Subir bloque"'+(bi===0?' disabled style="opacity:.35;cursor:default"':'')+'>▲</button>' +
+        '<button class="mv" onclick="movb('+bi+',1)" title="Bajar bloque"'+(bi===bloques.length-1?' disabled style="opacity:.35;cursor:default"':'')+'>▼</button></span>' +
+        '<button class="xbtn" style="font-size:11.5px;font-weight:600" onclick="delblk('+bi+')">quitar bloque</button>' +
+        '<span class="butil">'+utilTxt(b)+'</span>' +
+        '<span class="bsub">Subtotal <b class="subval">'+fmt.format(round(sub))+'</b></span></div>' +
+      (b.partidas.length
+        ? '<div class="tablaWrap"><table><thead><tr><th>Descripción</th><th class="num">Cant</th>' +
+          '<th class="num">Venta</th><th class="num">Costo</th><th class="num">%</th>' +
+          '<th class="num">Importe</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>'
+        : '<div class="vacio">Sin partidas. Búscalas abajo.</div>') +
+      '<div class="buscador"><input class="buscaProd" type="text" placeholder="Buscar producto por marca, modelo o descripción…" value="'+esc(q)+'" oninput="buscarProd('+bi+',this.value)">'+res+'</div>';
+    host.appendChild(card);
+  });
+
+  totales();
+}
+
+/* Al teclear se re-renderiza el bloque, así que hay que devolver el foco.
+   Se busca por clase y NO por 'input[type=text]': las partidas manuales
+   tienen campos de texto ANTES del buscador, y el foco se iba a ellos. */
+function buscarProd(bi, v){
+  var f = document.activeElement, pos = f && f.selectionStart;
+  bloques[bi].q = v; render();
+  var blk = $('bloques').querySelectorAll('.blk')[bi];
+  var inp = blk && blk.querySelector('.buscaProd');
+  if (inp) { inp.focus(); if (pos != null) try { inp.setSelectionRange(pos,pos); } catch(e){} }
+}
+
+function addp(bi, gi){
+  var p = CATALOGO[gi];
+  bloques[bi].partidas.push({ idMaterial:p.id||'', marca:p.marca, modelo:p.modelo, descripcion:p.descripcion,
+    unidad:normUni(p.unidad), claveSat:p.claveSat, cantidad:1, precio:(esUSD() ? 0 : p.precioVenta), costo:(esUSD() ? 0 : p.costo), esServicio:!!p.esServicio });
+  bloques[bi].q=''; render();
+}
+/* catalogo-tipo-v1: toda partida nueva pregunta si es Material o Servicio (mano de obra) */
+function pideTipo(cb){
+  var m = document.createElement('div'); m.id = 'tipoModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,14,20,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML = '<div style="background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-radius:14px;box-shadow:var(--s3);max-width:430px;width:100%;padding:20px">' +
+    '<div style="font-weight:800;font-size:16px;margin-bottom:4px">¿Qué es esta partida?</div>' +
+    '<div style="color:var(--texto-2);font-size:12.5px;margin-bottom:14px">Se usa para separar la utilidad y para que la mano de obra no llegue al almacén.</div>' +
+    '<button class="btn sec" id="tpMat" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px">📦 Material<br><span style="font-weight:500;font-size:11.5px;opacity:.9">Se compra y se almacena. Entra al comparativo de compras.</span></button>' +
+    '<button class="btn sec" id="tpSrv" style="display:block;width:100%;text-align:left;margin-bottom:10px;padding:12px 14px">🛠️ Servicio / mano de obra<br><span style="font-weight:500;font-size:11.5px;color:var(--texto-2)">Se ejecuta, no se compra. No aparece en Almacén.</span></button>' +
+    '<button class="btn sec" id="tpNo" style="width:100%">Cancelar</button></div>';
+  document.body.appendChild(m);
+  function cierra(t){ m.remove(); if (t) cb(t); }
+  m.querySelector('#tpMat').onclick = function(){ cierra('material'); };
+  m.querySelector('#tpSrv').onclick = function(){ cierra('servicio'); };
+  m.querySelector('#tpNo').onclick = function(){ cierra(null); };
+  m.addEventListener('click', function(e){ if (e.target === m) cierra(null); });
+}
+function addManual(bi){
+  var q = (bloques[bi].q||'').trim();
+  pideTipo(function(t){
+    bloques[bi].partidas.push({ marca:'', modelo:'', descripcion:q||'Partida nueva', unidad:(t==='servicio'?'SERVICIO':'PIEZA'),
+      claveSat:'', cantidad:1, precio:0, costo:0, manual:true, tipoNuevo:t, esServicio:(t==='servicio') });
+    bloques[bi].q=''; render();
+  });
+}
+function cambiaTipo(bi,pi,t){
+  var p = bloques[bi].partidas[pi]; p.tipoNuevo = t; p.esServicio = (t==='servicio');
+  if (t==='servicio' && (!p.unidad || normUni(p.unidad)==='PIEZA')) p.unidad = 'SERVICIO';
+  if (t==='material' && normUni(p.unidad)==='SERVICIO') p.unidad = 'PIEZA';
+  render();
+}
+function avisoManual(bi,pi,p){
+  var srv = (p.tipoNuevo === 'servicio');
+  var chips = '<span style="display:inline-flex;gap:4px">' +
+    '<button class="btn mini ' + (srv ? 'sec' : 'pri') + '" onclick="cambiaTipo('+bi+','+pi+',\'material\')">Material</button>' +
+    '<button class="btn mini ' + (srv ? 'pri' : 'sec') + '" onclick="cambiaTipo('+bi+','+pi+',\'servicio\')">Servicio</button></span>';
+  return '<div class="avisoManual">' + chips +
+    '<span>' + (srv
+      ? 'Cuenta como <b>mano de obra</b>: no entra al almacén ni al comparativo de compras.'
+      : '⚠️ Material fuera del catálogo: guárdalo para que entre al almacén y al comparativo de compras.') + '</span>' +
+    '<button class="btn verde mini" style="margin-left:auto;white-space:nowrap" onclick="guardarEnCatalogo('+bi+','+pi+')">＋ Guardar en catálogo como ' + (srv ? 'servicio' : 'material') + '</button></div>';
+}
+/* unidades-homogeneas-v1: la unidad se elige de la lista (misma que Almacén) */
+function selUni(bi,pi,p){
+  var A={PZA:'PIEZA',PZ:'PIEZA',PZAS:'PIEZA',PIEZAS:'PIEZA',SERV:'SERVICIO',SERVICIOS:'SERVICIO',MTS:'METRO LINEAL',MT:'METRO LINEAL',M:'METRO LINEAL',METRO:'METRO LINEAL',METROS:'METRO LINEAL'};
+  var cur=String(p.unidad||'').trim().toUpperCase(),want=A[cur]||cur,hit=false;
+  var h='<select class="txt" title="Unidad (con su clave SAT)" onchange="setP('+bi+','+pi+',\'unidad\',this.value)" style="flex:0 0 136px"><option value="">Unidad…</option>';
+  UNIDADES.forEach(function(u){var sel=u.nombre.toUpperCase()===want;if(sel)hit=true;h+='<option value="'+esc(u.nombre)+'"'+(sel?' selected':'')+'>'+esc(u.nombre)+(u.claveSat?' · '+esc(u.claveSat):'')+'</option>';});
+  if(cur&&!hit)h=h.replace('<option value="">Unidad…</option>','<option value="">Unidad…</option><option value="'+esc(p.unidad)+'" selected>'+esc(p.unidad)+'</option>');
+  return h+'</select>';
+}
+function setP(bi,pi,campo,val){ bloques[bi].partidas[pi][campo] = val; }
+
+/* Da de alta la partida en el catálogo y la amarra a su id de material.
+   Reusa api.crearProducto: así el costo entra también a la bitácora de
+   costos, igual que si se hubiera dado de alta desde Productos. */
+function guardarEnCatalogo(bi, pi){
+  var p = bloques[bi].partidas[pi];
+  var nombre = (p.descripcion||'').trim();
+  if (!nombre) { alert('Escribe la descripción antes de guardarlo en el catálogo.'); return; }
+  var _satC = String(p.claveSat||'').replace(/[\u200B-\u200D\u2060\uFEFF\s]/g,'');
+  if (p.tipoNuevo !== 'servicio' && !/^\d{8}$/.test(_satC)) { alert('Para guardarlo en el catálogo, la clave SAT es obligatoria (8 dígitos).'); return; }
+  if (!p.unidad) { alert('Elige la unidad.'); return; }
+  p.unidad = normUni(p.unidad);
+  p.claveSat = _satC;
+  /* moneda-catalogo-v1: el catálogo está en pesos; en dólares se convierte con el tipo de cambio estimado */
+  var _tcC = esUSD() ? (Number(COND.tipoCambio) || 0) : 1;
+  if (esUSD() && !(_tcC > 0)) { alert('Captura primero el tipo de cambio estimado: el catálogo está en pesos y el costo se convierte con él.'); return; }
+  if (!(p.costo > 0)) {
+    if (!confirm('Este producto va con costo 0. Se puede guardar, pero la utilidad y el comparativo de compras van a salir mal hasta que le pongas costo.\n\n¿Guardarlo de todos modos?')) return;
+  }
+  var ov = $('overlay'); ov.classList.remove('hide'); $('ovtxt').textContent = 'Guardando en el catálogo…';
+  google.script.run.withSuccessHandler(function(r){
+    ov.classList.add('hide');
+    if (!r || !r.id) { alert('No se pudo dar de alta.'); return; }
+    p.idMaterial = r.id; p.esServicio = (p.tipoNuevo === 'servicio');
+    p.manual = false;
+    /* Queda disponible para el buscador sin recargar la pantalla */
+    CATALOGO.push({ id:r.id, marca:p.marca, modelo:p.modelo, descripcion:p.descripcion,
+                    unidad:p.unidad, claveSat:p.claveSat, precioVenta:round(p.precio*_tcC), costo:round(p.costo*_tcC), esServicio:!!p.esServicio });
+    render();
+  }).withFailureHandler(function(e){
+    ov.classList.add('hide'); alert('No se pudo dar de alta: ' + e.message);
+  }).crearProducto(TOKEN, {
+    nombre: nombre, codigo:'', categoria:'', unidad: normUni(p.unidad) || 'PIEZA',
+    stockMin: 0, notas: 'Alta desde cotización ' + (COT_ID || FOLIO),
+    costo: round(p.costo*_tcC), precioVenta: round(p.precio*_tcC), claveSat: p.claveSat || '', esServicio: (p.tipoNuevo === 'servicio'),
+    marca: p.marca || '', modelo: p.modelo || '' /* catalogo-marca-modelo-v1 */
+  });
+}
+
+/* cotizacion-margen-venta-v1: % de margen de ganancia sobre la venta (utilidad ÷ precio), ya no sobre el costo */
+function pctDe(p){ return p.precio > 0 ? Math.round(((p.precio-p.costo)/p.precio)*1000)/10 : ''; }
+function rowEl(bi,pi){
+  var blk = document.querySelectorAll('#bloques .blk')[bi];
+  return blk ? blk.querySelectorAll('.pitem')[pi] : null;
+}
+/* Actualiza importes y subtotales SIN re-render, para no robar el foco */
+function refresca(bi,pi,k){
+  var p = bloques[bi].partidas[pi], row = rowEl(bi,pi);
+  if (row) {
+    if (k !== 'pct') { var ip = row.querySelector('.inpP'); if (ip && document.activeElement !== ip) ip.value = pctDe(p); }
+    if (k === 'pct' || k === 'costo') { var iv = row.querySelector('.inpV'); if (iv && document.activeElement !== iv) iv.value = p.precio; }
+    var im = row.querySelector('.imp'); if (im) im.textContent = fmt.format(round(p.cantidad*p.precio));
+  }
+  var blk = document.querySelectorAll('#bloques .blk')[bi];
+  if (blk) {
+    var s = 0; bloques[bi].partidas.forEach(function(x){ s += x.cantidad*x.precio; });
+    var sv = blk.querySelector('.subval'); if (sv) sv.textContent = fmt.format(round(s));
+    var bu = blk.querySelector('.butil'); if (bu) bu.innerHTML = utilTxt(bloques[bi]);
+  }
+  totales();
+}
+function tdAccion(bi, pi, p){
+  var n = bloques[bi].partidas.length;
+  return '<td><div class="acc">' +
+    '<button class="mv" onclick="movp(' + bi + ',' + pi + ',-1)" title="Subir"' + (pi===0?' disabled style="opacity:.35;cursor:default"':'') + '>▲</button>' +
+    '<button class="mv" onclick="movp(' + bi + ',' + pi + ',1)" title="Bajar"' + (pi===n-1?' disabled style="opacity:.35;cursor:default"':'') + '>▼</button>' +
+    '<button class="xbtn" onclick="delp(' + bi + ',' + pi + ')" title="Quitar">×</button></div></td>';
+}
+function movp(bi,pi,d){ var a = bloques[bi].partidas, k = pi+d; if (k<0 || k>=a.length) return; var t = a[pi]; a[pi] = a[k]; a[k] = t; render(); }
+function movb(bi,d){ var k = bi+d; if (k<0 || k>=bloques.length) return; var t = bloques[bi]; bloques[bi] = bloques[k]; bloques[k] = t; render(); }
+
+
+function upd(bi,pi,k,v){ bloques[bi].partidas[pi][k] = Math.max(0, +v||0); refresca(bi,pi,k); }
+function updPct(bi,pi,v){ var p = bloques[bi].partidas[pi], m = +v||0; if (m < 100) p.precio = round(p.costo/(1-m/100)); refresca(bi,pi,'pct'); }
+function delp(bi,pi){ bloques[bi].partidas.splice(pi,1); render(); }
+function delblk(bi){ bloques.splice(bi,1); render(); }
+/* renombrar-bloque-v1 */
+function renBlk(bi,el){
+  if (el.querySelector("input")) return;
+  var ant = bloques[bi].nombre, listo = false;
+  var inp = document.createElement("input");
+  inp.type = "text"; inp.value = ant; inp.maxLength = 60;
+  el.textContent = "◆ "; el.appendChild(inp); inp.focus(); inp.select();
+  function fin(guardar){
+    if (listo) return; listo = true;
+    if (guardar) {
+      var n = (inp.value || "").trim().replace(/\s+/g, " ").toUpperCase();
+      if (n && n !== ant) {
+        var otro = bloques.some(function(b, i){ return i !== bi && String(b.nombre).toUpperCase() === n; });
+        if (otro) alert("Ya hay un bloque llamado " + n + ". Usa otro nombre.");
+        else bloques[bi].nombre = n;
+      }
+    }
+    render(); try { pintaSinGuardar(); } catch (e) {}
+  }
+  inp.addEventListener("keydown", function(e){
+    if (e.key === "Enter") { e.preventDefault(); fin(true); }
+    else if (e.key === "Escape") { e.preventDefault(); fin(false); }
+  });
+  inp.addEventListener("blur", function(){ fin(true); });
+}
+
+function totales(){
+  var sub=0, cost=0;
+  bloques.forEach(function(b){ b.partidas.forEach(function(p){ sub += p.cantidad*p.precio; cost += p.cantidad*p.costo; }); });
+  var iva = sub*0.16;
+  $('tSub').textContent = fmt.format(round(sub));
+  $('tIva').textContent = fmt.format(round(iva));
+  $('tTot').textContent = fmt.format(round(sub+iva));
+  $('tMar').textContent = fmt.format(round(cost)) + ' / ' + fmt.format(round(sub-cost)) +
+    (sub ? ' (' + Math.round((sub-cost)/sub*100) + '%)' : '');
+  pintaTipo();
+}
+
+/* utilidad-por-tipo-v1: utilidad separada en materiales y mano de obra */
+function esServ(p){
+  if (p.manual) return p.tipoNuevo !== 'material';   /* partida a mano: servicio salvo que se haya dicho que es material */
+  return !p.idMaterial || !!p.esServicio;
+}
+function notaUSD(){
+  if (!esUSD()) return '';
+  var tc = Number(COND.tipoCambio) || 0, v = 0, c = 0;
+  bloques.forEach(function(b){ b.partidas.forEach(function(p){ v += (p.cantidad||0)*(p.precio||0); c += (p.cantidad||0)*(p.costo||0); }); });
+  if (!(tc > 0)) return '<div style="font-size:11.5px;color:var(--rojo);margin:6px 0">Captura el tipo de cambio estimado para ver la utilidad en pesos.</div>';
+  return '<div style="font-size:11.5px;color:var(--texto-2);margin:6px 0">Cotización en dólares, tipo de cambio estimado ' + tc + ': venta ≈ <b>' + pesosMX.format(round(v*tc)) + '</b> · utilidad ≈ <b>' + pesosMX.format(round((v-c)*tc)) + '</b> (en pesos, sin IVA). La compra real se hace en pesos.</div>';
+}
+function pintaTipo(){
+  var h = $('tTipo'); if (!h) return;
+  var m = { v:0, c:0 }, s = { v:0, c:0 }, hay = false;
+  bloques.forEach(function(b){ b.partidas.forEach(function(p){
+    hay = true; var t = esServ(p) ? s : m;
+    t.v += (p.cantidad||0)*(p.precio||0); t.c += (p.cantidad||0)*(p.costo||0);
+  }); });
+  if (!hay) { h.innerHTML = ''; return; }
+  var um = m.v - m.c, us = s.v - s.c, ut = um + us;
+  function fila(nom, color, t, u){
+    var pct = t.v > 0 ? ' (' + (Math.round(u/t.v*1000)/10) + '%)' : '';
+    return '<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700">' +
+      '<span><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+color+';margin-right:6px"></span>'+nom+'</span><span>Venta '+fmt.format(round(t.v))+'</span></div>' +
+      '<div style="font-size:11.5px;color:var(--texto-2);margin-left:15px">Costo '+fmt.format(round(t.c))+' · Utilidad <b style="color:'+(u<0?'var(--rojo)':'var(--verde)')+'">'+fmt.format(round(u))+pct+'</b></div></div>';
+  }
+  var barra = '';   /* quitar-barra-v1: la barra de colores se quitó a petición */
+  if (false && ut > 0 && um >= 0 && us >= 0) {
+    var pm = Math.round(um/ut*1000)/10, ps = Math.round((100-pm)*10)/10;
+    barra = '<div style="margin-top:10px;display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--linea)" title="De dónde viene la utilidad">' +
+      '<div style="width:'+pm+'%;background:var(--naranja)"></div><div style="width:'+ps+'%;background:var(--azul)"></div></div>' +
+      '<div style="margin-top:4px;font-size:11px;color:var(--texto-3)">De la utilidad: materiales '+pm+'% · mano de obra '+ps+'%</div>';
+  }
+  h.innerHTML = '<div style="border-top:1px solid var(--linea);margin-top:9px;padding-top:8px">' +
+    '<div style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-3)">Utilidad por tipo</div>' + notaUSD() +
+    fila('Materiales', 'var(--naranja)', m, um) + fila('Mano de obra', 'var(--azul)', s, us) + barra + '</div>';
+}
+
+
+/* ── Guardar ── */
+function guardar(generar, despues){   /* cotizacion-enviar-v1: despues = qué hacer cuando se guardó */
+  var nombre = cliSel ? cliSel.nombre : ($('cliBuscar').value||'').trim();
+  if (!nombre) { alert('Selecciona o escribe un cliente.'); return; }
+  if (!$('desc').value.trim()) { alert('Escribe la descripción del servicio.'); return; }
+  if (esUSD() && !(Number(COND.tipoCambio) > 0)) { alert('Captura el tipo de cambio estimado de la cotización en dólares.'); return; }
+  if (!bloques.length) { alert('Agrega al menos un bloque con partidas.'); return; }
+  var sinCat = 0; bloques.forEach(function(b){ b.partidas.forEach(function(p){ if (p.manual && p.tipoNuevo === 'material') sinCat++; }); });
+  if (sinCat && !confirm('Hay ' + sinCat + ' material(es) que no están en el catálogo. Se guardarán, pero se tratarán como mano de obra: no entrarán al almacén ni al comparativo de compras.\n\n¿Guardar así?')) return;
+
+  var datos = {
+    id: COT_ID,
+    idCliente: cliSel ? cliSel.id : '', cliente: nombre, clienteNuevo: !cliSel,
+    atencion: $('atencion').value, ciudad: $('ciudad').value, correo:'',
+    descripcion: $('desc').value.trim(), notas: $('notas').value,
+    generar: !!generar,
+    condiciones: Object.keys(COND).length ? COND : undefined,
+    bloques: bloques.map(function(b){
+      return { nombre:b.nombre, partidas:b.partidas.map(function(p){
+        return { idMaterial:p.idMaterial||'', marca:p.marca, modelo:p.modelo, descripcion:p.descripcion,
+                 unidad:normUni(p.unidad), cantidad:p.cantidad, precio:p.precio, costo:p.costo, claveSat:p.claveSat };
+      })};
+    })
+  };
+
+  var ov = $('overlay'); ov.classList.remove('hide'); $('ovtxt').textContent = 'Guardando…';
+  google.script.run.withSuccessHandler(function(r){
+    $('ovtxt').textContent = (r.id||r.folio) + ' guardada';
+    COT_ID = r.id || null; $('folio').textContent = COT_ID || 'COT-…';
+    titulo(); pintaEstatus(r.estatus); marcaGuardado();
+    if (typeof despues === 'function') { try { despues(r); } catch (e) { console.error(e); } }
+    setTimeout(function(){ ov.classList.add('hide'); }, 800);
+  }).withFailureHandler(function(e){
+    ov.classList.add('hide'); alert('Error: ' + e.message);
+  }).crearCotizacion(TOKEN, datos);
+}
+
+/* ── Estatus ── */
+/* solicitudes-costo-quitado-v1 */
+function pintaEstatus(est){
+  ESTATUS = est || null;
+  var c = $('estatusBar');
+  if (!COT_ID || !est) {
+    c.innerHTML = '<span class="pill ojo">Sin guardar</span>' +
+      '<div style="font-size:11px;color:var(--texto-3);margin-top:7px">Guarda la cotización para poder cambiar su estatus.</div>';
+    return;
+  }
+  if (est === 'Cancelada') {
+    c.innerHTML = '<span class="pill mal">Cancelada</span><div style="font-size:11px;color:var(--texto-3);margin-top:8px">Está cancelada y no aparece en la lista normal.' +
+      (ES_ADMIN ? '</div><div style="margin-top:9px"><button class="btn sec mini" onclick="restauraCot(\''+esc(COT_ID)+'\')">Restaurar</button></div>' : ' Solo un administrador puede restaurarla.</div>');
+    return;
+  }
+  var clase = est==='Autorizada' ? 'ok' : (est==='Rechazada' ? 'mal' : 'info');
+  var h = '<span class="pill '+clase+'">'+esc(est)+'</span>';
+  if (est !== 'Autorizada') {
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">';
+    ['Enviada','Autorizada','Rechazada'].filter(function(e){ return e !== est; }).forEach(function(e){
+      h += '<button class="btn sec mini" onclick="setEstatus(\''+e+'\')">'+e+'</button>';
+    });
+    h += '</div><div style="font-size:11px;color:var(--texto-3);margin-top:8px">Al autorizarla nace su proyecto.</div>';
+  } else {
+    h += '<div style="font-size:11px;color:var(--texto-3);margin-top:8px">Autorizada. Si la editas, el proyecto y la cobranza toman los cambios al guardar.</div>';
+  }
+  c.innerHTML = h;
+}
+function setEstatus(e){
+  if (!confirm('¿Marcar '+COT_ID+' como '+e+'?' + (e==='Autorizada' ? ' Se creará su proyecto.' : ''))) return;
+  google.script.run.withSuccessHandler(function(r){ pintaEstatus(r.estatus); })
+    .withFailureHandler(function(er){ alert(er.message); })
+    .cambiarEstatusCotizacion(TOKEN, COT_ID, e);
+}
+
+/* ── Excel ── */
+function descargarExcel(formato){
+  formato = formato === 'pdf' ? 'pdf' : 'xlsx';
+  if (!COT_ID) { alert('Guarda la cotización antes de generar el ' + (formato==='pdf'?'PDF':'Excel') + '.'); return; }
+  var b = $(formato==='pdf' ? 'btnPdf' : 'btnExcel'); b.disabled = true; var antes = b.innerHTML; b.textContent = 'Generando…';
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.innerHTML = antes; window.location.href = r.url + '?v=' + Date.now();
+  }).withFailureHandler(function(e){
+    b.disabled = false; b.innerHTML = antes; alert('No se pudo generar: ' + e.message);
+  }).exportarCotizacion(TOKEN, COT_ID, formato);
+}
+
+
+/* ── Cotizaciones guardadas ── */
+var LISTA = [], LF = { q: '', est: '', mon: '' };   /* cotizacion-lista-moneda-v1: mon = '' | 'MXN' | 'USD' */
+function abrirLista(){
+  google.script.run.withSuccessHandler(function(arr){
+    LISTA = arr || []; LF = { q: '', est: '', mon: '' };
+    var h = '<div id="capaLista" onclick="cerrarLista(event)"><div class="caja" onclick="event.stopPropagation()">' +
+      '<div class="cab"><b>Cotizaciones guardadas</b><span id="lCnt" style="font-size:12px;color:var(--texto-3)"></span>' +
+      '<button class="btn sec mini" style="margin-left:auto" onclick="nuevaCot()">＋ Nueva</button>' +
+      '<button class="btn sec mini" onclick="cerrarLista()">Cerrar</button></div>' +
+      '<div class="lfiltros"><input id="lq" type="text" autocomplete="off" placeholder="Buscar por folio, cliente o descripción…" oninput="LF.q=this.value;pintaLista()">' +
+      '<div class="chipsL" id="lChips"></div></div><div id="lSol"></div><div id="lcuerpo"></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    pintaLista(); var q = $('lq'); if (q) q.focus(); cargaSol();
+  }).withFailureHandler(function(e){ alert(e.message); }).listarCotizaciones(TOKEN, { incluirCanceladas: ES_ADMIN });
+}
+function pintaLista(){
+  var ests = ['', 'Borrador', 'Enviada', 'Autorizada', 'Rechazada'].concat(ES_ADMIN ? ['Cancelada'] : []);
+  $('lChips').innerHTML = ests.map(function(e){
+    var n = LISTA.filter(function(c){ return e ? c.estatus === e : c.estatus !== 'Cancelada'; }).length;
+    return '<button class="'+(LF.est===e?'on':'')+'" onclick="LF.est=\''+e+'\';pintaLista()">'+(e||'Todas')+'<i>'+n+'</i></button>';
+  }).join('') + '<span class="sepL"></span>' + ['MXN', 'USD'].map(function(m){
+    var n = LISTA.filter(function(c){ return c.estatus !== 'Cancelada' && (c.moneda || 'MXN') === m; }).length;
+    return '<button class="monC '+m.toLowerCase()+(LF.mon===m?' on':'')+'" onclick="LF.mon=(LF.mon===\''+m+'\'?\'\':\''+m+'\');pintaLista()">'+m+'<i>'+n+'</i></button>';
+  }).join('');
+  var toks = String(LF.q||'').toUpperCase().split(/\s+/).filter(Boolean);
+  var arr = LISTA.filter(function(c){
+    if (LF.est ? c.estatus !== LF.est : c.estatus === 'Cancelada') return false;
+    if (LF.mon && (c.moneda || 'MXN') !== LF.mon) return false;
+    var t = (c.id+' '+(c.cliente||'')+' '+(c.descripcion||'')).toUpperCase();
+    return toks.every(function(k){ return t.indexOf(k) >= 0; });
+  });
+  $('lCnt').textContent = arr.length + (arr.length === 1 ? ' resultado' : ' resultados');
+  $('lcuerpo').innerHTML = !arr.length ? '<div class="vacio">' + (LISTA.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay cotizaciones guardadas.') + '</div>' :
+    arr.map(function(c){
+      var clase = c.estatus==='Autorizada' ? 'ok' : ((c.estatus==='Rechazada' || c.estatus==='Cancelada') ? 'mal' : 'info');
+      return '<div class="cotItem" onclick="abrirCot(\''+esc(c.id)+'\')">' +
+        '<div style="display:flex;gap:9px;align-items:center">' +
+          '<b style="font-size:13px">'+esc(c.id)+'</b>' +
+          '<span style="font-size:12.5px">'+esc(c.cliente||'')+'</span>' +
+          '<span class="pill '+clase+'" style="margin-left:auto">'+esc(c.estatus||'')+'</span></div>' +
+        '<div style="font-size:11.5px;color:var(--texto-3);margin-top:2px">'+esc(c.descripcion||'')+'</div>' +
+        '<div style="font-size:12.5px;margin-top:3px">' + (c.moneda === 'USD'
+          ? '<span class="monL usd">USD</span>US$' + Number(c.total||0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : '<span class="monL mxn">MXN</span>' + fmt.format(c.total||0)) +
+          (c.utilidadPct==null ? '' : ' · <b style="color:'+(c.utilidadPct<0?'var(--rojo)':'var(--verde)')+'">'+c.utilidadPct+'%</b>') +
+          (c.fecha ? ' · <span style="color:var(--texto-3)">'+esc(c.fecha)+'</span>' : '') +
+        '</div><div class="acciones" onclick="event.stopPropagation()">' +
+          '<button class="btn sec mini" onclick="duplicaCot(\''+esc(c.id)+'\')">⧉ Duplicar</button>' +
+          (c.estatus === 'Cancelada' ? (ES_ADMIN ? '<button class="btn sec mini" onclick="restauraCot(\''+esc(c.id)+'\')">Restaurar</button>' : '') : '<button class="btn sec mini" style="color:var(--rojo)" onclick="eliminaCot(\''+esc(c.id)+'\')">'+(ES_ADMIN ? 'Eliminar' : 'Solicitar eliminación')+'</button>') +
+        '</div></div>';
+    }).join('');
+}
+function cerrarLista(ev){
+  if (ev && ev.target && ev.target.id !== 'capaLista') return;
+  var c = document.getElementById('capaLista'); if (c) c.remove();
+}
+function nuevaCot(){
+  if (hayCambios() && !confirm('Hay cambios sin guardar. ¿Descartarlos y empezar una cotización nueva?')) return;
+  cerrarLista(); COT_ID = null; bloques = []; cliSel = null;
+  ['cliBuscar','atencion','ciudad','desc','notas'].forEach(function(i){ if ($(i)) $(i).value=''; });
+  $('folio').textContent = FOLIO; COND = Object.assign({}, COND_DEF); pintaCond(); pintaEstatus(null); titulo(); render(); marcaGuardado();
+}
+function abrirCot(id){
+  if (hayCambios() && !confirm('Hay cambios sin guardar. ¿Descartarlos y abrir ' + id + '?')) return;
+  var ov = $('overlay'); ov.classList.remove('hide'); $('ovtxt').textContent = 'Abriendo '+id+'…';
+  google.script.run.withSuccessHandler(function(r){
+    cerrarLista(); COT_ID = r.id; $('folio').textContent = r.id;
+    cliSel = { id:r.id_cliente, nombre:r.cliente };
+    $('cliBuscar').value = r.cliente || ''; $('atencion').value = r.atencion || '';
+    $('ciudad').value = r.ciudad || ''; $('desc').value = r.descripcion || ''; $('notas').value = r.notas || '';
+    bloques = (r.bloques||[]).map(function(b){
+      return { nombre:b.nombre, q:'', partidas:(b.partidas||[]).map(function(p){
+        return { id:p.id||'', idMaterial:p.idMaterial||'', marca:p.marca||'', modelo:p.modelo||'', descripcion:p.descripcion||'',
+                 unidad:normUni(p.unidad)||'PIEZA', claveSat:p.claveSat||'', cantidad:p.cantidad||0,
+                 precio:p.precio||0, costo:p.costo||0, manual:!p.idMaterial, esServicio:!!p.esServicio, tipoNuevo:(p.idMaterial ? '' : 'servicio') };
+      })};
+    });
+    var cg = {}; try { cg = r.condiciones ? JSON.parse(r.condiciones) : {}; } catch(e) {}
+    COND = Object.assign({}, COND_DEF, cg); pintaCond();
+    titulo(); pintaEstatus(r.estatus); render(); marcaGuardado(); ov.classList.add('hide');
+  }).withFailureHandler(function(e){ ov.classList.add('hide'); alert(e.message); }).getCotizacion(TOKEN, id);
+}
+
+pintaBotonTema();
+arranca();
+</script>
+<!-- aplicar-cotizador-mejoras -->
+<!-- aplicar-cotizador-uso-diario -->
+<script>/* encabezado-fijo-v1 */
+(function(){
+  var cola = 0;
+  function ajusta(){
+    cola = 0;
+    var cab = document.querySelector(".cabecera");
+    if (cab) document.documentElement.style.setProperty("--altCab", cab.offsetHeight + "px");
+    var ws = document.querySelectorAll(".tablaWrap");
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], t = w.querySelector("table");
+      if (!t) continue;
+      var cabe = t.getBoundingClientRect().width <= w.clientWidth + 1;
+      if (cabe !== w.classList.contains("fija")) w.classList.toggle("fija", cabe);
+    }
+  }
+  function pide(){ if (!cola) cola = requestAnimationFrame(ajusta); }
+  window.addEventListener("resize", pide);
+  new MutationObserver(pide).observe(document.body, { childList: true, subtree: true });
+  if (window.ResizeObserver) { var c = document.querySelector(".cabecera"); if (c) new ResizeObserver(pide).observe(c); }
+  pide();
+})();
+</script>
+
+<!-- proyecto-adicional-v1 -->
+<style>
+  .autBox{margin-top:12px;border:1.5px solid var(--naranja,#f58220);border-radius:12px;padding:12px;background:var(--sup-2,#fffaf4)}
+  .autBox .tt{font-weight:800;font-size:13px;margin-bottom:6px}
+  .autBox label.op{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;font-size:13px;cursor:pointer}
+  .autBox label.op small{display:block;color:var(--texto-3);font-size:11.5px;font-weight:400;margin-top:1px}
+  .autBox label.op.off{opacity:.5;cursor:default}
+  .autBox select{width:100%;margin:4px 0 2px;padding:9px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--sup);color:var(--texto);font-family:inherit;font-size:13px}
+  .autBox .pie{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .autBox .err{margin-top:8px;font-size:12px;color:var(--rojo,#c0392b)}
+</style>
+<script>
+(function(){ /* proyecto-adicional-v1 */
+  var setOrig = window.setEstatus;
+  function barra(){ return document.getElementById('estatusBar'); }
+  function cierra(){ var b = document.getElementById('autBox'); if (b) b.remove(); }
+  window.autCancela = cierra;
+  window.autCambia = function(){
+    var ad = document.querySelector('input[name="autModo"]:checked');
+    var esAd = ad && ad.value === 'adicional';
+    var s = document.getElementById('autSel'); if (s) s.disabled = !esAd;
+    var bt = document.getElementById('autOk'); if (bt) bt.textContent = esAd ? 'Autorizar como adicional' : 'Autorizar y crear proyecto';
+  };
+  window.autConfirma = function(){
+    var ad = document.querySelector('input[name="autModo"]:checked');
+    var esAd = ad && ad.value === 'adicional', sel = document.getElementById('autSel');
+    var idP = esAd && sel ? sel.value : '';
+    var err = document.getElementById('autErr'), bt = document.getElementById('autOk');
+    err.textContent = '';
+    if (esAd && !idP) { err.textContent = 'Elige el proyecto al que se le suma.'; return; }
+    bt.disabled = true;
+    google.script.run
+      .withSuccessHandler(function(r){
+        pintaEstatus(r.estatus);
+        var c = barra();
+        if (c && esAd) c.insertAdjacentHTML('beforeend', '<div style="font-size:11.5px;color:var(--texto-2);margin-top:6px">Ligada al proyecto <b>' + esc(r.idProyecto || idP) + '</b> como adicional.</div>');
+        else if (c && r.idProyecto) c.insertAdjacentHTML('beforeend', '<div style="font-size:11.5px;color:var(--texto-2);margin-top:6px">Proyecto <b>' + esc(r.idProyecto) + '</b> creado.</div>');
+      })
+      .withFailureHandler(function(e){ bt.disabled = false; err.textContent = (e && e.message) ? e.message : String(e); })
+      .cambiarEstatusCotizacion(TOKEN, COT_ID, 'Autorizada', esAd ? idP : undefined);
+  };
+  window.setEstatus = function(e){
+    if (e !== 'Autorizada' || !COT_ID) return setOrig.apply(this, arguments);
+    var id = COT_ID;
+    google.script.run
+      .withSuccessHandler(function(r){
+        if (r.yaTiene) return setOrig(e);                       // ya tiene proyecto: flujo de siempre
+        cierra();
+        var b = barra(); if (!b) return;
+        var hay = r.proyectos.length > 0;
+        var h = '<div class="autBox" id="autBox"><div class="tt">Autorizar ' + esc(id) + (r.cliente ? ' · ' + esc(r.cliente) : '') + '</div>' +
+          '<label class="op"><input type="radio" name="autModo" value="nuevo" checked onchange="autCambia()"><span><b>Proyecto nuevo</b><small>Nace su propio proyecto y su cuenta de cobranza.</small></span></label>' +
+          '<label class="op' + (hay ? '' : ' off') + '"><input type="radio" name="autModo" value="adicional"' + (hay ? '' : ' disabled') + ' onchange="autCambia()"><span><b>Adicional de un proyecto existente</b>' +
+          '<small>' + (hay ? 'Solo proyectos abiertos de este cliente (' + r.proyectos.length + ').' : 'Este cliente no tiene proyectos abiertos en ' + esc(r.moneda || 'MXN') + '.') + '</small></span></label>' +
+          (hay ? '<select id="autSel" disabled>' + r.proyectos.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.id) + ' · ' + esc(p.nombre) + (/cierre/i.test(p.estatus) ? ' (en cierre)' : '') + '</option>'; }).join('') + '</select>' : '') +
+          '<div class="err" id="autErr"></div>' +
+          '<div class="pie"><button class="btn pri mini" type="button" id="autOk" onclick="autConfirma()">Autorizar y crear proyecto</button>' +
+          '<button class="btn sec mini" type="button" onclick="autCancela()">Cancelar</button></div></div>';
+        b.insertAdjacentHTML('beforeend', h);
+      })
+      .withFailureHandler(function(er){ alert(er.message); })
+      .proyectosParaAdicional(TOKEN, id);
+  };
+})();
+</script>
+<script>
+/* cotizacion-refrescar-pdf-v1 */
+(function(){
+  var pendiente = null;
+  var _marca = window.marcaGuardado;
+  window.marcaGuardado = function(){
+    var r = _marca.apply(this, arguments);
+    var f = pendiente; pendiente = null;
+    if (f) setTimeout(f, 900);
+    return r;
+  };
+  function genera(){
+    var b = document.getElementById('btnRefPdf'); var antes = b.innerHTML;
+    b.disabled = true; b.textContent = 'Generando…';
+    google.script.run.withSuccessHandler(function(r){
+      b.disabled = false; b.innerHTML = antes; window.location.href = r.url + '?v=' + Date.now();
+    }).withFailureHandler(function(e){
+      b.disabled = false; b.innerHTML = antes; alert('No se pudo generar: ' + e.message);
+    }).exportarCotizacion(TOKEN, COT_ID, 'pdf');
+  }
+  window.refrescarPdf = function(){
+    pendiente = null;
+    if (!COT_ID || hayCambios()) { pendiente = genera; guardar(false); }
+    else genera();
+  };
+})();
+</script>
+<!-- cot-editar-autorizada-v1 -->
+<style>
+  /* cot-editar-autorizada-v1: partidas de una cotización autorizada se ven como texto */
+  .edc-bloq #bloques td input[readonly],.edc-bloq #bloques td input[readonly]:focus{background:transparent;border-color:transparent;color:var(--texto-2);box-shadow:none}
+  .edc-bloq #bloques td select:disabled{background-color:transparent;border-color:transparent;color:var(--texto-2);background-image:none;cursor:default;opacity:1}
+  .edc-bloq #bloques .bcab .bn{pointer-events:none;cursor:default}
+</style>
+<script>
+/* cot-editar-autorizada-v1: cotización autorizada en solo lectura + solicitud de edición + bandeja del administrador */
+var COT_BLOQ = false;
+(function(){
+  var EDC_ULT = null, EDC_SEQ = 0, SOLS = [], SOLEST = {};
+  var CH = 'font-size:11px;color:var(--texto-3);margin-top:8px';
+  var P_AUT = '<span class="pill ok">Autorizada</span>';
+  var P_BLOQ = ' <span class="pill info">🔒 Solo lectura</span>';
+  var BTN_SOL = '<div style="margin-top:10px"><button class="btn sec mini" type="button" onclick="edcPideForm()">Solicitar edición</button></div>';
+  function caja(){ return document.getElementById('edcCaja'); }
+  function todos(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function msgDe(e){ return e && e.message ? e.message : String(e); }
+  function fechaMx(s){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); }
+
+  /* ── Tarjeta de Estatus (estados de la maqueta) ── */
+  function htmlEstado(e){
+    if (!e) return P_AUT + P_BLOQ;
+    if (e.esAdmin) return P_AUT + '<div style="' + CH + '">Autorizada. Como administrador puedes editarla; al guardar se avisa por Slack con el total anterior y el nuevo, y queda registrado.</div>';
+    var u = e.ultima;
+    if (u && u.estatus === 'Pendiente')
+      return P_AUT + ' <span class="pill ojo">Edición pendiente</span><div style="' + CH + '">Pediste editarla el ' + esc(fechaMx(u.fecha)) + ': “' + esc(u.motivo) + '”. Cuando el administrador responda, lo verás aquí al abrir la cotización.</div>';
+    if (u && u.estatus === 'Autorizada')
+      return P_AUT + ' <span class="pill ok">✏️ Edición autorizada</span><div style="' + CH + '">' + esc(u.resueltaPor || 'El administrador') + ' autorizó un cambio. Puedes editar y <b>guardar una vez</b>; al guardar se vuelve a bloquear. El proyecto y la cobranza toman los cambios.</div>';
+    if (u && u.estatus === 'Rechazada')
+      return P_AUT + P_BLOQ + '<div style="' + CH + ';color:var(--rojo)">El administrador rechazó tu solicitud de edición del ' + esc(fechaMx(u.fecha)) + '.</div>' + BTN_SOL;
+    return P_AUT + P_BLOQ + '<div style="' + CH + '">Está autorizada; no se puede modificar. Si necesitas cambiarla, pide autorización al administrador.</div>' + BTN_SOL;
+  }
+  function pinta(extra){ var c = caja(); if (c) c.innerHTML = htmlEstado(EDC_ULT) + (extra || ''); }
+
+  /* ── Solo lectura: marca lo que bloquea para poder soltar exactamente eso ── */
+  function marca(el, prop){
+    if (!el || el[prop]) return;
+    el[prop] = true; el.setAttribute(prop === 'readOnly' ? 'data-edc-ro' : 'data-edc-dis', '1');
+  }
+  function edcAplica(){
+    var on = !!COT_BLOQ;
+    if (document.body) document.body.classList.toggle('edc-bloq', on);
+    if (!on) {
+      todos('[data-edc-ro]').forEach(function(el){ el.readOnly = false; el.removeAttribute('data-edc-ro'); });
+      todos('[data-edc-dis]').forEach(function(el){ el.disabled = false; el.removeAttribute('data-edc-dis'); });
+      return;
+    }
+    ['cliBuscar', 'atencion', 'ciudad', 'desc', 'tc', 'nombreBloque', 'notas'].forEach(function(i){ marca(document.getElementById(i), 'readOnly'); });
+    marca(document.getElementById('moneda'), 'disabled');
+    todos('#condForma input, #condForma textarea, #bloques input, #bloques textarea').forEach(function(el){ marca(el, 'readOnly'); });
+    todos('#bloques select, #bloques button').forEach(function(el){ marca(el, 'disabled'); });
+    todos('button[onclick^="addBloque"], button[onclick^="guardar("], button[onclick^="condPred(false"]').forEach(function(el){ marca(el, 'disabled'); });
+    var rs = document.getElementById('cliRes'); if (rs) rs.style.display = 'none';
+  }
+  window.edcAplica = edcAplica;
+
+  /* ── Consulta al servidor si este usuario puede editar ── */
+  function consulta(){
+    var id = COT_ID, seq = ++EDC_SEQ;
+    if (!id) return;
+    google.script.run.withSuccessHandler(function(e){
+      if (seq !== EDC_SEQ || COT_ID !== id || ESTATUS !== 'Autorizada') return;
+      e = e || {};
+      if (e.estatus && e.estatus !== 'Autorizada') { COT_BLOQ = false; edcAplica(); window.pintaEstatus(e.estatus); return; }
+      EDC_ULT = e; COT_BLOQ = !!e.bloqueada; edcAplica(); pinta();
+    }).withFailureHandler(function(er){
+      if (seq !== EDC_SEQ || COT_ID !== id) return;
+      EDC_ULT = { esAdmin: !!ES_ADMIN, bloqueada: !ES_ADMIN, ultima: null };
+      COT_BLOQ = !ES_ADMIN; edcAplica();
+      pinta('<div style="font-size:11px;color:var(--rojo);margin-top:6px">No pude consultar el permiso de edición: ' + esc(msgDe(er)) + '</div>');
+    }).estadoEdicionCot(TOKEN, id);
+  }
+
+  var _pe0 = window.pintaEstatus;
+  window.pintaEstatus = function(est){
+    var r = _pe0.apply(this, arguments);
+    try {
+      EDC_SEQ++;
+      if (est === 'Autorizada' && COT_ID) {
+        EDC_ULT = ES_ADMIN ? { esAdmin: true } : null;
+        COT_BLOQ = !ES_ADMIN;
+        var bar = document.getElementById('estatusBar');
+        if (bar) bar.innerHTML = '<div id="edcCaja">' + htmlEstado(EDC_ULT) + '</div>';
+        edcAplica();
+        consulta();
+      } else {
+        EDC_ULT = null; COT_BLOQ = false; edcAplica();
+      }
+    } catch (x) { if (window.console) console.error('[cot-editar-autorizada]', x); }
+    return r;
+  };
+
+  /* ── Formulario de solicitud dentro de la tarjeta ── */
+  window.edcPideForm = function(){
+    var c = caja(); if (!c) return;
+    c.innerHTML = P_AUT + P_BLOQ + '<div style="margin-top:10px"><label>Motivo del cambio</label><textarea id="edcMotivo"></textarea>' +
+      '<div id="edcErr" style="font-size:11.5px;color:var(--rojo);margin-top:6px;display:none"></div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn pri mini" type="button" id="edcEnviar" onclick="edcEnvia()">Enviar solicitud</button>' +
+      '<button class="btn sec mini" type="button" id="edcCancelar" onclick="edcCancela()">Cancelar</button></div></div>';
+    var t = document.getElementById('edcMotivo'); if (t) t.focus();
+  };
+  window.edcCancela = function(){ pinta(); };
+  window.edcEnvia = function(){
+    var t = document.getElementById('edcMotivo'), err = document.getElementById('edcErr');
+    var b1 = document.getElementById('edcEnviar'), b2 = document.getElementById('edcCancelar');
+    function muestra(m){ if (err) { err.textContent = m || ''; err.style.display = m ? 'block' : 'none'; } }
+    function botones(on){ if (b1) b1.disabled = !on; if (b2) b2.disabled = !on; }
+    var motivo = t ? String(t.value || '').trim().toUpperCase() : '';
+    if (!motivo) { muestra('Escribe el motivo del cambio.'); if (t) t.focus(); return; }
+    var id = COT_ID; if (!id) return;
+    muestra(''); botones(false);
+    google.script.run.withSuccessHandler(function(){ if (COT_ID === id) consulta(); })
+      .withFailureHandler(function(e){ botones(true); muestra(msgDe(e)); })
+      .solicitarEditarCot(TOKEN, id, motivo);
+  };
+
+  /* ── Guardar: si está bloqueada no se manda nada y se avisa en la tarjeta ── */
+  var _g0 = window.guardar;
+  window.guardar = function(){
+    if (COT_BLOQ) {
+      var c = caja();
+      if (c) {
+        var m = document.getElementById('edcMsg');
+        if (!m) { c.insertAdjacentHTML('beforeend', '<div id="edcMsg" style="font-size:11px;color:var(--rojo);margin-top:8px"></div>'); m = document.getElementById('edcMsg'); }
+        if (m) m.textContent = 'La cotización ' + (COT_ID || '') + ' está AUTORIZADA y no se puede modificar. Usa "Solicitar edición" para pedir autorización al administrador.';
+        try { c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) {}
+      }
+      return;
+    }
+    return _g0.apply(this, arguments);
+  };
+  /* Tras cada render (y al repintar condiciones) se vuelve a poner el solo lectura */
+  var _r0 = window.render;
+  window.render = function(){ var r = _r0.apply(this, arguments); try { if (COT_BLOQ) edcAplica(); } catch (x) {} return r; };
+  var _pc0 = window.pintaCond;
+  if (typeof _pc0 === 'function') window.pintaCond = function(){ var r = _pc0.apply(this, arguments); try { if (COT_BLOQ) edcAplica(); } catch (x) {} return r; };
+
+  /* ── Bandeja del administrador: editar + eliminar en una sola caja; confirmación dentro de la fila ── */
+  function filaSol(s, i){
+    var st = SOLEST[i] || {};
+    var h = '<div style="margin-top:8px;font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px">' +
+      (s.tipo === 'editar' ? '<span class="pill info">Editar</span> ' : '<span class="pill mal">Eliminar</span> ') +
+      '<b>' + esc(s.cotizacion) + '</b> · ' + esc(s.cliente) + ' · ' + fmt.format(s.total || 0) + (s.estatusCot === 'Autorizada' ? ' · <b style="color:var(--rojo)">AUTORIZADA</b>' : '') +
+      '<div style="color:var(--texto-3);font-size:11.5px">' + esc(s.solicita) + ' · ' + esc(fechaMx(s.fecha)) + ' — “' + esc(s.motivo) + '”</div></div>';
+    if (st.aviso) {
+      h += '<span style="font-size:12px;font-weight:600">' + esc(st.aviso) + '</span><button class="btn sec mini" type="button" onclick="edcSolListo()">Entendido</button>';
+    } else if (st.pide) {
+      var dis = st.enviando ? ' disabled' : '';
+      var preg = st.ap ? (s.tipo === 'editar' ? '¿Autorizar la edición?' : '¿Autorizar? La cotización se cancelará (se puede restaurar).') : '¿Rechazar la solicitud?';
+      h += '<span style="font-size:12px;font-weight:600">' + esc(preg) + '</span>' +
+        (st.ap ? '<button class="btn verde mini" type="button"' + dis + ' onclick="edcSolSi(' + i + ')">Sí, autorizar</button>'
+               : '<button class="btn sec mini" type="button" style="color:var(--rojo)"' + dis + ' onclick="edcSolSi(' + i + ')">Sí, rechazar</button>') +
+        '<button class="btn sec mini" type="button"' + dis + ' onclick="edcSolNo(' + i + ')">No</button>';
+    } else {
+      h += '<button class="btn sec mini" type="button" onclick="edcSolPide(' + i + ',true)">Autorizar</button>' +
+           '<button class="btn sec mini" type="button" onclick="edcSolPide(' + i + ',false)">Rechazar</button>';
+    }
+    if (st.err) h += '<div style="flex-basis:100%;font-size:11.5px;color:var(--rojo)">' + esc(st.err) + '</div>';
+    return h + '</div>';
+  }
+  function pintaSol(){
+    var d = document.getElementById('lSol'); if (!d) return;
+    if (!SOLS.length) { d.innerHTML = ''; return; }
+    var n = SOLS.length;
+    d.innerHTML = '<div style="margin:0 18px 8px;padding:10px 12px;border-radius:10px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.25)">' +
+      '<b style="color:var(--rojo);font-size:12.5px">' + n + (n === 1 ? ' solicitud pendiente' : ' solicitudes pendientes') + '</b>' +
+      SOLS.map(filaSol).join('') + '</div>';
+  }
+  window.cargaSol = function(){
+    var d = document.getElementById('lSol'); if (!d || !ES_ADMIN) return;
+    var faltan = 2, ed = [], el = [];
+    function fin(){
+      faltan--; if (faltan > 0) return;
+      SOLS = ed.map(function(s){ s.tipo = 'editar'; return s; }).concat(el.map(function(s){ s.tipo = 'eliminar'; return s; }));
+      SOLEST = {}; pintaSol();
+    }
+    function una(fn){ var ya = false; return function(x){ if (ya) return; ya = true; fn(x); }; }
+    var listoEd = una(function(a){ ed = Array.isArray(a) ? a : []; fin(); });
+    var listoEl = una(function(a){ el = Array.isArray(a) ? a : []; fin(); });
+    google.script.run.withSuccessHandler(listoEd).withFailureHandler(function(){ listoEd(null); }).solicitudesEditarCot(TOKEN);
+    google.script.run.withSuccessHandler(listoEl).withFailureHandler(function(){ listoEl(null); }).solicitudesEliminarCot(TOKEN);
+  };
+  window.edcSolPide = function(i, ap){ if (!SOLS[i]) return; SOLEST[i] = { pide: true, ap: !!ap }; pintaSol(); };
+  window.edcSolNo = function(i){ SOLEST[i] = {}; pintaSol(); };
+  window.edcSolListo = function(){ cerrarLista(); abrirLista(); };
+  window.edcSolSi = function(i){
+    var s = SOLS[i], st = SOLEST[i];
+    if (!s || !st || !st.pide || st.enviando) return;
+    st.enviando = true; pintaSol();
+    var run = google.script.run.withSuccessHandler(function(r){
+      if (r && r.aviso) { SOLEST[i] = { aviso: String(r.aviso) }; pintaSol(); return; }
+      cerrarLista(); abrirLista();
+    }).withFailureHandler(function(e){ SOLEST[i] = { err: msgDe(e) }; pintaSol(); });
+    if (s.tipo === 'editar') run.resolverEditarCot(TOKEN, s.id, !!st.ap);
+    else run.resolverEliminarCot(TOKEN, s.id, !!st.ap);
+  };
+  /* Compatibilidad: resuelveElim(id, ap) ya no usa confirm/alert; pide la confirmación en su fila */
+  window.resuelveElim = function(idSol, ap){
+    for (var i = 0; i < SOLS.length; i++) {
+      if (SOLS[i].tipo === 'eliminar' && SOLS[i].id === idSol) { window.edcSolPide(i, ap); return; }
+    }
+    google.script.run.withSuccessHandler(function(r){
+      if (r && r.aviso) { var d = document.getElementById('lSol'); if (d) d.insertAdjacentHTML('afterbegin', '<div style="margin:0 18px 8px;font-size:11.5px;color:var(--texto-2)">' + esc(r.aviso) + '</div>'); return; }
+      cerrarLista(); abrirLista();
+    }).withFailureHandler(function(e){
+      var d = document.getElementById('lSol'); if (d) d.insertAdjacentHTML('afterbegin', '<div style="margin:0 18px 8px;font-size:11.5px;color:var(--rojo)">' + esc(msgDe(e)) + '</div>');
+    }).resolverEliminarCot(TOKEN, idSol, !!ap);
+  };
+
+  /* Por si la cotización ya se había abierto antes de que cargara este bloque */
+  try { if (COT_ID && ESTATUS === 'Autorizada') window.pintaEstatus(ESTATUS); } catch (x) {}
+})();
+</script>
+<!-- permisos-v2-v1: el menú usa los permisos propios de Inventario, Proveedores, Pólizas y Avisos -->
+<!-- cotizacion-barra-v1: barra de Cotización (maqueta aprobada 26/11/2026) -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="cb-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="cb-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="cb-excel" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l6 6M15 13l-6 6"/></symbol>
+  <symbol id="cb-pdf" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15h6M9 18h4"/></symbol>
+  <symbol id="cb-bajar" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="cb-refrescar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></symbol>
+  <symbol id="cb-guardar" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></symbol>
+  <symbol id="cb-flecha" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="cb-luna" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="cb-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+</svg>
+<style>
+  /* cotizacion-barra-v1 */
+  .cabecera .ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+  .cabecera .acciones{align-items:center}
+  .cabecera .acciones .btn{display:inline-flex;align-items:center;gap:7px;height:38px;font-weight:600;transition:background-color .12s,border-color .12s,color .12s,transform .06s}
+  .cabecera .acciones .btn.pri{font-weight:700}
+  .cabecera .acciones .btn.sec:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  .cabecera .acciones .btn.sec:active:not(:disabled),.cabecera .acciones .btn.sec.abierto{background:var(--naranja);border-color:var(--naranja);color:#fff}
+  .cabecera .acciones .btn.bfant{background:transparent;border-color:transparent;color:var(--texto-2)}
+  .cabecera .acciones .btn.pri:hover:not(:disabled){background:var(--naranja-d)}
+  .cabecera .acciones .btn.pri:active:not(:disabled){background:#c45f06;box-shadow:none}
+  #btnTema{width:38px;padding:0;justify-content:center}
+  .cbDesc{position:relative}
+  #btnDesc .fl{width:14px;height:14px;transition:transform .15s}
+  #btnDesc.abierto .fl{transform:rotate(180deg)}
+  .cbMenu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--sup);border:1px solid var(--linea);border-radius:11px;box-shadow:var(--s3,0 12px 32px rgba(16,19,22,.10));padding:6px;min-width:240px}
+  .cbMenu.ver{display:block}
+  .cbMenu hr{border:none;border-top:1px solid var(--linea);margin:5px 4px}
+  .cbIt{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--texto);padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left}
+  .cbIt:hover:not(:disabled){background:rgba(249,132,25,.10);color:var(--naranja-d)}
+  .cbIt:active:not(:disabled){background:var(--naranja);color:#fff}
+  .cbIt:disabled{opacity:.55;cursor:wait}
+  .cbIt small{margin-left:auto;color:var(--texto-3);font-size:11px}
+  .cbIt:hover small{color:inherit;opacity:.7}
+  .cbCampos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cbAncho{grid-column:1 / -1}
+  .cbMonFila{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+  .cbMonFila #tcWrap{min-width:190px}
+  .cbMon{display:inline-flex;border:1px solid var(--linea);border-radius:9px;overflow:hidden;background:var(--sup-2)}
+  .cbMon button{border:none;background:none;font-family:inherit;padding:9px 18px;font-weight:700;font-size:12.5px;color:var(--texto-2);cursor:pointer}
+  .cbMon button:hover:not(:disabled){color:var(--texto)}
+  .cbMon button.on.mxn{background:var(--verde);color:#fff}
+  .cbMon button.on.usd{background:#4FA8C4;color:#fff}
+  .cbMon button:disabled{cursor:not-allowed;opacity:.6}
+  @media (max-width:820px){ .cbCampos{grid-template-columns:1fr} .cbMenu{right:-40px}
+    .cabecera > div[style*="min-width"]{overflow:hidden;flex:1}
+    .cabecera .acciones{gap:4px}
+    .cabecera .acciones .btn{padding:0 10px;height:36px}
+    #btnTema{width:36px} }
+</style>
+<script>
+/* cotizacion-barra-v1 */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  window.cbCierra = function(){ var m = $i('cbMenu'), b = $i('btnDesc'); if (m) m.classList.remove('ver'); if (b) b.classList.remove('abierto'); };
+  window.cbMenu = function(e){
+    if (e) e.stopPropagation();
+    var m = $i('cbMenu'), b = $i('btnDesc'); if (!m || !b || b.disabled) return;
+    var ver = !m.classList.contains('ver'); m.classList.toggle('ver', ver); b.classList.toggle('abierto', ver);
+  };
+  document.addEventListener('click', function(e){ if (!e.target.closest || !e.target.closest('.cbDesc')) cbCierra(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') cbCierra(); });
+
+  /* mientras se genera un archivo, el botón Descargar dice "Generando…" */
+  function revisaDesc(){
+    var ocupado = ['btnExcel','btnPdf','btnRefPdf'].some(function(id){ var x = $i(id); return x && x.disabled; });
+    var b = $i('btnDesc'), t = $i('btnDescTxt'); if (!b || !t) return;
+    b.disabled = ocupado; t.textContent = ocupado ? ' Generando…' : ' Descargar';
+  }
+  ['btnExcel','btnPdf','btnRefPdf'].forEach(function(id){ var x = $i(id); if (x && window.MutationObserver) new MutationObserver(revisaDesc).observe(x, { attributes: true, attributeFilter: ['disabled'] }); });
+
+  /* moneda con botones: el select #moneda sigue siendo el que manda (oculto) */
+  function pintaMon(){
+    var s = $i('moneda'), box = $i('cbMon'); if (!s || !box) return;
+    [].forEach.call(box.querySelectorAll('button'), function(b){
+      b.classList.toggle('on', b.textContent === (s.value === 'USD' ? 'USD' : 'MXN'));
+      b.disabled = !!s.disabled;
+    });
+  }
+  window.cbMoneda = function(v){
+    var s = $i('moneda'); if (!s || s.disabled) return;
+    if (s.value === v) return;
+    s.value = v; cambiaMoneda(v); pintaMon();
+  };
+  if (typeof ajustaMoneda === 'function') {
+    var _aj = ajustaMoneda;
+    ajustaMoneda = function(){ var r = _aj.apply(this, arguments); pintaMon(); return r; };
+  }
+  var s0 = $i('moneda'); if (s0 && window.MutationObserver) new MutationObserver(pintaMon).observe(s0, { attributes: true, attributeFilter: ['disabled'] });
+  pintaMon();
+
+  /* botón de tema con ícono de línea */
+  if (typeof pintaBotonTema === 'function') {
+    pintaBotonTema = function(){
+      var b = $i('btnTema'); if (!b) return;
+      var oscuro = temaActual() === 'oscuro';
+      b.innerHTML = '<svg class="ico"><use href="#cb-' + (oscuro ? 'sol' : 'luna') + '"/></svg>';
+      b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    };
+    pintaBotonTema();
+  }
+})();
+</script>
+<!-- cotizacion-pestanas-v1: Totales, Estatus, Condiciones y Notas en una tarjeta con pestañas bajo "Cliente y proyecto" (maqueta C aprobada 26/11/2026) -->
+<style>
+  /* cotizacion-pestanas-v1 */
+  .conRail.cpSinRail{grid-template-columns:1fr}
+  .cpTarjeta{margin-bottom:16px}
+  .cpTabs{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--linea);overflow-x:auto}
+  .cpTab{border:none;background:none;font-family:inherit;padding:8px 13px;font-size:12.5px;font-weight:700;color:var(--texto-2);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+  .cpTab:hover{color:var(--naranja-d)}
+  .cpTab.on{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+  .cpTab .cpPunto{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--naranja);margin-left:6px;vertical-align:2px}
+  .cpPanel{display:none;padding:14px 16px 16px}
+  .cpPanel.on{display:block}
+  .cpResumen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr);gap:24px;align-items:start}
+  .cpTit{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--texto-3);margin-bottom:8px}
+  .cpTot .tot.grande{margin-top:4px}
+  .cpPanel #condDet > summary{display:none}
+  .cpPanel #condForma{margin-top:0 !important}
+  .cpCondSub{font-size:11.5px;color:var(--texto-2);margin-bottom:10px}
+  .cpPanel #notas{min-height:110px}
+  @media (max-width:820px){ .cpResumen{grid-template-columns:1fr;gap:16px} }
+</style>
+<script>
+/* cotizacion-pestanas-v1 */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  function arma(){
+    var rail = document.querySelector('.conRail > .rail');
+    var conRail = document.querySelector('.conRail');
+    var totbox = document.querySelector('.rail .totbox');
+    var est = $i('estatusBar'), det = $i('condDet'), notas = $i('notas');
+    var envia = document.querySelector('.rail button[onclick^="guardar(true)"]');
+    if (!rail || !conRail || !totbox || !est || !det || !notas) return;   /* pantalla distinta: no toca nada */
+    var condCuerpo = det.parentNode;                 /* .cuerpo de Condiciones (details + botones) */
+    var condSub = condCuerpo.previousElementSibling; /* "Solo de esta cotización · salen en el Excel y el PDF" */
+    var totCuerpo = totbox.querySelector('.cuerpo');
+
+    var t = document.createElement('div');
+    t.className = 'tarjeta cpTarjeta'; t.id = 'cpTarjeta';
+    t.innerHTML =
+      '<div class="cpTabs" role="tablist">' +
+        '<button type="button" class="cpTab on" data-p="res" role="tab">Resumen</button>' +
+        '<button type="button" class="cpTab" data-p="cond" role="tab">Condiciones comerciales</button>' +
+        '<button type="button" class="cpTab" data-p="notas" role="tab">Notas<span class="cpPunto" id="cpPuntoNotas" style="display:none"></span></button>' +
+      '</div>' +
+      '<div class="cpPanel on" data-p="res"><div class="cpResumen">' +
+        '<div class="cpTot" id="cpTot"></div>' +
+        '<div><div class="cpTit">Estatus</div><div id="cpEst"></div></div>' +
+        '<div><div class="cpTit">Acciones</div><div id="cpAcc"></div></div>' +
+      '</div></div>' +
+      '<div class="cpPanel" data-p="cond"><div class="cpCondSub" id="cpCondSub"></div><div id="cpCond"></div></div>' +
+      '<div class="cpPanel" data-p="notas"><div id="cpNotas"></div></div>';
+
+    /* mover (no copiar) los elementos reales: conservan sus ids y lo que ya hacían */
+    while (totCuerpo.firstChild) t.querySelector('#cpTot').appendChild(totCuerpo.firstChild);
+    t.querySelector('#cpEst').appendChild(est);
+    if (envia) { envia.style.marginTop = '0'; t.querySelector('#cpAcc').appendChild(envia); }
+    else t.querySelector('#cpAcc').parentNode.style.display = 'none';
+    if (condSub && condSub.classList.contains('sub')) t.querySelector('#cpCondSub').textContent = condSub.textContent;
+    while (condCuerpo.firstChild) t.querySelector('#cpCond').appendChild(condCuerpo.firstChild);
+    det.open = true;
+    t.querySelector('#cpNotas').appendChild(notas);
+
+    /* va justo después de "Cliente y proyecto" */
+    conRail.parentNode.insertBefore(t, conRail);
+    rail.parentNode.removeChild(rail);
+    conRail.classList.add('cpSinRail');
+
+    t.querySelector('.cpTabs').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('.cpTab') : null; if (!b) return;
+      var p = b.getAttribute('data-p');
+      [].forEach.call(t.querySelectorAll('.cpTab'), function(x){ x.classList.toggle('on', x === b); });
+      [].forEach.call(t.querySelectorAll('.cpPanel'), function(x){ x.classList.toggle('on', x.getAttribute('data-p') === p); });
+      if (p === 'notas') { try { notas.focus(); } catch (er) {} }
+    });
+
+    /* puntito naranja en "Notas" cuando hay texto */
+    function punto(){ var d = $i('cpPuntoNotas'); if (d) d.style.display = String(notas.value || '').trim() ? '' : 'none'; }
+    notas.addEventListener('input', punto);
+    setInterval(punto, 1500);
+    punto();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arma); else arma();
+})();
+</script>
+<!-- cotizacion-lista-pagina-v1: la lista de cotizaciones es una página completa (maqueta C aprobada 26/11/2026) -->
+<style>
+  /* cotizacion-lista-pagina-v1 */
+  body.cpModoLista .lienzo > *:not(#cpLista){display:none !important}
+  body:not(.cpModoLista) #cpLista{display:none}
+  body.cpModoLista .cabecera .acciones > *:not(#btnTema):not(#cpNuevaL){display:none !important}
+  body:not(.cpModoLista) #cpNuevaL{display:none}
+  body.cpModoLista #cpVolver{display:none}
+  .cabecera .acciones > button[onclick="abrirLista()"]{display:none !important}
+  #cpVolver{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);font-family:inherit;font-weight:700;font-size:12px;height:34px;padding:0 11px;border-radius:9px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+  #cpVolver:hover{background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  #cpVolver:active{background:var(--naranja);border-color:var(--naranja);color:#fff}
+  #cpNuevaL{display:inline-flex;align-items:center;gap:6px}
+  #cpLista .cpCaja{background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--s1);overflow:hidden}
+  #cpLista .cpFiltros{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--linea)}
+  #cpLista #lq{flex:1;min-width:220px;width:auto;padding:9px 12px;border:1.5px solid var(--linea);border-radius:9px;font-family:inherit;font-size:13px;background:var(--sup);color:var(--texto)}
+  #cpLista #lq:focus{outline:none;border-color:var(--naranja)}
+  #cpLista #lSol{padding-top:10px}
+  #cpLista #lSol:empty{display:none}
+  #cpLista .cpTabla{width:100%;border-collapse:collapse;font-size:12.5px}
+  #cpLista .cpTabla th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--linea);background:var(--sup-2);white-space:nowrap}
+  #cpLista .cpTabla td{padding:10px 12px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  #cpLista #lcuerpo{overflow-x:auto}
+  #cpLista .cpTabla td:first-child{white-space:nowrap}
+  #cpLista .cpTabla tr.f{cursor:pointer}
+  #cpLista .cpTabla tr.f:hover td{background:rgba(249,132,25,.07)}
+  #cpLista .cpTabla .n{text-align:right;white-space:nowrap}
+  #cpLista .cpDesc{color:var(--texto-3);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cpLista .cpFecha{color:var(--texto-3);white-space:nowrap}
+  #cpLista .cpAcc{white-space:nowrap;text-align:right;width:1%}
+  #cpLista .cpIc{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:none;background:none;border-radius:8px;color:var(--texto-3);cursor:pointer;opacity:.45}
+  #cpLista tr.f:hover .cpIc{opacity:1}
+  #cpLista .cpIc:hover{background:rgba(249,132,25,.12);color:var(--naranja-d)}
+  #cpLista .cpIc.rojo:hover{background:rgba(220,38,38,.10);color:var(--rojo)}
+  #cpLista .cpIc svg,#cpVolver svg,#cpNuevaL svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #cpLista .vacio{padding:30px;text-align:center;color:var(--texto-3)}
+  @media (max-width:900px){ #cpLista .cpOcM{display:none} #cpLista .cpIc{opacity:1} }
+</style>
+<script>
+/* cotizacion-lista-pagina-v1 */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  var SVG = {
+    copia: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    borra: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    resta: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5"/></svg>',
+    atras: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+    mas: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'
+  };
+  var pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+  function dinero(c){
+    var t = Number(c.total) || 0;
+    return c.moneda === 'USD' ? 'US$' + t.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : pesos.format(t);
+  }
+  function e_(s){ return typeof esc === 'function' ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fechaC(f){ var m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) : e_(f || ''); }
+
+  /* ── armar la página de lista y el botón "← Cotizaciones" ── */
+  var lienzo = document.querySelector('.lienzo'), cab = document.querySelector('.cabecera'), acc = document.querySelector('.cabecera .acciones');
+  if (!lienzo || !cab || !acc) return;
+  var sec = document.createElement('section');
+  sec.id = 'cpLista';
+  sec.innerHTML = '<div class="cpCaja">' +
+    '<div class="cpFiltros"><input id="lq" type="text" autocomplete="off" placeholder="Buscar por folio, cliente o descripción…">' +
+    '<div class="chipsL" id="lChips"></div></div>' +
+    '<div id="lSol"></div><div id="lcuerpo"></div></div>';
+  lienzo.insertBefore(sec, lienzo.firstChild);
+  $i('lq').addEventListener('input', function(){ LF.q = this.value; pintaLista(); });
+
+  var nueva = document.createElement('button');
+  nueva.className = 'btn pri'; nueva.id = 'cpNuevaL'; nueva.type = 'button';
+  nueva.innerHTML = SVG.mas + '<span class="rotulo">Nueva cotización</span>';
+  nueva.onclick = function(){ nuevaCot(); };
+  acc.appendChild(nueva);
+
+  var volver = document.createElement('button');
+  volver.id = 'cpVolver'; volver.type = 'button'; volver.title = 'Ver todas las cotizaciones';
+  volver.innerHTML = SVG.atras + '<span class="rotulo">Cotizaciones</span>';
+  volver.onclick = function(){ abrirLista(); };
+  var hamb = cab.querySelector('.hamb');
+  cab.insertBefore(volver, hamb ? hamb.nextSibling : cab.firstChild);
+
+  var tituloTxt = cab.querySelector('.titulo');
+  function modo(lista){
+    document.body.classList.toggle('cpModoLista', !!lista);
+    if (tituloTxt) tituloTxt.textContent = lista ? 'Cotizaciones' : 'Cotización';
+    if (lista) { try { fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }); } catch (e) {} }
+    else { if (typeof ajustaMoneda === 'function') try { ajustaMoneda(); } catch (e) {} if (typeof titulo === 'function') try { titulo(); } catch (e) {} }
+    window.scrollTo(0, 0);
+  }
+
+  /* ── reemplazos: abrir/cerrar la lista ahora cambian de página ── */
+  if (typeof LF === 'object' && LF && LF.mon === undefined) LF.mon = '';
+  abrirLista = function(){
+    modo(true);
+    var b = $i('titulo'); if (b) b.textContent = 'Cargando…';
+    google.script.run.withSuccessHandler(function(arr){
+      LISTA = arr || []; if (!LF || typeof LF !== 'object') LF = { q: '', est: '', mon: '' };
+      $i('lq').value = LF.q || '';
+      pintaLista(); if (typeof cargaSol === 'function') cargaSol();
+    }).withFailureHandler(function(e){ var c = $i('lcuerpo'); if (c) c.innerHTML = '<div class="vacio">No se pudo cargar: ' + e_(e && e.message) + '</div>'; })
+      .listarCotizaciones(TOKEN, { incluirCanceladas: ES_ADMIN });
+  };
+  cerrarLista = function(ev){ if (ev && ev.target && ev.currentTarget && ev.target !== ev.currentTarget) return; if (document.body.classList.contains('cpModoLista')) modo(false); };
+
+  pintaLista = function(){
+    var ests = ['', 'Borrador', 'Enviada', 'Autorizada', 'Rechazada'].concat(ES_ADMIN ? ['Cancelada'] : []);
+    $i('lChips').innerHTML = ests.map(function(e){
+      var n = LISTA.filter(function(c){ return e ? c.estatus === e : c.estatus !== 'Cancelada'; }).length;
+      return '<button class="' + (LF.est === e ? 'on' : '') + '" onclick="LF.est=\'' + e + '\';pintaLista()">' + (e || 'Todas') + '<i>' + n + '</i></button>';
+    }).join('') + '<span class="sepL"></span>' + ['MXN', 'USD'].map(function(m){
+      var n = LISTA.filter(function(c){ return c.estatus !== 'Cancelada' && (c.moneda || 'MXN') === m; }).length;
+      return '<button class="monC ' + m.toLowerCase() + (LF.mon === m ? ' on' : '') + '" onclick="LF.mon=(LF.mon===\'' + m + '\'?\'\':\'' + m + '\');pintaLista()">' + m + '<i>' + n + '</i></button>';
+    }).join('');
+    var toks = String(LF.q || '').toUpperCase().split(/\s+/).filter(Boolean);
+    var arr = LISTA.filter(function(c){
+      if (LF.est ? c.estatus !== LF.est : c.estatus === 'Cancelada') return false;
+      if (LF.mon && (c.moneda || 'MXN') !== LF.mon) return false;
+      var t = (c.id + ' ' + (c.cliente || '') + ' ' + (c.descripcion || '')).toUpperCase();
+      return toks.every(function(k){ return t.indexOf(k) >= 0; });
+    });
+    var b = $i('titulo'); if (b && document.body.classList.contains('cpModoLista')) b.textContent = arr.length + (arr.length === 1 ? ' cotización' : ' cotizaciones');
+    if (!arr.length) { $i('lcuerpo').innerHTML = '<div class="vacio">' + (LISTA.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay cotizaciones guardadas.') + '</div>'; return; }
+    $i('lcuerpo').innerHTML = '<table class="cpTabla"><thead><tr><th>Folio</th><th>Cliente</th><th class="cpOcM">Descripción</th><th>Mon.</th>' +
+      '<th class="n">Total</th><th class="n cpOcM">Utilidad</th><th class="cpOcM">Fecha</th><th>Estatus</th><th></th></tr></thead><tbody>' +
+      arr.map(function(c){
+        var clase = c.estatus === 'Autorizada' ? 'ok' : ((c.estatus === 'Rechazada' || c.estatus === 'Cancelada') ? 'mal' : 'info');
+        var id = e_(c.id), usd = c.moneda === 'USD';
+        var accion = c.estatus === 'Cancelada'
+          ? (ES_ADMIN ? '<button class="cpIc" type="button" title="Restaurar" onclick="event.stopPropagation();restauraCot(\'' + id + '\')">' + SVG.resta + '</button>' : '')
+          : '<button class="cpIc rojo" type="button" title="' + (ES_ADMIN ? 'Eliminar' : 'Solicitar eliminación') + '" onclick="event.stopPropagation();eliminaCot(\'' + id + '\')">' + SVG.borra + '</button>';
+        return '<tr class="f" onclick="abrirCot(\'' + id + '\')">' +
+          '<td><b>' + id + '</b></td>' +
+          '<td>' + e_(c.cliente || '') + '</td>' +
+          '<td class="cpDesc cpOcM" title="' + e_(c.descripcion || '') + '">' + e_(c.descripcion || '') + '</td>' +
+          '<td><span class="monL ' + (usd ? 'usd' : 'mxn') + '">' + (usd ? 'USD' : 'MXN') + '</span></td>' +
+          '<td class="n">' + dinero(c) + '</td>' +
+          '<td class="n cpOcM">' + (c.utilidadPct == null ? '' : '<b style="color:' + (c.utilidadPct < 0 ? 'var(--rojo)' : 'var(--verde)') + '">' + c.utilidadPct + '%</b>') + '</td>' +
+          '<td class="cpFecha cpOcM">' + fechaC(c.fecha) + '</td>' +
+          '<td><span class="pill ' + clase + '">' + e_(c.estatus || '') + '</span></td>' +
+          '<td class="cpAcc"><button class="cpIc" type="button" title="Duplicar" onclick="event.stopPropagation();duplicaCot(\'' + id + '\')">' + SVG.copia + '</button>' + accion + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  };
+
+  /* ── al entrar: lista, salvo que venga ?id=… o se recuperó un borrador ── */
+  var _listo = listo;
+  listo = function(){
+    var r = _listo.apply(this, arguments);
+    try {
+      var directo = !!window.__SIN_BORRADOR;
+      var conCambios = typeof hayCambios === 'function' && hayCambios();
+      if (!directo && !conCambios && !COT_ID) abrirLista(); else modo(false);
+    } catch (e) { modo(false); }
+    return r;
+  };
+})();
+</script>
+<style>/* cotizacion-sin-nueva-v1: sin botón "Nueva" dentro de la cotización (la nueva se crea desde la lista) */
+  .cabecera .acciones > button[onclick="nuevaCot()"]{display:none !important}
+</style>
+<script>
+/* cotizacion-enviar-v1: "Enviar" = guardar si hace falta + abrir el correo predeterminado (mailto) + bajar el PDF */
+function enviarCot(){
+  var est = typeof ESTATUS === 'string' ? ESTATUS : null;
+  var esBorrador = !est || est === 'Borrador';
+  var hayQueGuardar = !COT_ID || esBorrador || (typeof hayCambios === "function" && hayCambios());
+  if (hayQueGuardar) guardar(esBorrador, function(r){ abreCorreo(r && (r.id || r.folio)); });
+  else abreCorreo(COT_ID);
+}
+function abreCorreo(id){
+  id = id || COT_ID; if (!id) return;
+  var cli = null;
+  try { if (cliSel && cliSel.id) cli = (CLIENTES || []).filter(function(c){ return c.id === cliSel.id; })[0] || null; } catch (e) {}
+  var para = String((cli && cli.correo) || '').replace(/\s+/g, '').toLowerCase();
+  var saludo = String($('atencion').value || (cliSel ? cliSel.nombre : '') || '').trim();
+  var desc = String($('desc').value || '').trim(), nl = '\r\n';
+  var yo = String(($('quienN') && $('quienN').textContent) || '').trim();
+  var cuerpo = 'Estimado(a) ' + saludo + ':' + nl + nl +
+    'Le hacemos llegar la cotización ' + id + (desc ? ' correspondiente a: ' + desc : '') + '.' + nl +
+    'Encontrará el detalle en el archivo PDF adjunto. Quedamos atentos a sus comentarios.' + nl + nl +
+    'Saludos cordiales,' + nl + (yo ? yo + nl : '') + 'Orange Domotics';
+  var asunto = 'Cotización ' + id + (desc ? ' — ' + desc : '') + ' — Orange Domotics';
+  var url = 'mailto:' + encodeURIComponent(para).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+  var a = document.createElement('a'); a.href = url; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ try { descargarExcel('pdf'); } catch (e) {} }, 1500);
+}
+/* el botón conserva su onclick original (así lo encuentra cotizacion-pestanas); aquí cambia su texto y lo que hace */
+(function(){
+  function arma(){
+    var b = document.querySelector('button[onclick^="guardar(true)"]'); if (!b || b.id === 'btnEnviar') return;
+    b.id = 'btnEnviar'; b.type = 'button'; b.title = 'Abre tu correo con la cotización y descarga el PDF para adjuntarlo';
+    b.style.display = 'inline-flex'; b.style.alignItems = 'center'; b.style.justifyContent = 'center'; b.style.gap = '8px';
+    b.innerHTML = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Enviar';
+    b.onclick = function(e){ if (e) e.preventDefault(); enviarCot(); return false; };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arma); else arma();
+})();
+</script>
+<!-- cotizacion-imprimir-v1: botón Imprimir debajo de Enviar (pedido 30/11/2026) -->
+<style>
+  #btnImprimir{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;font-weight:600;transition:background-color .12s,border-color .12s,color .12s}
+  #btnImprimir svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #btnImprimir:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  #btnImprimir:active:not(:disabled){background:var(--naranja);border-color:var(--naranja);color:#fff}
+  #btnImprimir:disabled{opacity:.7;cursor:wait}
+</style>
+<script>
+/* cotizacion-imprimir-v1: guarda si hace falta, arma el PDF y abre la ventana de impresión (imprime el documento, no la pantalla) */
+(function(){
+  var ICO = '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+  function boton(t, ocupado){ var b = document.getElementById('btnImprimir'); if (!b) return; b.disabled = !!ocupado; b.innerHTML = ICO + t; }
+  function imprimePdf(id){
+    boton('Preparando…', true);
+    google.script.run.withSuccessHandler(function(r){
+      var url = r.url + (String(r.url).indexOf('?') >= 0 ? '&' : '?') + 'ver=1&v=' + Date.now();   /* ver=1: el servidor lo manda para ver, no como descarga */
+      var vie = document.getElementById('cotImpFrame'); if (vie) vie.remove();
+      var f = document.createElement('iframe'); f.id = 'cotImpFrame';
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+      var listo = false;
+      f.onload = function(){
+        if (listo) return; listo = true;
+        setTimeout(function(){
+          try { f.contentWindow.focus(); f.contentWindow.print(); }
+          catch (e) { window.open(url, '_blank'); }   /* si el navegador no deja imprimir el PDF incrustado, lo abre en otra pestaña */
+          boton('Imprimir', false);
+        }, 400);
+      };
+      f.src = url; document.body.appendChild(f);
+      setTimeout(function(){ if (!listo) { listo = true; window.open(url, '_blank'); boton('Imprimir', false); } }, 15000);
+    }).withFailureHandler(function(e){
+      boton('Imprimir', false); alert('No se pudo preparar el PDF para imprimir: ' + (e && e.message || e));
+    }).exportarCotizacion(TOKEN, id, 'pdf');
+  }
+  window.imprimirCot = function(){
+    var hayQueGuardar = !COT_ID || (typeof hayCambios === 'function' && hayCambios());
+    if (hayQueGuardar) guardar(false, function(r){ imprimePdf((r && r.id) || COT_ID); });
+    else imprimePdf(COT_ID);
+  };
+  function arma(){
+    if (document.getElementById('btnImprimir')) return;
+    var env = document.getElementById('btnEnviar') || document.querySelector('button[onclick^="guardar(true)"]'); if (!env) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'btnImprimir'; b.className = 'btn sec';
+    b.title = 'Guarda si hace falta y manda el PDF de la cotización a la impresora';
+    b.innerHTML = ICO + 'Imprimir'; b.onclick = function(e){ if (e) e.preventDefault(); imprimirCot(); };
+    env.parentNode.insertBefore(b, env.nextSibling);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(arma, 0); }); else setTimeout(arma, 0);
+})();
+</script>
+<!-- cotizacion-catalogo-v1: botón Catálogo de conceptos debajo de Imprimir (pedido 30/11/2026) -->
+<style>
+  #btnCatalogo{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;font-weight:600;transition:background-color .12s,border-color .12s,color .12s}
+  #btnCatalogo svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #btnCatalogo:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  #btnCatalogo:active:not(:disabled){background:var(--naranja);border-color:var(--naranja);color:#fff}
+  #btnCatalogo:disabled{opacity:.7;cursor:wait}
+</style>
+<script>
+/* cotizacion-catalogo-v1: Excel sin precios (marca, modelo, descripción, cantidad) para el técnico o para cotizar equipo */
+(function(){
+  var ICO = '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  function boton(t, ocupado){ var b = document.getElementById('btnCatalogo'); if (!b) return; b.disabled = !!ocupado; b.innerHTML = ICO + t; }
+  function baja(id){
+    boton('Generando…', true);
+    google.script.run.withSuccessHandler(function(r){
+      boton('Catálogo de conceptos', false);
+      window.location.href = r.url + (String(r.url).indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
+    }).withFailureHandler(function(e){
+      boton('Catálogo de conceptos', false); alert('No se pudo generar el catálogo: ' + (e && e.message || e));
+    }).exportarCatalogo(TOKEN, id);
+  }
+  window.catalogoCot = function(){
+    var hayQueGuardar = !COT_ID || (typeof hayCambios === 'function' && hayCambios());
+    if (hayQueGuardar) guardar(false, function(r){ baja((r && r.id) || COT_ID); });
+    else baja(COT_ID);
+  };
+  function arma(){
+    if (document.getElementById('btnCatalogo')) return;
+    var ref = document.getElementById('btnImprimir'); if (!ref) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'btnCatalogo'; b.className = 'btn sec';
+    b.title = 'Excel sin precios: marca, modelo, descripción y cantidad (para el técnico o para cotizar equipo)';
+    b.innerHTML = ICO + 'Catálogo de conceptos'; b.onclick = function(e){ if (e) e.preventDefault(); catalogoCot(); };
+    ref.parentNode.insertBefore(b, ref.nextSibling);
+  }
+  /* va después de Imprimir, que se arma en su propio arranque */
+  function intenta(n){ arma(); if (!document.getElementById('btnCatalogo') && n > 0) setTimeout(function(){ intenta(n - 1); }, 100); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){ intenta(30); }, 0); }); else setTimeout(function(){ intenta(30); }, 0);
+})();
+</script>
+<!-- proyecto-carpeta-nas-v1: carpeta del proyecto en el NAS (maqueta aprobada 30/11/2026) -->
+<style>
+  #nasCapa{position:fixed;inset:0;z-index:9000;background:rgba(16,19,22,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+  #nasCapa .dlg{background:var(--sup);color:var(--texto);border-radius:14px;box-shadow:0 12px 32px rgba(16,19,22,.18);width:600px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}
+  #nasCapa .cab{padding:18px 22px 6px;display:flex;gap:12px;align-items:flex-start}
+  #nasCapa .ico{width:38px;height:38px;border-radius:10px;background:rgba(249,132,25,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .nasSvg{width:20px;height:20px;stroke:var(--naranja);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #nasCapa h3{font-size:15px;font-weight:800;margin:0}
+  #nasCapa .sub{font-size:12px;color:var(--texto-2);margin-top:2px}
+  #nasCapa .cuerpo{padding:8px 22px 4px;overflow:auto}
+  #nasCapa .lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--texto-3);text-transform:uppercase;margin:12px 0 7px}
+  #nasCapa .op{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--linea);border-radius:10px;padding:10px 13px;margin-bottom:7px;cursor:pointer;background:var(--sup)}
+  #nasCapa .op:hover{border-color:rgba(249,132,25,.45)}
+  #nasCapa .op.sel{border-color:var(--naranja);background:rgba(249,132,25,.07);box-shadow:0 0 0 3px rgba(249,132,25,.12)}
+  #nasCapa .rad{width:16px;height:16px;border-radius:50%;border:2px solid #c9ced5;margin-top:2px;flex-shrink:0;box-sizing:border-box}
+  #nasCapa .op.sel .rad{border:5px solid var(--naranja)}
+  #nasCapa .op b{font-size:13px}
+  #nasCapa .det{font-size:11.5px;color:var(--texto-2);margin-top:2px}
+  #nasCapa .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+  #nasCapa .chip.ok{background:rgba(22,163,74,.10);color:#15803d} #nasCapa .chip.gr{background:rgba(139,146,156,.15);color:var(--texto-2)}
+  #nasCapa input.txt{width:100%;height:36px;border:1px solid var(--linea);border-radius:9px;padding:0 11px;background:var(--sup-2);color:var(--texto);font-family:inherit;font-size:12.5px;box-sizing:border-box}
+  #nasCapa input.txt:focus{outline:none;border-color:var(--naranja);background:var(--sup);box-shadow:0 0 0 3px rgba(249,132,25,.15)}
+  #nasCapa .busq{margin-bottom:7px}
+  #nasCapa .resB{max-height:150px;overflow:auto;margin-bottom:7px}
+  #nasCapa .ruta{background:#1b1e22;color:#e8eaed;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;border-radius:9px;padding:11px 13px;line-height:1.7;word-break:break-all}
+  #nasCapa .ruta .n{color:#ffb164;font-weight:700} #nasCapa .ruta .s{color:#8b929c}
+  #nasCapa .err{color:var(--rojo,#dc2626);font-size:12px;margin-top:8px;min-height:1em}
+  #nasCapa .pie{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px 16px;border-top:1px solid var(--linea);background:var(--sup-2)}
+  .nasBtn{font-family:inherit;font-size:12.5px;font-weight:600;border-radius:9px;height:38px;padding:0 16px;border:1px solid var(--linea);background:var(--sup);color:var(--texto);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
+  .nasBtn:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+  .nasBtn.pri{background:var(--naranja);border-color:var(--naranja);color:#fff;font-weight:700;box-shadow:0 5px 14px rgba(249,132,25,.28)}
+  .nasBtn.pri:hover:not(:disabled){background:var(--naranja-d);color:#fff}
+  .nasBtn:disabled{opacity:.65;cursor:wait}
+  .nasBtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #nasToast{position:fixed;right:20px;bottom:20px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45}
+  #nasTarj .path{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
+  #nasTarj .path code{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:var(--sup-2);border:1px solid var(--linea);border-radius:8px;padding:9px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+  #nasTarj .subs{border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+  #nasTarj .subs div{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linea);font-size:12.5px}
+  #nasTarj .subs div:last-child{border-bottom:none}
+  #nasTarj .subs span{display:flex;align-items:center;gap:8px} #nasTarj .subs small{color:var(--texto-3);font-size:11.5px}
+  .nasFold{width:16px;height:16px;fill:#f5b94a;flex-shrink:0}
+  #nasTarj .cuerpoN{padding:0 18px 16px}
+  #nasTarj .aviso{display:flex;gap:10px;align-items:center;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.28);color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:10px}
+  #nasTarj .nota{font-size:11.5px;color:var(--texto-3);margin-top:10px;line-height:1.5}
+  html[data-tema="oscuro"] #nasTarj .aviso{color:#fcd34d}
+</style>
+<script>
+/* proyecto-carpeta-nas-v1 */
+(function(){
+  var FOLD = '<svg class="nasFold" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  var ICO = '<svg class="nasSvg" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  var SUBS = ['01 COTIZACION', '02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS'];   /* proyecto-carpeta-nas-reportes-v1 */
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function run(fn, args, ok, mal){
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(x){ (mal || toast)(x && x.message ? x.message : String(x)); });
+    r[fn].apply(r, [TOKEN].concat(args));
+  }
+  var tReloj;
+  function toast(msg){
+    var t = document.getElementById('nasToast'); if (!t) { t = document.createElement('div'); t.id = 'nasToast'; document.body.appendChild(t); }
+    t.innerHTML = msg; t.style.display = ''; clearTimeout(tReloj); tReloj = setTimeout(function(){ t.style.display = 'none'; }, 8000);
+  }
+  window.nasCopiar = function(txt){
+    function ok(){ toast('Ruta copiada. Pégala en el Explorador de Windows.'); }
+    try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).then(ok, viejo); return; } } catch (x) {}
+    viejo();
+    function viejo(){ var a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (x) { toast('Copia la ruta a mano: ' + e(txt)); } a.remove(); }
+  };
+  function resumenCreada(r){
+    return 'Carpeta del proyecto creada en el NAS:<br><b>' + e(r.carpeta) + '</b>' +
+      (r.copiadas && r.copiadas.length ? '<br>Cotización guardada: ' + e(r.copiadas.join(', ')) : '') +
+      (r.fallas && r.fallas.length ? '<br><span style="color:#b45309">No se pudo guardar: ' + e(r.fallas.join(' · ')) + '</span>' : '');
+  }
+  /* ── Diálogo ── */
+  var D = null;
+  function cierra(){ var c = document.getElementById('nasCapa'); if (c) c.remove(); document.removeEventListener('keydown', esc); }
+  function esc(ev){ if (ev.key === 'Escape') cierra(); }
+  function elegido(){
+    if (!D) return null;
+    if (D.sel === '__nuevo') { var i = document.getElementById('nasNuevo'); return i ? i.value.trim() : ''; }
+    return D.sel;
+  }
+  function pintaOps(){
+    var h = '';
+    D.lista.forEach(function(o){
+      h += '<div class="op' + (D.sel === o.nombre ? ' sel' : '') + '" data-v="' + e(o.nombre) + '"><span class="rad"></span><div><b>' + e(o.nombre) + '</b>' +
+        (o.tieneProyectos ? '<span class="chip ok">CUENTAS y PROYECTOS</span>' : '<span class="chip gr">proyectos sueltos' + (o.ultimo ? ' · último ' + o.ultimo : '') + '</span>') +
+        '<div class="det">' + (o.parecido != null ? 'Se parece al nombre del cliente' : 'Elegida de la búsqueda') + '</div></div></div>';
+    });
+    document.getElementById('nasOps').innerHTML = h || '<div class="det" style="margin-bottom:7px;font-size:12px;color:var(--texto-3)">No encontré una carpeta parecida. Búscala o crea una nueva.</div>';
+    document.querySelectorAll('#nasCapa .op[data-v]').forEach(function(el){ el.onclick = function(){ D.sel = el.getAttribute('data-v'); marca(); }; });
+  }
+  function marca(){
+    document.querySelectorAll('#nasCapa .op[data-v]').forEach(function(el){ el.classList.toggle('sel', el.getAttribute('data-v') === D.sel); });
+    var nv = document.getElementById('nasOpNuevo'); if (nv) nv.classList.toggle('sel', D.sel === '__nuevo');
+    previa();
+  }
+  var pReloj;
+  function previa(){
+    clearTimeout(pReloj);
+    pReloj = setTimeout(function(){
+      var cli = elegido(), caja = document.getElementById('nasPrev'), nom = (document.getElementById('nasNom').value || '').trim().toUpperCase();
+      if (!cli) { caja.innerHTML = '<span class="s">Elige la carpeta del cliente…</span>'; return; }
+      run('nasDestino', [cli], function(d){
+        caja.innerHTML = e(d.rutaWin || '') + '\\<br><span class="n">' + e(d.consecutivo + '. ' + (nom || '…')) + '</span>\\<br>' +
+          SUBS.map(function(s, i){ return '<span class="s">&nbsp;&nbsp;' + (i === SUBS.length - 1 ? '└ ' : '├ ') + e(s) + '</span>' + (i === 0 && D.r.cotizaciones && D.r.cotizaciones.length ? ' &nbsp;← ' + e(D.r.cotizaciones.join(', ')) + ' (PDF y Excel)' : ''); }).join('<br>') +
+          (d.existe ? '' : '<br><span class="s">(carpeta de cliente nueva)</span>');
+      }, function(m){ caja.innerHTML = '<span class="s">' + e(m) + '</span>'; });
+    }, 180);
+  }
+  function busca(q){
+    q = (q || '').trim().toUpperCase(); var box = document.getElementById('nasRes');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    var sin = function(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); };
+    var r = D.r.todas.filter(function(n){ return sin(n).indexOf(sin(q)) >= 0; }).slice(0, 12);
+    box.innerHTML = r.map(function(n){ return '<div class="op" data-b="' + e(n) + '"><span class="rad"></span><div><b>' + e(n) + '</b></div></div>'; }).join('') ||
+      '<div style="font-size:12px;color:var(--texto-3);margin-bottom:7px">Sin resultados.</div>';
+    box.querySelectorAll('.op[data-b]').forEach(function(el){ el.onclick = function(){
+      var n = el.getAttribute('data-b');
+      if (!D.lista.some(function(o){ return o.nombre === n; })) D.lista.push({ nombre: n, parecido: null, tieneProyectos: false, ultimo: 0 });
+      D.sel = n; box.innerHTML = ''; document.getElementById('nasBus').value = ''; pintaOps(); marca();
+      run('nasDestino', [n], function(d){ D.lista.forEach(function(o){ if (o.nombre === n) { o.tieneProyectos = d.tieneProyectos; o.ultimo = parseInt(d.consecutivo, 10) - 1; } }); pintaOps(); marca(); });
+    }; });
+  }
+  function dialogo(ref, r, alFin){
+    cierra();
+    D = { ref: ref, r: r, lista: (r.opciones || []).slice(), sel: r.opciones && r.opciones[0] ? r.opciones[0].nombre : '__nuevo', alFin: alFin };
+    var h = '<div id="nasCapa"><div class="dlg" role="dialog" aria-modal="true">' +
+      '<div class="cab"><div class="ico">' + ICO + '</div><div><h3>Carpeta del proyecto en el NAS</h3>' +
+      '<div class="sub">' + (r.cotizaciones && r.cotizaciones.length ? e(r.cotizaciones.join(', ')) + ' autorizada · ' : '') + 'proyecto <b>' + e(r.proyecto) + '</b> · cliente <b>' + e(r.cliente || '—') + '</b></div></div></div>' +
+      '<div class="cuerpo"><div class="lbl">¿Cuál es la carpeta de este cliente?</div><div id="nasOps"></div>' +
+      '<input class="txt busq" id="nasBus" type="text" autocomplete="off" placeholder="Buscar otra carpeta de cliente…"><div class="resB" id="nasRes"></div>' +
+      '<div class="op" id="nasOpNuevo"><span class="rad"></span><div style="flex:1"><b>Es cliente nuevo: crear su carpeta</b>' +
+      '<input class="txt" id="nasNuevo" type="text" data-minusculas="1" value="' + e(r.nombreNuevo || '') + '" style="margin-top:6px"></div></div>' +
+      '<div class="lbl">Nombre de la carpeta del proyecto</div><input class="txt" id="nasNom" type="text" value="' + e(r.descripcion || '') + '">' +
+      '<div class="lbl">Se va a crear</div><div class="ruta" id="nasPrev"></div><div class="err" id="nasErr"></div></div>' +
+      '<div class="pie"><button class="nasBtn" type="button" id="nasNo">Ahora no</button>' +
+      '<button class="nasBtn pri" type="button" id="nasOk"><svg viewBox="0 0 24 24"><path d="M12 11v6M9 14h6"/><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Crear carpeta</button></div>' +
+      '</div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    document.addEventListener('keydown', esc);
+    pintaOps(); marca();
+    document.getElementById('nasOpNuevo').onclick = function(ev){ D.sel = '__nuevo'; marca(); if (ev.target.id !== 'nasNuevo') document.getElementById('nasNuevo').focus(); };
+    document.getElementById('nasNuevo').oninput = previa;
+    document.getElementById('nasNom').oninput = previa;
+    document.getElementById('nasBus').oninput = function(){ busca(this.value); };
+    document.getElementById('nasNo').onclick = function(){ cierra(); toast('Sin carpeta por ahora. Puedes crearla después desde el proyecto ' + e(r.proyecto) + '.'); if (alFin) alFin(null); };
+    document.getElementById('nasOk').onclick = function(){
+      var cli = elegido(), nom = (document.getElementById('nasNom').value || '').trim(), err = document.getElementById('nasErr'), b = this;
+      err.textContent = '';
+      if (!cli) { err.textContent = 'Elige la carpeta del cliente o escribe el nombre de la nueva.'; return; }
+      if (!nom) { err.textContent = 'Escribe el nombre de la carpeta del proyecto.'; return; }
+      b.disabled = true; b.lastChild.textContent = 'Creando…';
+      run('nasCrearCarpeta', [ref, cli, nom], function(x){ cierra(); toast(resumenCreada(x)); if (alFin) alFin(x); },
+        function(m){ b.disabled = false; b.lastChild.textContent = 'Crear carpeta'; err.textContent = m; });
+    };
+  }
+  /* Punto de entrada: ref = COT-xxxxx (al autorizar) o PRY-xxx (desde el proyecto) */
+  window.nasAbrir = function(ref, alFin){
+    run('nasPreparar', [ref], function(r){
+      if (r.estado === 'elegir') return dialogo(ref, r, alFin);
+      if (r.estado === 'sinNas') toast('El NAS no está disponible ahora. La carpeta del proyecto ' + e(r.proyecto) + ' se puede crear después desde el proyecto.');
+      else if (r.estado === 'creada') toast(resumenCreada(r));
+      else if (r.estado === 'yaTiene' && r.copiadas && r.copiadas.length) toast('Guardada en la carpeta del proyecto: ' + e(r.copiadas.join(', ')));
+      if (alFin) alFin(r);
+    }, function(m){ toast('Carpeta del NAS: ' + e(m)); if (alFin) alFin(null); });
+  };
+
+  /* ── Cotización: al autorizar ── */
+  if (typeof window.setEstatus === 'function' && typeof window.pintaEstatus === 'function') {
+    var espera = 0, sOrig = window.setEstatus, pOrig = window.pintaEstatus;
+    window.setEstatus = function(est){ if (est === 'Autorizada') espera = Date.now(); return sOrig.apply(this, arguments); };
+    window.pintaEstatus = function(est){
+      var r = pOrig.apply(this, arguments);
+      if (est === 'Autorizada' && espera && Date.now() - espera < 10 * 60 * 1000 && typeof COT_ID !== 'undefined' && COT_ID) {
+        espera = 0; var id = COT_ID; setTimeout(function(){ nasAbrir(id); }, 250);
+      }
+      return r;
+    };
+  }
+
+  /* ── Proyecto: tarjeta en Resumen ── */
+  function tarjeta(){
+    var sec = document.getElementById('secResumen'); if (!sec || typeof PROY === 'undefined' || !PROY) return;
+    var t = document.getElementById('nasTarj'); if (!t) { t = document.createElement('div'); t.id = 'nasTarj'; t.className = 'tarjeta'; t.style.marginTop = '18px'; sec.appendChild(t); }
+    var idP = PROY.id;
+    t.innerHTML = '<h3 class="tituloTarj" style="display:flex;align-items:center;gap:8px">' + FOLD + 'Carpeta en el NAS</h3><div class="cuerpoN" style="color:var(--texto-3);font-size:12px">Revisando…</div>';
+    run('nasEstadoProyecto', [idP], function(s){
+      if (!PROY || PROY.id !== idP) return;
+      var c = t.querySelector('.cuerpoN'), h = '';
+      var btnCrear = '<button class="nasBtn pri" type="button" id="nasCrear">Crear carpeta</button>';
+      if (!s.montado) {
+        h = '<div class="aviso">⚠ No se pudo revisar: el NAS no respondió. El proyecto no se afecta.</div><div style="display:flex;justify-content:flex-end"><button class="nasBtn pri" type="button" id="nasReint">Reintentar</button></div>';
+      } else if (s.carpeta && s.existe) {
+        h = '<div class="path"><code title="' + e(s.rutaWin) + '">' + e(s.rutaWin) + '</code><button class="nasBtn" type="button" id="nasCopia"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar ruta</button></div>' +
+          '<div class="subs">' + s.subs.map(function(x){ return '<div><span>' + FOLD + e(x.nombre) + '</span><small>' + (x.archivos == null ? '—' : x.archivos ? x.archivos + ' archivo' + (x.archivos === 1 ? '' : 's') : '—') + '</small></div>'; }).join('') + '</div>' +
+          '<div class="nota">El navegador no puede abrir el Explorador de Windows: “Copiar ruta” y la pegas en el Explorador.</div>';
+      } else if (s.carpeta && !s.existe) {
+        h = '<div class="aviso">⚠ No encuentro la carpeta que tenía guardada (¿la movieron o le cambiaron el nombre?):<br>' + e(s.rutaWin) + '</div><div style="display:flex;justify-content:flex-end">' + btnCrear + '</div>';
+      } else {
+        h = '<div style="font-size:12.5px;color:var(--texto-2);margin-bottom:10px">Este proyecto aún no tiene carpeta en el NAS.</div><div style="display:flex;justify-content:flex-end">' + btnCrear + '</div>';
+      }
+      c.style.color = ''; c.style.fontSize = ''; c.innerHTML = h;
+      var b1 = document.getElementById('nasCopia'); if (b1) b1.onclick = function(){ nasCopiar(s.rutaWin); };
+      var b2 = document.getElementById('nasReint'); if (b2) b2.onclick = tarjeta;
+      var b3 = document.getElementById('nasCrear'); if (b3) b3.onclick = function(){ b3.disabled = true; nasAbrir(idP, function(){ tarjeta(); }); setTimeout(function(){ b3.disabled = false; }, 1500); };
+    }, function(m){ var c = t.querySelector('.cuerpoN'); if (c) c.textContent = m; });
+  }
+  if (typeof window.pintaResumen === 'function' && document.getElementById('secResumen')) {
+    var prOrig = window.pintaResumen;
+    window.pintaResumen = function(){ var r = prOrig.apply(this, arguments); try { tarjeta(); } catch (x) {} return r; };
+  }
+})();
+</script>
+</body>
+</html>

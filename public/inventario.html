@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Orange Domotics — Inventario</title>
+<script>
+  (function(){ try{ var t=localStorage.getItem('od_tema');
+    if(t==='claro'||t==='oscuro') document.documentElement.setAttribute('data-tema',t); }catch(e){} })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  :root{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    }
+  }
+  html[data-tema="oscuro"]{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"]{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  body{transition:background-color .25s ease,color .25s ease}
+
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Concha ── */
+  .app{display:flex; min-height:100vh; min-height:100dvh}
+
+  .lateral{
+    width:var(--lateral); flex-shrink:0; background:var(--sup);
+    border-right:1px solid var(--linea); display:flex; flex-direction:column;
+    padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  }
+  .marca{display:block;padding:0 4px;margin-bottom:26px}
+  .marca img{height:26px; display:block; filter:invert(1) sepia(1) saturate(2) hue-rotate(335deg) brightness(1.1)}
+  @media (prefers-color-scheme: dark){ .marca img{filter:brightness(0) invert(1)} }
+  html[data-tema="oscuro"] .marca img{filter:brightness(0) invert(1)}
+
+  .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+    letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+  .seccion:first-of-type{margin-top:0}
+
+  .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+    color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+    border:none; background:none; font-family:inherit; width:100%; text-align:left;
+    transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+  .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+  .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+  @media (prefers-color-scheme: dark){ .nav.on{color:#ffa94d} }
+  .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+  .nav[disabled]{opacity:.42; cursor:not-allowed}
+  .nav[disabled]:hover{background:none; transform:none; color:var(--texto-2)}
+
+  .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+  .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+  .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+  .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .quien .r{font-size:10.5px;color:var(--texto-3)}
+  .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+    color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease}
+  .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+  /* ── Zona principal ── */
+  .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+    width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+  .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .btn:active{transform:translateY(1px)}
+
+  .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .cifras{grid-template-columns:repeat(2,1fr)} }
+  .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .cifra .v.bien{color:var(--verde)} .cifra .v.mal{color:var(--rojo)} .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .conDesliz{position:relative}
+  .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  @media (prefers-color-scheme: dark){
+    .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  }
+  .conDesliz.hayMas::after{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tbody tr{transition:background-color .15s ease}
+  tbody tr:hover{background:var(--sup-2)}
+  tbody tr.clic{cursor:pointer}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fuerte{font-weight:700}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  @media (prefers-color-scheme: dark){ .pill.info{color:#7cc9e3} }
+  .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .capa.oculta{display:none}
+  .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  /* ── Celular: la barra lateral se vuelve cajón ── */
+  .velo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+    opacity:0;transition:opacity .25s ease}
+  .velo.ver{display:block;opacity:1}
+
+  @media (max-width:860px){
+    .hamb{display:block}
+    .lateral{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+      transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+    .lateral.abierta{transform:translateX(0)}
+    .cabecera{padding:13px 16px}
+    .lienzo{padding:18px 16px 34px}
+    .titulo{font-size:17px}
+    .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .cifra .v{font-size:21px}
+    .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .ocultaChico{display:none} }
+  @media (max-width:560px){ .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .cifras{grid-template-columns:1fr 1fr}
+    .cifra{padding:13px 14px}
+    .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Inventario ═══════════════ */
+  /* Dos columnas: lista a la izquierda, ficha del material a la derecha.
+     Abajo de 1080 la ficha se va debajo de la lista en vez de encogerse:
+     una ficha de 200px no se lee. */
+  .conFicha{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  .conFicha > *{min-width:0}
+  @media (max-width:1080px){ .conFicha{grid-template-columns:1fr} }
+
+  .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  .listaMat{max-height:calc(100vh - 340px);overflow-y:auto;min-height:220px}
+  tbody tr.elegido{background:var(--naranja-suave)}
+  tbody tr.elegido:hover{background:var(--naranja-suave)}
+  .codigo{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:var(--texto-3)}
+  .nombreMat{font-weight:600;line-height:1.3}
+  .bajoCat{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+  /* La ficha se queda a la vista al deslizar la lista: si se fuera hacia
+     arriba habría que subir cada vez para leer lo que se acaba de elegir. */
+  .ficha{position:sticky;top:88px}
+  .fichaTop{padding:18px}
+  .fichaTop .nom{font-weight:800;font-size:15px;line-height:1.35}
+  .fichaTop .meta{font-size:11.5px;color:var(--texto-3);margin-top:4px}
+  .fichaTop .gran{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:16px 0 4px}
+  .fichaTop .gran small{font-size:14px;font-weight:600;color:var(--texto-2);letter-spacing:0}
+  .fichaTop .gran.mal{color:var(--rojo)} .fichaTop .gran.ojo{color:var(--ambar)}
+  .desglose{margin:0;padding:14px 18px;border-top:1px solid var(--linea);
+    display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13px}
+  .desglose dt{color:var(--texto-2)}
+  .desglose dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .desglose dd.apagado{color:var(--texto-3);font-weight:500}
+
+  .movs{border-top:1px solid var(--linea);max-height:340px;overflow-y:auto}
+  .movs .t{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:13px 18px 7px;position:sticky;top:0;background:var(--sup)}
+  .mv{display:flex;gap:11px;align-items:baseline;padding:9px 18px;border-top:1px solid var(--linea);font-size:12.5px}
+  .mv .f{color:var(--texto-3);font-size:11px;width:74px;flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .mv .d{min-width:0;flex:1}
+  .mv .d b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mv .d span{color:var(--texto-3);font-size:11px}
+  .mv .q{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mv .q.mas{color:var(--verde)} .mv .q.menos{color:var(--rojo)} .mv .q.neutro{color:var(--texto-3)}
+
+  .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+  html[data-tema="oscuro"] .marca svg{filter:brightness(0) invert(1)}
+</style>
+<script src="/gas-shim.js"></script>
+<script src="/predictivo.js"></script>
+<!-- app-instalable-v1 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F98419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orange">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- /app-instalable-v1 -->
+</head>
+<body>
+
+<div class="velo" id="velo" onclick="cajon(false)"></div>
+
+<div class="app">
+  <!-- ═══ Barra lateral ═══ -->
+  <aside class="lateral" id="lateral">
+    <div class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="130 155 1750 420" style="display:block;width:200px;height:48px">
+  
+  <g>
+    <path fill="#f98419" d="M270.73,159.27c80,0,140.41,61.5,140.41,137.69s-60.41,137.15-140.41,137.15-140.41-60.95-140.41-137.15,60.41-137.69,140.41-137.69ZM270.73,368.8c41.36,0,69.66-32.11,69.66-71.84s-28.3-72.38-69.66-72.38-69.66,32.65-69.66,72.38,28.3,71.84,69.66,71.84Z"/>
+    <g>
+      <path fill="#7ac6dd" d="M393.9,158.85c-12.82,6.13-22.43,17.4-26.56,30.81-4.7-6.04-7.94-13.35-9.1-21.48-1.85-12.94,1.93-25.38,9.48-34.85,11.74,4.43,21.36,13.6,26.18,25.52Z"/>
+      <path fill="#7ac6dd" d="M447.68,172.07c-4.14,17.75-18.78,32-37.91,34.74-7.86,1.13-15.54.17-22.48-2.44-5.96-2.25-11.37-5.72-15.89-10.15,3.08-13.19,11.95-24.45,24.15-30.49,4.22-2.09,8.84-3.55,13.75-4.26,14.61-2.09,28.59,3,38.38,12.59Z"/>
+    </g>
+    <path fill="#f98419" d="M620.67,227.3c-4.9-1.63-15.24-2.72-25.58-2.72-31.02,0-55.51,22.31-64.22,38.1v165.99h-70.75V164.72h68.03v26.67c15.78-19.59,44.63-32.11,76.74-32.11,10.34,0,16.33,1.09,23.95,2.18l-8.16,65.85Z"/>
+    <path fill="#f98419" d="M917.28,428.67h-68.03v-21.22c-21.77,18.5-46.8,26.67-73.47,26.67-39.19,0-76.19-17.42-99.6-44.63-20.68-23.95-33.74-56.6-33.74-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v263.95ZM846.53,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M988.03,428.67V164.72h68.03v21.23c20.14-16.33,45.17-26.67,74.56-26.67,36.46,0,69.66,16.33,91.43,42.45,17.42,20.68,27.21,47.35,27.21,92.52v134.42h-70.75v-139.87c0-26.12-5.99-39.73-15.78-49.53-9.25-9.25-23.4-14.69-39.73-14.69-29.93,0-54.42,19.05-64.22,32.65v171.43h-70.75Z"/>
+    <path fill="#f98419" d="M1567.64,413.98c0,47.35-8.16,75.65-23.95,97.96-23.95,33.2-66.4,52.79-117.01,52.79s-100.68-23.95-126.81-54.42l44.63-46.26c14.15,15.24,38.64,38.1,82.18,38.1,22.86,0,41.91-7.07,53.88-21.22,10.88-11.97,16.33-28.3,16.33-62.04v-8.71c-21.22,16.33-44.08,23.95-70.75,23.95-39.19,0-76.74-17.42-100.14-44.63-20.68-23.95-33.2-56.6-33.2-92.52,0-77.82,57.69-137.69,129.53-137.69,29.93,0,56.6,9.8,77.28,26.67v-21.23h68.03v249.26ZM1496.89,257.24c-14.69-19.59-38.1-32.65-65.31-32.65-41.36,0-68.03,34.29-68.03,72.38,0,41.36,29.93,71.84,69.66,71.84,26.67,0,50.07-13.06,63.67-32.65v-78.91Z"/>
+    <path fill="#f98419" d="M1863.15,386.76c-25.58,30.48-67.48,47.35-108.3,47.35-78.91,0-138.23-54.42-138.23-137.15,0-73.47,50.07-137.69,128.44-137.69,72.93,0,124.63,61.5,124.63,134.97,0,7.07-.54,14.15-1.63,20.14h-182.86c3.81,37.01,33.74,62.59,71.29,62.59,29.93,0,53.88-16.87,66.4-30.48l40.27,40.27ZM1797.3,262.68c-2.18-23.4-23.4-46.26-52.25-46.26s-53.34,22.31-56.6,46.26h108.85Z"/>
+  </g>
+  <g>
+    <path fill="#f98419" d="M170.26,472.31c14.75,0,24.45,3.19,32.03,8.77,11.43,8.51,18.47,22.32,18.47,37.74s-7.04,29.24-18.47,37.74c-7.57,5.58-17.28,8.77-32.03,8.77h-29.24v-93.02h29.24ZM196.05,498.63c-5.18-6.51-12.76-10.36-23.79-10.36h-13.29v61.13h13.29c11.03,0,18.61-3.85,23.79-10.37,4.25-5.31,6.78-12.49,6.78-20.2s-2.52-14.89-6.78-20.2Z"/>
+    <path fill="#f98419" d="M341.7,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM341.7,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M511.14,528l33.89-55.68h12.62v93.02h-17.94v-51.83l-22.33,36.55h-12.49l-22.33-36.55v51.83h-17.94v-93.02h12.62l33.89,55.68Z"/>
+    <path fill="#f98419" d="M680.58,470.98c28.71,0,48.51,21.4,48.51,47.84s-19.8,47.84-48.51,47.84-48.5-21.4-48.5-47.84,19.8-47.84,48.5-47.84ZM680.58,550.72c17.54,0,30.57-14.35,30.57-31.89s-13.02-31.9-30.57-31.9-30.56,14.35-30.56,31.9,13.02,31.89,30.56,31.89Z"/>
+    <path fill="#f98419" d="M861.32,472.31v15.95h-24.59v77.08h-17.94v-77.08h-24.59v-15.95h67.11Z"/>
+    <path fill="#f98419" d="M935.07,472.31h17.94v93.02h-17.94v-93.02Z"/>
+    <path fill="#f98419" d="M1045.38,518.83c0,18.07,13.82,31.89,31.76,31.89,12.09,0,20.86-5.85,26.31-12.89l12.36,11.03c-8.24,10.5-22.06,17.81-39.07,17.81-28.97,0-49.3-21.13-49.3-47.84s20.07-47.84,49.04-47.84c13.82,0,25.65,5.18,34.02,13.29l-11.56,12.23c-5.58-5.58-13.42-9.57-22.59-9.57-17.67,0-30.96,14.22-30.96,31.9Z"/>
+    <path fill="#f98419" d="M1193.29,540.49c5.32,5.85,13.42,10.23,21.93,10.23,7.97,0,13.55-4.92,13.55-11.7,0-11.96-17.28-13.42-29.77-20.73-7.31-4.25-13.16-10.63-13.16-21.13,0-16.61,15.28-26.18,30.7-26.18,9.43,0,18.21,2.26,26.98,8.77l-9.3,13.29c-3.72-3.45-9.97-6.11-16.08-6.11-6.78,0-14.35,2.92-14.35,10.1,0,15.02,42.92,10.36,42.92,41.73,0,16.48-14.75,27.91-31.49,27.91-12.49,0-24.05-5.18-33.62-13.95l11.69-12.23Z"/>
+  </g>
+</svg></div>
+
+    <div class="seccion">Principal</div>
+    <button class="nav" data-ruta="tablero"><span class="ic">🎛️</span>Tablero</button>
+    <button class="nav" data-ruta="calendario"><span class="ic">&#128197;</span>Calendario</button>
+    <button class="nav" data-ruta="cotizacion" data-permiso="cotizacion"><span class="ic">🧾</span>Cotizaciones</button>
+    <button class="nav" data-ruta="proyectos" data-permiso="proyectos"><span class="ic">🏗️</span>Proyectos</button>
+
+    <div class="seccion">Operaciones</div>
+    <button class="nav" data-ruta="almacen" data-permiso="almacen"><span class="ic">📦</span>Almacén</button>
+    <button class="nav on" data-ruta="inventario" data-permiso="inventario"><span class="ic">📊</span>Inventario</button>
+    <button class="nav" data-ruta="reportes" data-permiso="reportes"><span class="ic">📝</span>Reportes</button>
+    <button class="nav" data-ruta="consultas" data-permiso="consultas"><span class="ic">📋</span>Consultas</button>
+    <button class="nav" data-ruta="cobranza" data-permiso="cobranza"><span class="ic">💰</span>Cobranza</button>
+    <button class="nav" data-ruta="polizas" data-permiso="polizas"><span class="ic">🛡️</span>Pólizas</button>
+
+    <div class="seccion">Catálogos</div>
+    <button class="nav" data-ruta="clientes" data-permiso="clientes"><span class="ic">👥</span>Clientes</button>
+    <button class="nav" data-ruta="proveedores" data-permiso="proveedores"><span class="ic">🚚</span>Proveedores</button>
+    <button class="nav" data-ruta="personal" data-permiso="personal"><span class="ic">🪪</span>Personal</button>
+    <button class="nav" data-ruta="avisos" data-permiso="avisos"><span class="ic">🔔</span>Avisos</button>
+
+    <div class="pie">
+      <div class="quien">
+        <div class="avatar" id="avatar">—</div>
+        <div style="min-width:0">
+          <div class="n" id="quienN">—</div>
+          <div class="r" id="quienR">—</div>
+        </div>
+      </div>
+      <button class="salir" onclick="salir()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  
+  <!-- ═══ Principal ═══ -->
+  <div class="principal">
+    <header class="cabecera">
+      <button class="hamb" onclick="cajon(true)" aria-label="Menú">☰</button>
+      <div>
+        <div class="titulo">Inventario</div>
+        <div class="bajada" id="bajada">Cargando…</div>
+      </div>
+      <div class="acciones">
+        <button class="btn sec" id="btnTema" onclick="cambiaTema()" title="Cambiar entre claro y oscuro">🌙</button>
+        <button class="btn sec" onclick="cargar()">↻<span class="rotulo"> Actualizar</span></button>
+        <button class="btn sec" onclick="exportar()">⇩<span class="rotulo"> Exportar</span></button>
+      </div>
+    </header>
+
+    <main class="lienzo">
+      <div id="avisos"></div>
+
+      <div class="conFicha">
+        <div class="tarjeta" style="margin-bottom:0">
+          <div class="buscador">
+            <span class="lupa">⌕</span>
+            <input id="q" type="text" autocomplete="off"
+                   placeholder="Buscar por nombre, código o categoría…"
+                   oninput="render()">
+          </div>
+          <div style="margin:0 0 8px"><select id="fCat" onchange="render()" title="Filtrar por categoría" style="width:100%;padding:9px 10px;border:1px solid #d9d9d9;border-radius:8px;font:inherit;background:#fff"><option value="">Todas las categorías</option></select></div>
+          <div class="filtros" id="filtros"></div>
+          <div class="listaMat conDesliz" id="envoltura">
+            <div class="tablaWrap">
+              <table>
+                <thead><tr>
+                  <th>Material</th>
+                  <th class="ocultaChico">Código</th>
+                  <th class="num">Existencia</th>
+                  <th class="ocultaMini">Unidad</th>
+                  <th class="num ocultaMini" id="thCosto">Costo</th>
+                </tr></thead>
+                <tbody id="filas"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="tarjeta ficha" id="ficha" style="margin-bottom:0"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="capa" id="capa"><div class="giro"></div><p id="capaTxt">Cargando el inventario…</p></div>
+
+<script>
+/* ═══════════════════ Inventario · Orange Domotics ═══════════════════
+
+   Qué contesta esta pantalla: cuánto hay de un material y a dónde se fue.
+   Nada más. Las cuatro columnas que la versión anterior dibujaba siempre
+   vacías —tipo de almacén, cliente, ubicación— se quitaron del servidor:
+   no existen en la base y fingir que sí es lo que la hacía sentir inútil.
+
+   La existencia YA NO resta lo que el técnico reporta (ver stockDe en
+   db.js). Cuando sobra reportado contra lo que salió, aparece como aviso
+   de captura pendiente, no como una existencia negativa imposible.        */
+
+var TOKEN = localStorage.getItem('od_token') || '';
+var $ = function(id){ return document.getElementById(id); };
+var pesos = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+
+function esc(t){ return String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function temaActual(){
+  var t = document.documentElement.getAttribute('data-tema');
+  if (t) return t;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+
+function pintaBotonTema(){
+  var b = $('btnTema'); if (!b) return;
+  var oscuro = temaActual() === 'oscuro';
+  b.textContent = oscuro ? '☀️' : '🌙';
+  b.title = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+}
+
+function cambiaTema(){
+  var nuevo = temaActual() === 'oscuro' ? 'claro' : 'oscuro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('od_tema', nuevo); } catch(e){}
+  pintaBotonTema();
+}
+
+function cajon(abrir){
+  $('lateral').classList.toggle('abierta', abrir);
+  $('velo').classList.toggle('ver', abrir);
+  document.body.style.overflow = abrir ? 'hidden' : '';
+}
+
+function ir(ruta){ window.location.href = '/?p=' + ruta; }
+
+function salir(){
+  google.script.run.withSuccessHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).withFailureHandler(function(){
+    localStorage.removeItem('od_token'); window.location.href='/';
+  }).cerrarSesion(TOKEN);
+}
+
+function expirada(){
+  var c = $('capa'); c.classList.remove('oculta');
+  c.innerHTML = '<p style="font-weight:800;color:var(--texto)">Tu sesión terminó</p>' +
+    '<p>Inicia sesión de nuevo para continuar.</p>' +
+    '<button class="btn pri" onclick="localStorage.removeItem(\'od_token\');location.href=\'/\'">Iniciar sesión</button>';
+}
+
+/* ── Estado ── */
+var MAT = [], VE_PRECIOS = false, FILTRO = 'todos', ELEGIDO = '';
+
+/* Cuántos caen en cada filtro. Se calcula una vez por carga: si la cuenta
+   se recalculara al escribir, los números bailarían con cada letra y
+   dejarían de servir para decidir a cuál entrar. */
+function cuentas(){
+  return {
+    todos:     MAT.length,
+    conStock:  MAT.filter(function(m){ return m.stock > 0; }).length,
+    enCero:    MAT.filter(function(m){ return m.stock === 0 && !m.esServicio; }).length,
+    negativo:  MAT.filter(function(m){ return m.stock < 0; }).length,
+    bajoMin:   MAT.filter(esBajo).length,
+    porCuadrar:MAT.filter(function(m){ return m.sinRespaldo > 0; }).length,
+    servicios: MAT.filter(function(m){ return m.esServicio; }).length,
+    sinCodigo: MAT.filter(function(m){ return !m.codigo; }).length
+  };
+}
+/* Bajo mínimo solo cuenta si HAY mínimo capturado. Con stock_min en 0 —que
+   es como están hoy los 444— cualquier material daría "bajo mínimo" y el
+   aviso perdería todo su valor. */
+function esBajo(m){ return !m.esServicio && m.stockMin > 0 && m.stock < m.stockMin; }
+
+function pintaFiltros(){
+  var c = cuentas();
+  var defs = [
+    ['todos','Todos',c.todos],
+    ['conStock','Con existencia',c.conStock],
+    ['enCero','En cero',c.enCero],
+    ['negativo','En negativo',c.negativo],
+    ['bajoMin','Bajo mínimo',c.bajoMin],
+    ['porCuadrar','Por cuadrar',c.porCuadrar],
+    /* catalogo-tipo-v1: los servicios ya no se listan en Inventario */
+    ['sinCodigo','Sin código',c.sinCodigo]
+  ];
+  $('filtros').innerHTML = defs.map(function(d){
+    return '<button class="filtro" data-f="' + d[0] + '" aria-pressed="' + (FILTRO===d[0]) + '">' +
+           esc(d[1]) + '<span class="n">' + d[2] + '</span></button>';
+  }).join('');
+  $('filtros').querySelectorAll('.filtro').forEach(function(b){
+    b.addEventListener('click', function(){ FILTRO = b.dataset.f; pintaFiltros(); render(); });
+  });
+}
+
+/* Selector de categoría: se llena solo con las categorías que hay en los materiales (con su conteo). */
+function llenaCats(){
+  var s = $('fCat'); if (!s) return;
+  var cuenta = {};
+  MAT.forEach(function(m){ var c = m.categoria || '(sin categoría)'; cuenta[c] = (cuenta[c] || 0) + 1; });
+  var ks = Object.keys(cuenta).sort(function(a, b){ return a.localeCompare(b, 'es'); });
+  var firma = ks.map(function(c){ return c + '=' + cuenta[c]; }).join('|');
+  if (s.getAttribute('data-f') === firma) return;
+  var v = s.value;
+  s.innerHTML = '<option value="">Todas las categorías (' + MAT.length + ')</option>' +
+    ks.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + ' (' + cuenta[c] + ')</option>'; }).join('');
+  s.value = v; if (s.value !== v) s.value = '';
+  s.setAttribute('data-f', firma);
+}
+function pasaFiltro(m){
+  var fc = $('fCat');
+  if (fc && fc.value && (m.categoria || '(sin categoría)') !== fc.value) return false;
+  switch (FILTRO) {
+    case 'conStock':   return m.stock > 0;
+    case 'enCero':     return m.stock === 0 && !m.esServicio;
+    case 'servicio':   return !!m.esServicio;
+    case 'negativo':   return m.stock < 0;
+    case 'bajoMin':    return esBajo(m);
+    case 'porCuadrar': return m.sinRespaldo > 0;
+    case 'sinCodigo':  return !m.codigo;
+    default:           return true;
+  }
+}
+
+function render(){
+  llenaCats();
+  var q = $('q').value.sa().trim();
+  var arr = MAT.filter(function(m){
+    if (!pasaFiltro(m)) return false;
+    if (!q) return true;
+    return (m.nombre || '').sa().indexOf(q) >= 0 ||
+           String(m.codigo || '').sa().indexOf(q) >= 0 ||
+           (m.categoria || '').sa().indexOf(q) >= 0;
+  });
+
+  $('bajada').textContent = arr.length === MAT.length
+    ? MAT.length + ' materiales'
+    : arr.length + ' de ' + MAT.length + ' materiales';
+
+  if (!arr.length) {
+    $('filas').innerHTML = '<tr><td colspan="5">' +
+      '<div class="vacio"><b>Ningún material coincide</b>Prueba con otra palabra o quita el filtro.</div>' +
+      '</td></tr>';
+    return;
+  }
+
+  $('filas').innerHTML = arr.map(function(m){
+    var pill = '';
+    if (m.esServicio)      pill = ' <span class="pill info">servicio</span>';
+    else if (m.stock < 0)  pill = ' <span class="pill mal">negativo</span>';
+    else if (esBajo(m))    pill = ' <span class="pill ojo">bajo mínimo</span>';
+    if (m.sinRespaldo > 0) pill += ' <span class="pill info">por cuadrar</span>';
+    return '<tr class="clic' + (m.id === ELEGIDO ? ' elegido' : '') + '" data-id="' + esc(m.id) + '">' +
+      '<td><div class="nombreMat">' + esc(m.nombre) + pill + '</div>' +
+          '<div class="bajoCat">' + esc(m.categoria || 'sin categoría') + '</div></td>' +
+      '<td class="ocultaChico codigo">' + (m.codigo ? esc(m.codigo) : '—') + '</td>' +
+      '<td class="num fuerte">' + (m.esServicio ? '—' : m.stock) + '</td>' +
+      '<td class="ocultaMini">' + esc(m.unidad || '—') + '</td>' +
+      '<td class="num ocultaMini">' + (VE_PRECIOS ? (m.costo > 0 ? pesos.format(m.costo) : '—') : '') + '</td>' +
+    '</tr>';
+  }).join('');
+
+  $('filas').querySelectorAll('tr[data-id]').forEach(function(tr){
+    tr.addEventListener('click', function(){ elegir(tr.dataset.id); });
+  });
+}
+
+/* ── Ficha del material ── */
+function elegir(id){
+  ELEGIDO = id;
+  render();
+  var m = MAT.filter(function(x){ return x.id === id; })[0];
+  if (!m) return;
+
+  var clase = m.stock < 0 ? ' mal' : (esBajo(m) ? ' ojo' : '');
+  var h = '<div class="fichaTop">' +
+    '<div class="nom">' + esc(m.nombre) + '</div>' +
+    '<div class="meta">' + esc(m.id) + ' · ' + esc(m.categoria || 'sin categoría') + '</div>' +
+    '<div class="gran' + clase + '">' + m.stock + ' <small>' + esc(m.unidad || '') + '</small></div>';
+
+  if (m.stock < 0) {
+    h += '<span class="pill mal">salió más de lo que entró</span>';
+  } else if (esBajo(m)) {
+    h += '<span class="pill ojo">por debajo del mínimo de ' + m.stockMin + '</span>';
+  }
+  h += '</div>';
+
+  h += '<dl class="desglose">' +
+    '<dt>Entradas</dt><dd>' + m.entradas + '</dd>' +
+    '<dt>Salidas</dt><dd>' + m.salidas + '</dd>' +
+    '<dt>Reportado por técnico</dt><dd class="apagado">' + m.reportado + '</dd>' +
+    '<dt>Stock mínimo</dt><dd' + (m.stockMin > 0 ? '>' : ' class="apagado">') +
+      (m.stockMin > 0 ? m.stockMin : 'sin capturar') + '</dd>' +
+    '<dt>Código</dt><dd' + (m.codigo ? '>' : ' class="apagado">') +
+      (m.codigo ? esc(m.codigo) : 'sin capturar') + '</dd>' +
+    (VE_PRECIOS ? '<dt>Costo</dt><dd' + (m.costo > 0 ? '>' + pesos.format(m.costo) : ' class="apagado">sin capturar') + '</dd>' : '') +
+    '</dl>';
+
+  /* Lo reportado no descuenta existencia. Cuando sobra contra las salidas,
+     el que tiene que hacer algo es almacén, y conviene decírselo con el
+     número exacto en vez de con un signo negativo. */
+  if (m.sinRespaldo > 0) {
+    h += '<div class="aviso" style="margin:14px 18px"><span class="ic">🔎</span><div>' +
+      'Los técnicos reportaron <b>' + m.sinRespaldo + ' ' + esc(m.unidad || '') + '</b> de más ' +
+      'contra lo que almacén registró como salida. Falta capturar esa salida.</div></div>';
+  }
+
+  h += '<div class="movs" id="movs"><div class="t">Movimientos</div>' +
+       '<div class="mv"><div class="d"><span>Cargando…</span></div></div></div>';
+  $('ficha').innerHTML = h;
+
+  google.script.run
+    .withSuccessHandler(pintaMovs)
+    .withFailureHandler(function(e){
+      $('movs').innerHTML = '<div class="t">Movimientos</div>' +
+        '<div class="mv"><div class="d"><span>' + esc(e && e.message ? e.message : e) + '</span></div></div>';
+    })
+    .movimientosDeMaterial(TOKEN, id);
+}
+
+function pintaMovs(d){
+  if (!d || d.id !== ELEGIDO) return;   /* llegó tarde: ya eligieron otro */
+  var ms = d.movimientos || [];
+  var h = '<div class="t">Movimientos · ' + ms.length + '</div>';
+  if (!ms.length) {
+    h += '<div class="mv"><div class="d"><span>Sin movimientos registrados.</span></div></div>';
+  } else {
+    h += ms.map(function(v){
+      var signo, clase, titulo;
+      if (v.clase === 'entrada')      { signo = '+'; clase = 'mas';    titulo = 'Entrada'; }
+      else if (v.clase === 'salida')  { signo = '−'; clase = 'menos';  titulo = 'Salida'; }
+      else                            { signo = '';  clase = 'neutro'; titulo = 'Reporte'; }
+      var sub = [v.folio, v.contra, v.quien, v.notas].filter(Boolean).join(' · ');
+      return '<div class="mv">' +
+        '<div class="f">' + esc(String(v.fecha || '').slice(0, 10)) + '</div>' +
+        '<div class="d"><b>' + titulo + (v.clase === 'reporte' ? ' (no descuenta)' : '') + '</b>' +
+          '<span>' + esc(sub) + '</span></div>' +
+        '<div class="q ' + clase + '">' + signo + v.cantidad + '</div>' +
+      '</div>';
+    }).join('');
+  }
+  $('movs').innerHTML = h;
+}
+
+function fichaVacia(){
+  $('ficha').innerHTML = '<div class="sinElegir"><span class="ic">◧</span>' +
+    'Elige un material de la lista para ver su existencia y sus movimientos.</div>';
+}
+
+/* ── Exportar: se arma aquí para no pedirle otro viaje al servidor ── */
+function exportar(){
+  var q = $('q').value.sa().trim();
+  var arr = MAT.filter(function(m){
+    if (!pasaFiltro(m)) return false;
+    if (!q) return true;
+    return (m.nombre || '').sa().indexOf(q) >= 0 ||
+           String(m.codigo || '').sa().indexOf(q) >= 0 ||
+           (m.categoria || '').sa().indexOf(q) >= 0;
+  });
+  var cab = ['ID','Codigo','Material','Categoria','Unidad','Existencia','Minimo','Entradas','Salidas','Reportado'];
+  if (VE_PRECIOS) cab.push('Costo');
+  /* Las comillas dentro de un campo se duplican; si no, un nombre con
+     comillas parte el renglón y Excel recorre todas las columnas. */
+  var cel = function(v){ return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; };
+  var filas = arr.map(function(m){
+    var f = [m.id,m.codigo,m.nombre,m.categoria,m.unidad,m.stock,m.stockMin,m.entradas,m.salidas,m.reportado];
+    if (VE_PRECIOS) f.push(m.costo);
+    return f.map(cel).join(',');
+  });
+  /* El BOM va porque sin él Excel en Windows abre los acentos como ├í. */
+  var csv = '\ufeff' + cab.map(cel).join(',') + '\n' + filas.join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'inventario.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+/* ── Avisos de arriba ── */
+function pintaAvisos(){
+  var c = cuentas(), h = '';
+  if (c.negativo) {
+    h += '<div class="aviso"><span class="ic">⚠️</span><div><b>' + c.negativo +
+      ' material(es) con existencia negativa.</b> Salió más de lo que entró: ' +
+      'falta capturar la compra, o una salida se registró de más.</div></div>';
+  }
+  if (c.porCuadrar) {
+    h += '<div class="aviso"><span class="ic">🔎</span><div><b>' + c.porCuadrar +
+      ' material(es) por cuadrar.</b> Los técnicos reportaron más de lo que almacén ' +
+      'registró como salida. Filtra por "Por cuadrar" para verlos.</div></div>';
+  }
+  if (c.bajoMin) {
+    h += '<div class="aviso"><span class="ic">📉</span><div><b>' + c.bajoMin +
+      ' material(es) por debajo del mínimo.</b></div></div>';
+  }
+  $('avisos').innerHTML = h;
+}
+
+/* ── Carga ── */
+function pinta(d){
+  MAT = d.materiales || [];
+  VE_PRECIOS = !!d.vePrecios;
+  if (!VE_PRECIOS) $('thCosto').style.display = 'none';
+  pintaAvisos();
+  pintaFiltros();
+  render();
+  fichaVacia();
+  $('capa').classList.add('oculta');
+  avisaDesliz();
+}
+
+function cargar(){
+  $('capa').classList.remove('oculta');
+  $('capaTxt').textContent = 'Cargando el inventario…';
+  ELEGIDO = '';
+  google.script.run
+    .withSuccessHandler(pinta)
+    .withFailureHandler(function(e){
+      var c = $('capa'); c.classList.remove('oculta');
+      c.innerHTML = '<p style="font-weight:800;color:var(--texto)">No se pudo cargar</p>' +
+        '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+        '<button class="btn sec" onclick="location.reload()">Reintentar</button>';
+    })
+    .getInventario(TOKEN);
+}
+
+/* El degradado del borde derecho solo aparece si de verdad hay algo más a
+   la derecha; si se dejara fijo, mentiría en pantalla ancha. */
+function avisaDesliz(){
+  var e = $('envoltura'); if (!e) return;
+  var w = e.querySelector('.tablaWrap'); if (!w) return;
+  var hay = function(){ e.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4); };
+  w.addEventListener('scroll', hay); window.addEventListener('resize', hay); hay();
+}
+
+document.querySelectorAll('.nav[data-ruta]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (b.hasAttribute('disabled')) return;
+    var r = b.dataset.ruta;
+    if (r === 'inventario') { cajon(false); return; }
+    ir(r);
+  });
+});
+
+function arranca(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      if (!res || res.error || !res.usuario) return expirada();
+      var u = res.usuario;
+      $('quienN').textContent = u.nombre || '—';
+      $('quienR').textContent = u.rol || '';
+      $('avatar').textContent = (u.nombre||'?').trim().charAt(0).toUpperCase();
+      document.querySelectorAll('.nav[data-permiso]').forEach(function(b){
+        if (!(u.accesos && u.accesos[b.dataset.permiso])) {
+          b.setAttribute('disabled','');
+          b.title = 'No tienes acceso a este módulo';
+        }
+      });
+      cargar();
+    })
+    .withFailureHandler(function(){ expirada(); })
+    .getSesion(TOKEN);
+}
+
+pintaBotonTema();
+if (!TOKEN) { location.href = '/'; } else { arranca(); }
+</script>
+<!-- aplicar-inventario-servicio -->
+<!-- permisos-v2-v1: el menú usa los permisos propios de Inventario, Proveedores, Pólizas y Avisos -->
+</body>
+</html>
