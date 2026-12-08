@@ -19,3 +19,6 @@ facturas/
 estados-cuenta/
 reportes-mensuales/
 logos-clientes/
+
+client/node_modules/
+

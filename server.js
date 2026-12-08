@@ -91,6 +91,12 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', p + '.html'));
 });
 app.use(express.static(path.join(__dirname, 'public')));
+/* fase4-react-v1: SPA en /app conviviendo con el frontend actual */
+app.get(['/app', '/app/*'], (req, res) => {
+  const indexApp = path.join(__dirname, 'public', 'app', 'index.html');
+  if (!fs.existsSync(indexApp)) return res.status(404).send('SPA no compilada. Corre: cd client && npm run build');
+  res.sendFile(indexApp);
+});
 /* Fotos de los reportes. Van en su propia carpeta y no dentro de public/
    para que no se mezclen con el código de las pantallas al respaldar o
    al desplegar. */
