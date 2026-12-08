@@ -6,7 +6,19 @@
  **********************************************************************/
 const express = require('express');
 const fs = require('fs');
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+/* fase2-async-v1: los programas externos (python3, soffice, pdfunite…) corren SIN bloquear el event loop. */
+const execFileP = promisify(execFile);
+/* fase2-async-v1: una sola fila para generar documentos. Evita que dos conversiones choquen con el mismo perfil
+   de LibreOffice (-env:UserInstallation) o con el mismo archivo temporal; antes execFileSync las serializaba
+   de hecho. Solo esperan entre sí los documentos: el resto de las peticiones sigue atendiéndose. */
+let _colaDocs = Promise.resolve();
+function _enColaDocs(trabajo) {
+  const r = _colaDocs.then(trabajo);
+  _colaDocs = r.catch(() => {});
+  return r;
+}
 const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
@@ -687,7 +699,7 @@ api.setConfiguracion = (token, obj) => {
 const DIR_COT = path.join(__dirname, 'cotizaciones');
 /* aplicar-cotizador-mejoras */
 /* aplicar-cotizador-uso-diario */
-api.exportarCotizacion = (token, id, formato) => {
+api.exportarCotizacion = (token, id, formato) => _enColaDocs(async () => {   /* fase2-async-v1 */
   const u = exigir(token);
   const c = api.getCotizacion(token, id);
   if (!fs.existsSync(DIR_COT)) fs.mkdirSync(DIR_COT, { recursive: true });
@@ -708,7 +720,7 @@ api.exportarCotizacion = (token, id, formato) => {
   const salida = path.join(DIR_COT, c.id + '.xlsx');
   fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
   try {
-    execFileSync('python3', [path.join(__dirname, 'generar-cotizacion.py'), tmp, salida],
+    await execFileP('python3', [path.join(__dirname, 'generar-cotizacion.py'), tmp, salida],
                  { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
@@ -721,17 +733,17 @@ api.exportarCotizacion = (token, id, formato) => {
     const pdf = path.join(DIR_COT, c.id + '.pdf');
     try {
       if (fs.existsSync(pdf)) fs.unlinkSync(pdf);
-      execFileSync('soffice', ['-env:UserInstallation=file://' + path.join(DIR_COT, '.lo'), '--headless', '--convert-to', 'pdf', '--outdir', DIR_COT, salida],
+      await execFileP('soffice', ['-env:UserInstallation=file://' + path.join(DIR_COT, '.lo'), '--headless', '--convert-to', 'pdf', '--outdir', DIR_COT, salida],
                    { encoding: 'utf8', timeout: 120000 });
       if (!fs.existsSync(pdf)) throw new Error('LibreOffice no generó el PDF');
-      try { execFileSync('python3', [path.join(__dirname, 'enlace-pdf.py'), pdf], { encoding: 'utf8', timeout: 30000 }); } catch (e) { /* sin enlace, el PDF sirve igual */ }
+      try { await execFileP('python3', [path.join(__dirname, 'enlace-pdf.py'), pdf], { encoding: 'utf8', timeout: 30000 }); } catch (e) { /* sin enlace, el PDF sirve igual */ }
     } catch (e) {
       throw new Error('No se pudo generar el PDF (¿está instalado LibreOffice?): ' + String(e.stderr || e.message).slice(0, 300));
     }
     return { id: c.id, url: '/descargar/cotizacion/' + encodeURIComponent(c.id) + '.pdf' };
   }
   return { id: c.id, url: '/descargar/cotizacion/' + encodeURIComponent(c.id) + '.xlsx' };
-};
+});
 
 /* ═══ proyecto-carpeta-nas-v1: carpeta del proyecto en el NAS (30/11/2026) ═══
    OPERACION del NAS está montada en el contenedor en /mnt/operacion (Proxmox: /mnt/nas-operacion → mp0).
@@ -829,7 +841,7 @@ function _nasDescripcion(p, cots) {
   return _nasLimpio(String(base).toUpperCase(), 90) || p.id;
 }
 /* Guarda en 01 COTIZACION el PDF y el Excel de las cotizaciones autorizadas del proyecto que aún no estén. */
-function _nasCopiaCots(token, rel, cots) {
+async function _nasCopiaCots(token, rel, cots) {   /* fase2-async-v1 */
   const dest = path.join(NAS_BASE, rel, NAS_SUBS[0]);
   if (!fs.existsSync(dest)) { fs.mkdirSync(dest, { recursive: true }); _nasPermiso(dest, true); }
   const hechos = [], fallas = [];
@@ -837,7 +849,7 @@ function _nasCopiaCots(token, rel, cots) {
     const yaEsta = fs.readdirSync(dest).some(n => n.toUpperCase().startsWith(c.id.toUpperCase() + ' ') || n.toUpperCase().startsWith(c.id.toUpperCase() + '.'));
     if (yaEsta) continue;
     try {
-      api.exportarCotizacion(token, c.id, 'pdf');      /* genera el Excel y el PDF en cotizaciones/ */
+      await api.exportarCotizacion(token, c.id, 'pdf');      /* genera el Excel y el PDF en cotizaciones/ */
       const nom = _nasLimpio(c.id + ' ' + (c.descripcion || ''), 110);
       for (const ext of ['.pdf', '.xlsx']) {
         const src = path.join(DIR_COT, c.id + ext);
@@ -863,7 +875,7 @@ function _nasEstado(p) {
   }
   return r;
 }
-function _nasCrea(token, p, cots, carpetaCliente, nombreProyecto, u) {
+async function _nasCrea(token, p, cots, carpetaCliente, nombreProyecto, u) {   /* fase2-async-v1 */
   _nasExige();
   const cliDir = _nasLimpio(carpetaCliente, 80);
   if (!cliDir) throw new Error('Falta el nombre de la carpeta del cliente.');
@@ -881,18 +893,18 @@ function _nasCrea(token, p, cots, carpetaCliente, nombreProyecto, u) {
   const rel = path.relative(NAS_BASE, abs);
   db.prepare('UPDATE proyectos SET carpeta_nas=? WHERE id=?').run(rel, p.id);
   if (p.id_cliente) db.prepare('UPDATE clientes SET carpeta_nas=? WHERE id=?').run(cliDir, p.id_cliente);
-  const cop = _nasCopiaCots(token, rel, cots);
+  const cop = await _nasCopiaCots(token, rel, cots);
   try { console.log('[carpeta-nas]', p.id, '→', rel, 'por', u && u.nombre); } catch (e) {}
   return Object.assign(_nasEstado(db.prepare('SELECT * FROM proyectos WHERE id=?').get(p.id)), { estado: 'creada', copiadas: cop.hechos, fallas: cop.fallas });
 }
 /* Al autorizar (o desde el proyecto): si ya tiene carpeta, solo guarda las cotizaciones que falten;
    si el cliente ya tiene carpeta conocida, crea la del proyecto sin preguntar; si no, regresa opciones. */
-api.nasPreparar = (token, ref) => {
+api.nasPreparar = async (token, ref) => {   /* fase2-async-v1 */
   const u = exigir(token);
   const { p, cli, cots } = _nasProyDe(ref);
   if (!_nasMontado()) return { estado: 'sinNas', proyecto: p.id };
   if (p.carpeta_nas && fs.existsSync(path.join(NAS_BASE, p.carpeta_nas))) {
-    const cop = _nasCopiaCots(token, p.carpeta_nas, cots);
+    const cop = await _nasCopiaCots(token, p.carpeta_nas, cots);
     return Object.assign(_nasEstado(p), { estado: 'yaTiene', copiadas: cop.hechos, fallas: cop.fallas });
   }
   const nombreCli = (cli && cli.nombre) || p.cliente || '';
@@ -927,7 +939,7 @@ api.nasDestino = (token, carpetaCliente) => {
   const d = _nasDestinoCliente(cliDir);
   return { existe: true, tieneProyectos: d.tieneProyectos, consecutivo: _nasConsec(d.ultimo + 1), relDest: d.relDest, rutaWin: _nasRutaWin(d.relDest) };
 };
-api.nasCrearCarpeta = (token, ref, carpetaCliente, nombreProyecto) => {
+api.nasCrearCarpeta = async (token, ref, carpetaCliente, nombreProyecto) => {   /* fase2-async-v1 */
   const u = exigir(token);
   const { p, cots } = _nasProyDe(ref);
   if (p.carpeta_nas && _nasMontado() && fs.existsSync(path.join(NAS_BASE, p.carpeta_nas)))
@@ -1033,7 +1045,7 @@ api.nasMandar = (token, idProyecto, claves) => {
 
 
 /* cotizacion-catalogo-v1: Catálogo de conceptos (Excel SIN precios: marca, modelo, descripción, cantidad) */
-api.exportarCatalogo = (token, id) => {
+api.exportarCatalogo = (token, id) => _enColaDocs(async () => {   /* fase2-async-v1 */
   exigir(token);
   const c = api.getCotizacion(token, id);
   if (!fs.existsSync(DIR_COT)) fs.mkdirSync(DIR_COT, { recursive: true });
@@ -1048,12 +1060,12 @@ api.exportarCatalogo = (token, id) => {
   const salida = path.join(DIR_COT, c.id + '-catalogo.xlsx');
   fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
   try {
-    execFileSync('python3', [path.join(__dirname, 'generar-catalogo.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 });
+    await execFileP('python3', [path.join(__dirname, 'generar-catalogo.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el catálogo: ' + String(e.stderr || e.message).slice(0, 400));
   } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
   return { id: c.id, url: '/descargar/cotizacion/' + encodeURIComponent(c.id + '-catalogo') + '.xlsx' };
-};
+});
 
 
 api.cambiarEstatusCotizacion = (token, id, estatus, idProyecto) => {
@@ -2267,7 +2279,7 @@ api.detalleCotizacionConsulta = (token, id) => {
 
 /* consultas-excel-sat-v1 */
 const DIR_SAT = path.join(__dirname, 'cotizaciones-sat');
-api.excelCotizacionConsulta = (token, id) => {
+api.excelCotizacionConsulta = (token, id) => _enColaDocs(async () => {   /* fase2-async-v1 */
   const u = exigir(token);
   if (!(u.accesos && u.accesos.cotizacion)) throw new Error('Necesitas el permiso de Cotización para bajar precios.');
   const c = db.prepare('SELECT * FROM cotizaciones WHERE id=?').get(String(id || ''));
@@ -2281,11 +2293,11 @@ api.excelCotizacionConsulta = (token, id) => {
   fs.mkdirSync(DIR_SAT, { recursive: true });
   const tmp = path.join(DIR_SAT, c.id + '.json'), salida = path.join(DIR_SAT, c.id + ' SAT.xlsx');
   fs.writeFileSync(tmp, JSON.stringify({ id: c.id, cliente: c.cliente || '', descripcion: c.descripcion || '', partidas }));
-  try { execFileSync('python3', [path.join(__dirname, 'generar-cotizacion-sat.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 }); }
+  try { await execFileP('python3', [path.join(__dirname, 'generar-cotizacion-sat.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 }); }
   catch (e) { throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(-300)); }
   finally { try { fs.unlinkSync(tmp); } catch (e) {} }
   return { url: '/descargar/cotizacion-sat/' + encodeURIComponent(c.id + ' SAT.xlsx') };
-};
+});
 
 /* ═══════════ administrativo-facturas-v1: ADMINISTRATIVO (facturas de anticipo) ═══════════ */
 const DIR_FACT = path.join(__dirname, 'facturas');
@@ -3065,11 +3077,11 @@ app.get('/descargar/orden/:tipo/:folio', (req, res) => {
     res.status(404).send('No se pudo generar el PDF: ' + e.message);
   }
 });
-app.get('/descargar/reporte/:folio', (req, res) => {
+app.get('/descargar/reporte/:folio', async (req, res) => {   /* fase2-async-v1 */
   const folio = String(req.params.folio || '').replace(/[^A-Za-z0-9-]/g, '');
   try {
     const ruta = path.join(DIR_PDF, folio + '.pdf');
-    _pdfReporteSync(folio, ruta);
+    await _enColaDocs(() => _pdfReporteCompleto(folio, ruta));
     db.prepare('UPDATE reportes SET url_pdf=? WHERE folio=?').run('/pdfs/' + folio + '.pdf', folio);
     res.sendFile(ruta);
   } catch (e) {
@@ -3767,24 +3779,25 @@ api.cobranzaAnularPago = (token, idPago, motivo) => {
   return { ok: true, anulados: ids.length };
 };
 /* anexos-pdf-sync-v1: genera el PDF de un reporte COMPLETO antes de seguir (el generador escribe de forma asíncrona) */
-function _pdfReporteSync(folio, ruta) {
+/* fase2-async-v1: antes _pdfReporteSync (execFileSync); ahora espera al proceso hijo sin bloquear. */
+async function _pdfReporteCompleto(folio, ruta) {
   try { if (fs.existsSync(ruta)) fs.unlinkSync(ruta); } catch (e) { /* se sobrescribe */ }
-  execFileSync(process.execPath, ['-e', "const { db } = require('./db'); require('./pdf-reporte').generarPdfReporte(db, process.argv[1], process.argv[2]);", String(folio), ruta],
-    { cwd: __dirname, timeout: 60000, stdio: ['ignore', 'ignore', 'pipe'] });
+  await execFileP(process.execPath, ['-e', "const { db } = require('./db'); require('./pdf-reporte').generarPdfReporte(db, process.argv[1], process.argv[2]);", String(folio), ruta],
+    { cwd: __dirname, timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
   if (!fs.existsSync(ruta) || fs.statSync(ruta).size < 200) throw new Error('El PDF de ' + folio + ' no quedó generado.');
 }
-function unePdf(partes, salida) {
+async function unePdf(partes, salida) {   /* fase2-async-v1 */
   const intentos = [
     ['pdfunite', [...partes, salida]],
     ['qpdf', ['--empty', '--pages', ...partes, '--', salida]],
     ['python3', ['-c', 'import sys\ntry:\n    from pypdf import PdfWriter\nexcept ImportError:\n    from PyPDF2 import PdfWriter\nw = PdfWriter()\nfor p in sys.argv[2:]:\n    w.append(p)\nw.write(sys.argv[1])', salida, ...partes]]
   ];
   for (const [cmd, args] of intentos) {
-    try { if (fs.existsSync(salida)) fs.unlinkSync(salida); execFileSync(cmd, args, { timeout: 120000 }); if (fs.existsSync(salida)) return; } catch (e) { /* prueba el siguiente */ }
+    try { if (fs.existsSync(salida)) fs.unlinkSync(salida); await execFileP(cmd, args, { timeout: 120000 }); if (fs.existsSync(salida)) return; } catch (e) { /* prueba el siguiente */ }
   }
   throw new Error('No hay con qué unir los PDF en el servidor. Instala poppler-utils (apt-get install -y poppler-utils).');
 }
-api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => {
+api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => _enColaDocs(async () => {   /* fase2-async-v1 */
   /* elaborado-iva-v1 */
   const _uEC = exigirCobranza(token);
   const c = db.prepare('SELECT * FROM cobranza WHERE id=?').get(idCuenta);
@@ -3818,7 +3831,7 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => {
   const xlsx = path.join(DIR_EC, base + '.xlsx');
   fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
   try {
-    execFileSync('python3', [path.join(__dirname, 'generar-estado-cuenta.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
+    await execFileP('python3', [path.join(__dirname, 'generar-estado-cuenta.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
   } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
@@ -3829,11 +3842,11 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => {
       /* Logos nítidos: sin comprimir con pérdida ni reducir la resolución de las imágenes (LibreOffice 7.4 o más nuevo). */
       try {
         if (fs.existsSync(pdfEsperado)) fs.unlinkSync(pdfEsperado);
-        execFileSync('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'),
+        await execFileP('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'),
                      { encoding: 'utf8', timeout: 120000 });
         if (!fs.existsSync(pdfEsperado)) throw new Error('sin PDF');
       } catch (e1) {
-        execFileSync('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });     // LibreOffice más viejo: PDF normal
+        await execFileP('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });     // LibreOffice más viejo: PDF normal
       }
     } catch (e) {
       throw new Error('No se pudo generar el PDF (¿está instalado LibreOffice?): ' + String(e.stderr || e.message).slice(0, 300));
@@ -3845,13 +3858,13 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => {
       for (const sv of datos.servicios) {
         try {
           const r = path.join(DIR_PDF, String(sv.folio).replace(/[^A-Za-z0-9-]/g, '') + '.pdf');
-          _pdfReporteSync(sv.folio, r);
+          await _pdfReporteCompleto(sv.folio, r);
           if (fs.existsSync(r)) partes.push(r); else faltan.push(sv.folio);
         } catch (e) { faltan.push(sv.folio); }
       }
       if (partes.length > 1) {
         const conAnexos = path.join(DIR_EC, base + '-con-reportes.pdf');
-        unePdf(partes, conAnexos);
+        await unePdf(partes, conAnexos);
         return { url: '/descargar/estado-cuenta/' + base + '-con-reportes.pdf', anexados: partes.length - 1, faltan };
       }
       return { url: '/descargar/estado-cuenta/' + base + '.pdf', anexados: 0, faltan };
@@ -3859,7 +3872,7 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => {
     return { url: '/descargar/estado-cuenta/' + base + '.pdf' };
   }
   return { url: '/descargar/estado-cuenta/' + base + '.xlsx' };
-};
+});
 app.get('/descargar/estado-cuenta/:archivo', (req, res) => {
   const f = path.join(DIR_EC, path.basename(req.params.archivo));
   if (!/\.(xlsx|pdf)$/.test(f) || !fs.existsSync(f)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
@@ -4001,13 +4014,16 @@ app.use('/api', (req, res, next) => {
 });
 /* /permisos-fase2-v1 (despachador) */
 
-app.post('/api/:fn', (req, res) => {
+app.post('/api/:fn', async (req, res) => {   /* fase2-async-v1 */
   const fn = api[req.params.fn];
   if (!fn) return res.json({ __error: 'Función no encontrada: ' + req.params.fn });
   try {
     const args = Array.isArray(req.body) ? req.body : [];
     if (!FN_MONITOR.has(req.params.fn) && esMonitor(args)) throw new Error('Este usuario es solo monitor del calendario.');
-    res.json(_costosFiltra(req.params.fn, args[0], fn.apply(null, _mayusArgs(req.params.fn, args))));   /* seguridad-v1: costos */
+    /* fase2-async-v1: await da el mismo valor si la función es síncrona y espera la promesa si es async.
+       El contexto de _permAls (AsyncLocalStorage) sigue vivo después del await; el filtro de costos se aplica al valor ya resuelto. */
+    const r = await fn.apply(null, _mayusArgs(req.params.fn, args));
+    res.json(_costosFiltra(req.params.fn, args[0], r));   /* seguridad-v1: costos */
   } catch (e) {
     res.json({ __error: e.message });
   }
@@ -5182,7 +5198,7 @@ api.polizaReporteMensualGuardar = (token, idPoliza, mes, payload) => {
   _rmGuardaBorrador(u, p, mes, payload);
   return { ok: true };
 };
-api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => {
+api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => _enColaDocs(async () => {   /* fase2-async-v1 */
   const u = _pzExigirVer(token);
   const p = _rmPoliza(idPoliza);
   if (!/^\d{4}-\d{2}$/.test(String(mes))) throw new Error('Mes no válido.');
@@ -5201,7 +5217,7 @@ api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => {
   const base = fila.id, tmp = path.join(DIR_RM, '.' + base + '.json'), xlsx = path.join(DIR_RM, base + '.xlsx'), pdf = path.join(DIR_RM, base + '.pdf');
   fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
   try {
-    execFileSync('python3', [path.join(__dirname, 'generar-reporte-mensual.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
+    await execFileP('python3', [path.join(__dirname, 'generar-reporte-mensual.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
   } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
@@ -5209,10 +5225,10 @@ api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => {
   try {
     if (fs.existsSync(pdf)) fs.unlinkSync(pdf);
     try {
-      execFileSync('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'), { encoding: 'utf8', timeout: 120000 });
+      await execFileP('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'), { encoding: 'utf8', timeout: 120000 });
       if (!fs.existsSync(pdf)) throw new Error('sin PDF');
     } catch (e1) {
-      execFileSync('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });
+      await execFileP('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });
     }
   } catch (e) {
     throw new Error('No se pudo generar el PDF (¿está instalado LibreOffice?): ' + String(e.stderr || e.message).slice(0, 300));
@@ -5220,7 +5236,7 @@ api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => {
   const urlPdf = '/descargar/reporte-mensual/' + base + '.pdf', urlXlsx = '/descargar/reporte-mensual/' + base + '.xlsx';
   db.prepare('UPDATE reportes_mensuales SET elaborado_por=?, fecha_generado=?, url_pdf=?, url_xlsx=? WHERE id=?').run(u.nombre || '', _hoyMx(), urlPdf, urlXlsx, fila.id);
   return { ok: true, urlPdf, urlXlsx };
-};
+});
 api.polizaReporteMensualMarcarEnviado = (token, idPoliza, mes) => {
   const u = _pzExigirVer(token);
   const p = _rmPoliza(idPoliza);
