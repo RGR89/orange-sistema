@@ -6,6 +6,13 @@
  **********************************************************************/
 const express = require('express');
 const fs = require('fs');
+/* fase2-storage-v1: todo archivo del sistema (cotizaciones, PDFs, fotos, facturas, NAS…) pasa por lib/storage.js.
+   Claves 'área/ruta' (p. ej. 'pdfs/OE-0295.pdf', 'nas/Cliente/01. PROYECTO'); _ruta() da la ruta real en disco
+   solo para lo que la necesita (python3, soffice, res.download, express.static, generadores de PDF). */
+const storage = require('./lib/storage');
+const _ruta = (...tramos) => storage.rutaLocal(storage.clave(...tramos));
+/* Clave de un archivo pedido por URL: solo el nombre, nunca '.', '..' ni subcarpetas. null = no válido. */
+function _kDescarga(area, archivo) { const n = path.basename(String(archivo || '')); return (!n || n === '.' || n === '..') ? null : storage.clave(area, n); }
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 /* fase2-async-v1: los programas externos (python3, soffice, pdfunite…) corren SIN bloquear el event loop. */
@@ -696,13 +703,13 @@ api.setConfiguracion = (token, obj) => {
  * El generador es Python (openpyxl) porque es lo único que rellena la
  * plantilla conservando logo, imágenes, celdas combinadas y formato de
  * impresión. server.js solo le pasa los datos y le pide el archivo. */
-const DIR_COT = path.join(__dirname, 'cotizaciones');
+const DIR_COT = storage.rutaLocal('cotizaciones');   /* fase2-storage-v1 */
 /* aplicar-cotizador-mejoras */
 /* aplicar-cotizador-uso-diario */
 api.exportarCotizacion = (token, id, formato) => _enColaDocs(async () => {   /* fase2-async-v1 */
   const u = exigir(token);
   const c = api.getCotizacion(token, id);
-  if (!fs.existsSync(DIR_COT)) fs.mkdirSync(DIR_COT, { recursive: true });
+  await storage.asegurarCarpeta('cotizaciones');   /* fase2-storage-v1 */
 
   const plantilla = path.join(__dirname, 'plantilla-cotizacion.xlsx');
   if (!fs.existsSync(plantilla)) throw new Error('Falta plantilla-cotizacion.xlsx en /root/orange-local/');
@@ -716,27 +723,27 @@ api.exportarCotizacion = (token, id, formato) => _enColaDocs(async () => {   /* 
     descripcion: c.descripcion, ivaPct: c.iva_pct, moneda: c.moneda || 'MXN', plantilla,
     condiciones: cond, notasProyecto: cond.notasProyecto, notas: c.notas || '' /* cotizacion-notas-v1 */, bloques: c.bloques
   };
-  const tmp = path.join(DIR_COT, '.' + c.id + '.json');
-  const salida = path.join(DIR_COT, c.id + '.xlsx');
-  fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
+  const kTmp = storage.clave('cotizaciones', '.' + c.id + '.json'), tmp = storage.rutaLocal(kTmp);
+  const salida = _ruta('cotizaciones', c.id + '.xlsx');
+  await storage.guardarArchivo(kTmp, JSON.stringify(datos), { encoding: 'utf8' });
   try {
     await execFileP('python3', [path.join(__dirname, 'generar-cotizacion.py'), tmp, salida],
                  { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
-  } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
+  } finally { await storage.eliminarArchivo(kTmp); }
 
   db.prepare('UPDATE cotizaciones SET ruta_archivo=?, fecha_generado=? WHERE id=?')
     .run(salida, _ahoraMx(), c.id);
   if (formato === 'pdf') {
     /* PDF: se convierte el mismo Excel con LibreOffice, así sale idéntico a la plantilla. */
-    const pdf = path.join(DIR_COT, c.id + '.pdf');
+    const kPdf = storage.clave('cotizaciones', c.id + '.pdf');
     try {
-      if (fs.existsSync(pdf)) fs.unlinkSync(pdf);
+      await storage.eliminarArchivo(kPdf);
       await execFileP('soffice', ['-env:UserInstallation=file://' + path.join(DIR_COT, '.lo'), '--headless', '--convert-to', 'pdf', '--outdir', DIR_COT, salida],
                    { encoding: 'utf8', timeout: 120000 });
-      if (!fs.existsSync(pdf)) throw new Error('LibreOffice no generó el PDF');
-      try { await execFileP('python3', [path.join(__dirname, 'enlace-pdf.py'), pdf], { encoding: 'utf8', timeout: 30000 }); } catch (e) { /* sin enlace, el PDF sirve igual */ }
+      if (!(await storage.existeArchivo(kPdf))) throw new Error('LibreOffice no generó el PDF');
+      try { await execFileP('python3', [path.join(__dirname, 'enlace-pdf.py'), storage.rutaLocal(kPdf)], { encoding: 'utf8', timeout: 30000 }); } catch (e) { /* sin enlace, el PDF sirve igual */ }
     } catch (e) {
       throw new Error('No se pudo generar el PDF (¿está instalado LibreOffice?): ' + String(e.stderr || e.message).slice(0, 300));
     }
@@ -755,14 +762,17 @@ api.exportarCotizacion = (token, id, formato) => _enColaDocs(async () => {   /* 
      · Adentro: 01 COTIZACION (PDF y Excel de las cotizaciones autorizadas) · 02 PROYECTO · 03 COMPRAS · 04 SALIDAS · 05 FACTURAS.
      · La 1a vez de cada cliente se pregunta cuál es su carpeta y se guarda en clientes.carpeta_nas.
    Seguridad: si /mnt/operacion no es un montaje real, NO se crea nada (no se llena el disco del servidor). */
-const NAS_MONTAJE = process.env.OD_NAS_MONTAJE || '/mnt/operacion';
-const NAS_BASE = path.join(NAS_MONTAJE, '01 Orange Domotics Operaciones');
+/* fase2-storage-v1: el montaje y la base del NAS se definen en lib/storage.js (misma variable OD_NAS_MONTAJE, mismo
+   valor por omisión). Aquí todo se maneja con claves 'nas/<ruta relativa>'; carpeta_nas en la BD sigue siendo la ruta relativa. */
+const NAS_MONTAJE = storage.NAS_MONTAJE;
+const _nasK = rel => storage.clave('nas', rel);
+const _nasRel = k => String(k).replace(/^nas(\/|$)/, '');
 const NAS_WIN = process.env.OD_NAS_WIN || '\\\\192.168.88.69\\NAS.ORANGE\\OPERACION\\01 Orange Domotics Operaciones';
 const NAS_SUBS = ['01 COTIZACION', '02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS'];   /* proyecto-carpeta-nas-reportes-v1: antes 02 PROYECTO */
-function _nasMigra02(raiz) {   /* 02 PROYECTO → 02 REPORTES en las carpetas que ya existían */
+function _nasMigra02(kRaiz) {   /* 02 PROYECTO → 02 REPORTES en las carpetas que ya existían */
   try {
-    const vieja = path.join(raiz, '02 PROYECTO'), nueva = path.join(raiz, '02 REPORTES');
-    if (fs.existsSync(vieja) && !fs.existsSync(nueva)) { fs.renameSync(vieja, nueva); console.log('[carpeta-nas] 02 PROYECTO → 02 REPORTES en', path.relative(NAS_BASE, raiz)); }
+    const vieja = storage.clave(kRaiz, '02 PROYECTO'), nueva = storage.clave(kRaiz, '02 REPORTES');
+    if (storage.existeArchivoSync(vieja) && !storage.existeArchivoSync(nueva)) { storage.moverSync(vieja, nueva); console.log('[carpeta-nas] 02 PROYECTO → 02 REPORTES en', _nasRel(kRaiz)); }
   } catch (e) { console.error('[carpeta-nas] renombrar 02:', e.message); }
 }
 (function nasColumnas() {
@@ -773,15 +783,9 @@ function _nasMigra02(raiz) {   /* 02 PROYECTO → 02 REPORTES en las carpetas qu
     } catch (e) { console.error('[carpeta-nas] columna en ' + t + ':', e.message); }
   }
 })();
-/* proyecto-carpeta-nas-permisos-v1: lo que crea el sistema queda abierto a todos los usuarios del NAS */
-function _nasPermiso(p, esDir) { try { fs.chmodSync(p, esDir ? 0o777 : 0o666); } catch (e) { console.error('[carpeta-nas] permiso:', e.message); } }
-function _nasMontado() {
-  try {
-    const mi = fs.readFileSync('/proc/self/mountinfo', 'utf8').split('\n');
-    const montado = mi.some(l => (l.split(' ')[4] || '') === NAS_MONTAJE);
-    return montado && fs.existsSync(NAS_BASE) && fs.statSync(NAS_BASE).isDirectory();
-  } catch (e) { return false; }
-}
+/* proyecto-carpeta-nas-permisos-v1: lo que crea el sistema queda abierto a todos los usuarios del NAS
+   (fase2-storage-v1: ahora con { abierta: true } / { abierto: true } en las funciones de storage). */
+function _nasMontado() { return storage.nasMontado(); }
 function _nasExige() { if (!_nasMontado()) throw new Error('El NAS no está disponible en este momento (no se ve la carpeta de Operaciones). El proyecto no se afecta; intenta de nuevo más tarde.'); }
 function _nasLimpio(s, max) {
   let t = String(s || '').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -804,22 +808,20 @@ function _nasTitulo(s) {
     return W.charAt(0) + W.slice(1).toLowerCase();
   }).join(' '), 80);
 }
-function _nasDirs(dir) {
+function _nasDirs(kDir) {
   try {
-    return fs.readdirSync(dir, { withFileTypes: true })
-      .filter(d => d.isDirectory() && !/^[@#.~_$]/.test(d.name))
-      .map(d => d.name);
+    return storage.listarSync(kDir, { soloCarpetas: true }).filter(n => !/^[@#.~_$]/.test(n));
   } catch (e) { return []; }
 }
 function _nasDestinoCliente(carpetaCliente) {
-  const dir = path.join(NAS_BASE, carpetaCliente);
+  const dir = _nasK(carpetaCliente);
   const subs = _nasDirs(dir);
   const pro = subs.find(n => n.toUpperCase() === 'PROYECTOS');
   const cue = subs.find(n => n.toUpperCase() === 'CUENTAS');
-  const dest = pro ? path.join(dir, pro) : dir;
+  const dest = pro ? storage.clave(dir, pro) : dir;
   let ultimo = 0;
   _nasDirs(dest).forEach(n => { const m = n.match(/^\s*(\d{1,4})\s*[.\-)]/); if (m) ultimo = Math.max(ultimo, parseInt(m[1], 10)); });
-  return { dir, dest, relDest: path.relative(NAS_BASE, dest), tieneProyectos: !!pro, tieneCuentas: !!cue, ultimo };
+  return { dir, dest, relDest: _nasRel(dest), tieneProyectos: !!pro, tieneCuentas: !!cue, ultimo };
 }
 function _nasConsec(n) { return n < 10 ? '0' + n : String(n); }
 function _nasRutaWin(rel) { return NAS_WIN + (rel ? '\\' + rel.split(path.sep).join('\\') : ''); }
@@ -842,18 +844,18 @@ function _nasDescripcion(p, cots) {
 }
 /* Guarda en 01 COTIZACION el PDF y el Excel de las cotizaciones autorizadas del proyecto que aún no estén. */
 async function _nasCopiaCots(token, rel, cots) {   /* fase2-async-v1 */
-  const dest = path.join(NAS_BASE, rel, NAS_SUBS[0]);
-  if (!fs.existsSync(dest)) { fs.mkdirSync(dest, { recursive: true }); _nasPermiso(dest, true); }
+  const dest = storage.clave('nas', rel, NAS_SUBS[0]);
+  await storage.asegurarCarpeta(dest, { abierta: true });
   const hechos = [], fallas = [];
   for (const c of cots) {
-    const yaEsta = fs.readdirSync(dest).some(n => n.toUpperCase().startsWith(c.id.toUpperCase() + ' ') || n.toUpperCase().startsWith(c.id.toUpperCase() + '.'));
+    const yaEsta = (await storage.listar(dest)).some(n => n.toUpperCase().startsWith(c.id.toUpperCase() + ' ') || n.toUpperCase().startsWith(c.id.toUpperCase() + '.'));
     if (yaEsta) continue;
     try {
       await api.exportarCotizacion(token, c.id, 'pdf');      /* genera el Excel y el PDF en cotizaciones/ */
       const nom = _nasLimpio(c.id + ' ' + (c.descripcion || ''), 110);
       for (const ext of ['.pdf', '.xlsx']) {
-        const src = path.join(DIR_COT, c.id + ext);
-        if (fs.existsSync(src)) { fs.copyFileSync(src, path.join(dest, nom + ext)); _nasPermiso(path.join(dest, nom + ext), false); }
+        const src = storage.clave('cotizaciones', c.id + ext);
+        if (await storage.existeArchivo(src)) await storage.copiarArchivo(src, storage.clave(dest, nom + ext), { abierto: true });
       }
       hechos.push(c.id);
     } catch (e) { fallas.push(c.id + ': ' + String(e.message || e).slice(0, 160)); }
@@ -864,12 +866,12 @@ function _nasEstado(p) {
   const rel = p.carpeta_nas || '';
   const r = { proyecto: p.id, montado: _nasMontado(), carpeta: rel || null, rutaWin: rel ? _nasRutaWin(rel) : null, existe: false, subs: [] };
   if (rel && r.montado) {
-    const abs = path.join(NAS_BASE, rel);
-    r.existe = fs.existsSync(abs);
-    if (r.existe) _nasMigra02(abs);
+    const k = _nasK(rel);
+    r.existe = storage.existeArchivoSync(k);
+    if (r.existe) _nasMigra02(k);
     if (r.existe) r.subs = NAS_SUBS.map(s => {
       let n = null;
-      try { n = fs.readdirSync(path.join(abs, s)).filter(x => !/^[@#.~]/.test(x)).length; } catch (e) { n = null; }
+      try { n = storage.listarSync(storage.clave(k, s)).filter(x => !/^[@#.~]/.test(x)).length; } catch (e) { n = null; }
       return { nombre: s, archivos: n };
     });
   }
@@ -879,18 +881,18 @@ async function _nasCrea(token, p, cots, carpetaCliente, nombreProyecto, u) {   /
   _nasExige();
   const cliDir = _nasLimpio(carpetaCliente, 80);
   if (!cliDir) throw new Error('Falta el nombre de la carpeta del cliente.');
-  const absCli = path.join(NAS_BASE, cliDir);
-  if (path.dirname(absCli) !== NAS_BASE) throw new Error('Nombre de carpeta de cliente no válido.');
-  if (!fs.existsSync(absCli)) { fs.mkdirSync(absCli); _nasPermiso(absCli, true); }
+  const kCli = _nasK(cliDir);
+  if (storage.carpetaDe(kCli) !== 'nas') throw new Error('Nombre de carpeta de cliente no válido.');
+  if (!(await storage.existeArchivo(kCli))) await storage.crearCarpeta(kCli, { abierta: true });
   const d = _nasDestinoCliente(cliDir);
   const desc = _nasLimpio(String(nombreProyecto || _nasDescripcion(p, cots)).toUpperCase().replace(/^\s*\d{1,4}\s*[.\-)]\s*/, ''), 90);
   if (!desc) throw new Error('Falta el nombre de la carpeta del proyecto.');
   const nombre = _nasConsec(d.ultimo + 1) + '. ' + desc;
-  const abs = path.join(d.dest, nombre);
-  if (fs.existsSync(abs)) throw new Error('Ya existe la carpeta "' + nombre + '".');
-  fs.mkdirSync(abs); _nasPermiso(abs, true);
-  NAS_SUBS.forEach(s => { fs.mkdirSync(path.join(abs, s), { recursive: true }); _nasPermiso(path.join(abs, s), true); });
-  const rel = path.relative(NAS_BASE, abs);
+  const kProy = storage.clave(d.dest, nombre);
+  if (await storage.existeArchivo(kProy)) throw new Error('Ya existe la carpeta "' + nombre + '".');
+  await storage.crearCarpeta(kProy, { abierta: true });
+  for (const s of NAS_SUBS) await storage.asegurarCarpeta(storage.clave(kProy, s), { abierta: true });
+  const rel = _nasRel(kProy);
   db.prepare('UPDATE proyectos SET carpeta_nas=? WHERE id=?').run(rel, p.id);
   if (p.id_cliente) db.prepare('UPDATE clientes SET carpeta_nas=? WHERE id=?').run(cliDir, p.id_cliente);
   const cop = await _nasCopiaCots(token, rel, cots);
@@ -903,14 +905,14 @@ api.nasPreparar = async (token, ref) => {   /* fase2-async-v1 */
   const u = exigir(token);
   const { p, cli, cots } = _nasProyDe(ref);
   if (!_nasMontado()) return { estado: 'sinNas', proyecto: p.id };
-  if (p.carpeta_nas && fs.existsSync(path.join(NAS_BASE, p.carpeta_nas))) {
+  if (p.carpeta_nas && await storage.existeArchivo(_nasK(p.carpeta_nas))) {
     const cop = await _nasCopiaCots(token, p.carpeta_nas, cots);
     return Object.assign(_nasEstado(p), { estado: 'yaTiene', copiadas: cop.hechos, fallas: cop.fallas });
   }
   const nombreCli = (cli && cli.nombre) || p.cliente || '';
   const guardada = cli && cli.carpeta_nas;
-  if (guardada && fs.existsSync(path.join(NAS_BASE, guardada))) return _nasCrea(token, p, cots, guardada, null, u);
-  const todas = _nasDirs(NAS_BASE);
+  if (guardada && await storage.existeArchivo(_nasK(guardada))) return _nasCrea(token, p, cots, guardada, null, u);
+  const todas = _nasDirs('nas');
   const objetivo = _nasNorm(nombreCli), tk = objetivo.split(' ').filter(x => x.length > 1);
   const opciones = todas.map(n => {
     const nn = _nasNorm(n), t2 = nn.split(' ').filter(x => x.length > 1);
@@ -934,7 +936,7 @@ api.nasDestino = (token, carpetaCliente) => {
   exigir(token); _nasExige();
   const cliDir = _nasLimpio(carpetaCliente, 80);
   if (!cliDir) return { existe: false, consecutivo: '01', relDest: '' };
-  const existe = fs.existsSync(path.join(NAS_BASE, cliDir));
+  const existe = storage.existeArchivoSync(_nasK(cliDir));
   if (!existe) return { existe: false, consecutivo: '01', relDest: cliDir, rutaWin: _nasRutaWin(cliDir) };
   const d = _nasDestinoCliente(cliDir);
   return { existe: true, tieneProyectos: d.tieneProyectos, consecutivo: _nasConsec(d.ultimo + 1), relDest: d.relDest, rutaWin: _nasRutaWin(d.relDest) };
@@ -942,7 +944,7 @@ api.nasDestino = (token, carpetaCliente) => {
 api.nasCrearCarpeta = async (token, ref, carpetaCliente, nombreProyecto) => {   /* fase2-async-v1 */
   const u = exigir(token);
   const { p, cots } = _nasProyDe(ref);
-  if (p.carpeta_nas && _nasMontado() && fs.existsSync(path.join(NAS_BASE, p.carpeta_nas)))
+  if (p.carpeta_nas && _nasMontado() && await storage.existeArchivo(_nasK(p.carpeta_nas)))
     return Object.assign(_nasEstado(p), { estado: 'yaTiene' });
   return _nasCrea(token, p, cots, carpetaCliente, nombreProyecto, u);
 };
@@ -960,33 +962,33 @@ api.nasEstadoProyecto = (token, idProyecto) => {
      04 SALIDAS  ← PDF de cada orden de salida del proyecto    (OS-0171.pdf)
      05 FACTURAS ← PDF y XML de cada factura del proyecto      (OD-617 Factura de pago total.pdf / .xml)
    "Ya está en el NAS" = en esa subcarpeta hay un archivo que empieza con el folio. No borra nada del NAS. */
-function _nasYaEsta(dir, clave, ext) {
+function _nasYaEsta(kDir, clave, ext) {
   try {
     const K = clave.toUpperCase();
-    return fs.readdirSync(dir).find(n => { const N = n.toUpperCase(); return (N.startsWith(K + ' ') || N.startsWith(K + '.')) && (!ext || path.extname(N) === ext.toUpperCase()); }) || null;
+    return storage.listarSync(kDir).find(n => { const N = n.toUpperCase(); return (N.startsWith(K + ' ') || N.startsWith(K + '.')) && (!ext || path.extname(N) === ext.toUpperCase()); }) || null;
   } catch (e) { return null; }
 }
 function _nasDocsProyecto(p) {
   const out = [];
   db.prepare("SELECT folio, fecha, tipo_trabajo FROM reportes WHERE id_proyecto=? AND COALESCE(eliminado,0)=0 AND COALESCE(folio,'')<>'' ORDER BY fecha, folio").all(p.id).forEach(r => {   /* proyecto-carpeta-nas-reportes-v1 */
-    out.push({ grupo: '02 REPORTES', clave: r.folio, tipo: 'reporte', etiqueta: r.folio + (r.tipo_trabajo ? ' · ' + r.tipo_trabajo : ''), nombre: r.folio, fecha: r.fecha, anulada: false, archivos: [path.join(DIR_PDF, String(r.folio).replace(/[^A-Za-z0-9-]/g, '') + '.pdf')] });
+    out.push({ grupo: '02 REPORTES', clave: r.folio, tipo: 'reporte', etiqueta: r.folio + (r.tipo_trabajo ? ' · ' + r.tipo_trabajo : ''), nombre: r.folio, fecha: r.fecha, anulada: false, archivos: [storage.clave('pdfs', String(r.folio).replace(/[^A-Za-z0-9-]/g, '') + '.pdf')] });
   });
   const ent = db.prepare("SELECT id_orden, MAX(id_proveedor) AS prov, MIN(fecha) AS fecha, MIN(COALESCE(anulada,0)) AS anu FROM entradas WHERE id_proyecto=? AND COALESCE(id_orden,'')<>'' AND COALESCE(tipo_entrada,'') NOT LIKE 'Devoluci%' GROUP BY id_orden ORDER BY id_orden").all(p.id);
   ent.forEach(o => {
     let prov = ''; try { const r = o.prov && db.prepare('SELECT nombre FROM proveedores WHERE id=?').get(o.prov); prov = r ? r.nombre : ''; } catch (e) {}
     out.push({ grupo: '03 COMPRAS', clave: o.id_orden, tipo: 'entradas', etiqueta: o.id_orden + (prov ? ' · ' + prov : ''), nombre: o.id_orden + (prov ? ' ' + String(prov).toUpperCase() : ''),
-      fecha: o.fecha, anulada: !!o.anu, archivos: [path.join(DIR_PDF, o.id_orden + '.pdf')] });
+      fecha: o.fecha, anulada: !!o.anu, archivos: [storage.clave('pdfs', o.id_orden + '.pdf')] });
   });
   const sal = db.prepare("SELECT id_orden, MIN(fecha) AS fecha, MIN(COALESCE(anulada,0)) AS anu FROM salidas WHERE id_proyecto=? AND COALESCE(id_orden,'')<>'' GROUP BY id_orden ORDER BY id_orden").all(p.id);
-  sal.forEach(o => out.push({ grupo: '04 SALIDAS', clave: o.id_orden, tipo: 'salidas', etiqueta: o.id_orden, nombre: o.id_orden, fecha: o.fecha, anulada: !!o.anu, archivos: [path.join(DIR_PDF, o.id_orden + '.pdf')] }));
+  sal.forEach(o => out.push({ grupo: '04 SALIDAS', clave: o.id_orden, tipo: 'salidas', etiqueta: o.id_orden, nombre: o.id_orden, fecha: o.fecha, anulada: !!o.anu, archivos: [storage.clave('pdfs', o.id_orden + '.pdf')] }));
   db.prepare('SELECT * FROM documentos WHERE id_proyecto=? AND COALESCE(eliminado,0)=0 ORDER BY fecha, id').all(p.id).forEach(f => {
     const folio = ((f.serie ? f.serie + '-' : '') + (f.folio || '')).trim() || String(f.uuid || f.id).slice(0, 8);
     const arch = [];
     [f.archivo_pdf, f.archivo_xml].forEach(a => {
       if (!a) return;
-      const c = [path.join(DIR_FACT, String(f.id_proyecto || '').replace(/[^\w.-]/g, '_'), a)];
-      if (f.id_cobranza) c.push(path.join(DIR_FACT, String(f.id_cobranza).replace(/[^\w.-]/g, '_'), a));
-      arch.push(c.find(x => fs.existsSync(x)) || c[0]);
+      const c = [storage.clave('facturas', String(f.id_proyecto || '').replace(/[^\w.-]/g, '_'), a)];
+      if (f.id_cobranza) c.push(storage.clave('facturas', String(f.id_cobranza).replace(/[^\w.-]/g, '_'), a));
+      arch.push(c.find(x => storage.existeArchivoSync(x)) || c[0]);
     });
     out.push({ grupo: '05 FACTURAS', clave: folio, tipo: 'factura', etiqueta: folio + ' · ' + (f.tipo || 'Factura') + (arch.length > 1 ? ' (PDF y XML)' : ''), nombre: folio + ' ' + (f.tipo || 'Factura'), fecha: f.fecha, anulada: false, archivos: arch });
   });
@@ -997,8 +999,8 @@ function _nasRaizProyecto(idProyecto) {
   const p = db.prepare('SELECT * FROM proyectos WHERE id=?').get(idProyecto);
   if (!p) throw new Error('No encontré el proyecto ' + idProyecto);
   if (!p.carpeta_nas) throw new Error('El proyecto ' + idProyecto + ' aún no tiene carpeta en el NAS.');
-  const raiz = path.join(NAS_BASE, p.carpeta_nas);
-  if (!fs.existsSync(raiz)) throw new Error('No encuentro la carpeta del proyecto en el NAS.');
+  const raiz = _nasK(p.carpeta_nas);
+  if (!storage.existeArchivoSync(raiz)) throw new Error('No encuentro la carpeta del proyecto en el NAS.');
   _nasMigra02(raiz);
   return { p, raiz };
 }
@@ -1006,11 +1008,11 @@ api.nasPendientes = (token, idProyecto) => {
   exigir(token);
   const { p, raiz } = _nasRaizProyecto(idProyecto);
   const docs = _nasDocsProyecto(p).map(d => {
-    const dir = path.join(raiz, d.grupo);
+    const dir = storage.clave(raiz, d.grupo);
     const ya = d.archivos.every(a => !!_nasYaEsta(dir, d.clave, path.extname(a)));
-    const hay = d.archivos.length > 0 && d.archivos.every(a => fs.existsSync(a));
-    if (!hay && (d.tipo === 'entradas' || d.tipo === 'salidas')) { try { generarPdfOrden(db, d.tipo, d.clave, d.archivos[0]); } catch (e) {} }
-    if (!hay && d.tipo === 'reporte') { try { generarPdfReporte(db, d.clave, d.archivos[0]); } catch (e) {} }   /* lo prepara para cuando le den Mandar */
+    const hay = d.archivos.length > 0 && d.archivos.every(a => storage.existeArchivoSync(a));
+    if (!hay && (d.tipo === 'entradas' || d.tipo === 'salidas')) { try { generarPdfOrden(db, d.tipo, d.clave, storage.rutaLocal(d.archivos[0])); } catch (e) {} }
+    if (!hay && d.tipo === 'reporte') { try { generarPdfReporte(db, d.clave, storage.rutaLocal(d.archivos[0])); } catch (e) {} }   /* lo prepara para cuando le den Mandar */
     return { grupo: d.grupo, clave: d.clave, etiqueta: d.etiqueta, fecha: d.fecha, anulada: d.anulada, enNas: ya };
   });
   const porGrupo = {};
@@ -1023,17 +1025,18 @@ api.nasMandar = (token, idProyecto, claves) => {
   const quiero = new Set((claves || []).map(String));
   const hechos = [], fallas = [];
   _nasDocsProyecto(p).filter(d => quiero.has(d.grupo + '|' + d.clave)).forEach(d => {
-    const dir = path.join(raiz, d.grupo);
+    const dir = storage.clave(raiz, d.grupo);
     try {
-      if (!fs.existsSync(dir)) { fs.mkdirSync(dir, { recursive: true }); _nasPermiso(dir, true); }
+      storage.asegurarCarpetaSync(dir, { abierta: true });
       let n = 0;
       d.archivos.forEach(src => {
-        if (!fs.existsSync(src)) throw new Error('no encuentro el archivo en el sistema' + (d.tipo !== 'factura' ? ' (se está generando, intenta de nuevo en unos segundos)' : ''));
-        if (Date.now() - fs.statSync(src).mtimeMs < 3000) throw new Error('el PDF se está generando, intenta de nuevo en unos segundos');
+        const inf = storage.infoSync(src);
+        if (!inf) throw new Error('no encuentro el archivo en el sistema' + (d.tipo !== 'factura' ? ' (se está generando, intenta de nuevo en unos segundos)' : ''));
+        if (Date.now() - inf.modificadoMs < 3000) throw new Error('el PDF se está generando, intenta de nuevo en unos segundos');
         const ext = path.extname(src);
         const ya = _nasYaEsta(dir, d.clave, ext);
-        const dest = path.join(dir, ya || (_nasLimpio(d.nombre, 120) + ext));
-        fs.copyFileSync(src, dest); _nasPermiso(dest, false); n++;
+        const dest = storage.clave(dir, ya || (_nasLimpio(d.nombre, 120) + ext));
+        storage.copiarArchivoSync(src, dest, { abierto: true }); n++;
       });
       if (n) hechos.push(d.clave);
     } catch (e) { fallas.push(d.clave + ': ' + String(e.message || e).slice(0, 140)); }
@@ -1048,7 +1051,7 @@ api.nasMandar = (token, idProyecto, claves) => {
 api.exportarCatalogo = (token, id) => _enColaDocs(async () => {   /* fase2-async-v1 */
   exigir(token);
   const c = api.getCotizacion(token, id);
-  if (!fs.existsSync(DIR_COT)) fs.mkdirSync(DIR_COT, { recursive: true });
+  await storage.asegurarCarpeta('cotizaciones');   /* fase2-storage-v1 */
   const plantilla = path.join(__dirname, 'plantilla-cotizacion.xlsx');
   if (!fs.existsSync(plantilla)) throw new Error('Falta plantilla-cotizacion.xlsx en /root/orange-local/');
   const bloques = (c.bloques || []).map(b => ({
@@ -1056,14 +1059,14 @@ api.exportarCatalogo = (token, id) => _enColaDocs(async () => {   /* fase2-async
     partidas: (b.partidas || []).map(p => ({ marca: p.marca, modelo: p.modelo, descripcion: p.descripcion, cantidad: p.cantidad, unidad: p.unidad }))
   }));
   const datos = { id: c.id, fecha: c.fecha, ciudad: c.ciudad, cliente: c.cliente, atencion: c.atencion, descripcion: c.descripcion, plantilla, bloques };
-  const tmp = path.join(DIR_COT, '.' + c.id + '-catalogo.json');
-  const salida = path.join(DIR_COT, c.id + '-catalogo.xlsx');
-  fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
+  const kTmp = storage.clave('cotizaciones', '.' + c.id + '-catalogo.json'), tmp = storage.rutaLocal(kTmp);
+  const salida = _ruta('cotizaciones', c.id + '-catalogo.xlsx');
+  await storage.guardarArchivo(kTmp, JSON.stringify(datos), { encoding: 'utf8' });
   try {
     await execFileP('python3', [path.join(__dirname, 'generar-catalogo.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el catálogo: ' + String(e.stderr || e.message).slice(0, 400));
-  } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
+  } finally { await storage.eliminarArchivo(kTmp); }
   return { id: c.id, url: '/descargar/cotizacion/' + encodeURIComponent(c.id + '-catalogo') + '.xlsx' };
 });
 
@@ -1632,7 +1635,7 @@ api.registrarOrdenEntrada = (token, orden) => {
   });
   tx();
   let urlPdf = '';
-  try { generarPdfOrden(db, 'entradas', idOrden, path.join(DIR_PDF, idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
+  try { generarPdfOrden(db, 'entradas', idOrden, _ruta('pdfs', idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
   catch (e) { console.error('[' + idOrden + '] PDF no generado:', e.message); }
   return { idOrden, renglones: orden.lineas.length, cambiosDeCosto: cambios, urlPdf };
 };
@@ -1662,7 +1665,7 @@ api.registrarOrdenSalida = (token, orden) => {
   });
   tx();
   let urlPdf = '';
-  try { generarPdfOrden(db, 'salidas', idOrden, path.join(DIR_PDF, idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
+  try { generarPdfOrden(db, 'salidas', idOrden, _ruta('pdfs', idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
   catch (e) { console.error('[' + idOrden + '] PDF no generado:', e.message); }
   return { idOrden, renglones: orden.lineas.length, urlPdf };
 };
@@ -1791,11 +1794,11 @@ api.getDatosIniciales = (token) => {
  * Ahora se guardan en disco, junto a la base, y en link_fotos queda la
  * lista de rutas en JSON.
  */
-const DIR_FOTOS = path.join(__dirname, 'fotos');
+const DIR_FOTOS = storage.rutaLocal('fotos');   /* fase2-storage-v1 */
 const { generarPdfReporte } = require('./pdf-reporte');
 const { generarPdfOrden } = require('./pdf-orden');
-const DIR_PDF = path.join(__dirname, 'pdfs');
-if (!fs.existsSync(DIR_PDF)) fs.mkdirSync(DIR_PDF, { recursive: true });
+const DIR_PDF = storage.rutaLocal('pdfs');   /* fase2-storage-v1 */
+storage.asegurarCarpetaSync('pdfs');
 
 /* Agregar columna accesos_json a personal si no existe */
 try { db.exec("ALTER TABLE personal ADD COLUMN accesos_json TEXT"); } catch(e) {}
@@ -1805,8 +1808,8 @@ const MAX_BYTES_FOTO = 4 * 1024 * 1024;
 
 function guardarFotos(folio, fotos) {
   if (!Array.isArray(fotos) || !fotos.length) return [];
-  const carpeta = path.join(DIR_FOTOS, folio);
-  fs.mkdirSync(carpeta, { recursive: true });
+  const carpeta = storage.clave('fotos', folio);   /* fase2-storage-v1 */
+  storage.asegurarCarpetaSync(carpeta);
   const rutas = [];
   fotos.slice(0, MAX_FOTOS).forEach((f, i) => {
     if (!f || !f.base64) return;
@@ -1820,7 +1823,7 @@ function guardarFotos(folio, fotos) {
     /* El nombre lo pone el servidor a partir del folio, nunca el que mandó
        el navegador: un nombre con ../ escribiría fuera de la carpeta. */
     const archivo = String(i + 1) + '.' + ext;
-    fs.writeFileSync(path.join(carpeta, archivo), buf);
+    storage.guardarArchivoSync(storage.clave(carpeta, archivo), buf);
     rutas.push('/fotos/' + folio + '/' + archivo);
   });
   return rutas;
@@ -1885,7 +1888,7 @@ api.crearReporte = (token, datos) => {
      el reporte NO se pierde: queda guardado y el PDF se puede regenerar. */
   let urlPdf = '';
   try {
-    generarPdfReporte(db, folio, path.join(DIR_PDF, folio + '.pdf'));
+    generarPdfReporte(db, folio, _ruta('pdfs', folio + '.pdf'));
     urlPdf = '/pdfs/' + folio + '.pdf';
     db.prepare('UPDATE reportes SET url_pdf=? WHERE folio=?').run(urlPdf, folio);
   } catch (e) {
@@ -2278,7 +2281,7 @@ api.detalleCotizacionConsulta = (token, id) => {
 };
 
 /* consultas-excel-sat-v1 */
-const DIR_SAT = path.join(__dirname, 'cotizaciones-sat');
+const DIR_SAT = storage.rutaLocal('cotizaciones-sat');   /* fase2-storage-v1 */
 api.excelCotizacionConsulta = (token, id) => _enColaDocs(async () => {   /* fase2-async-v1 */
   const u = exigir(token);
   if (!(u.accesos && u.accesos.cotizacion)) throw new Error('Necesitas el permiso de Cotización para bajar precios.');
@@ -2290,17 +2293,17 @@ api.excelCotizacionConsulta = (token, id) => _enColaDocs(async () => {   /* fase
     return { cantidad: Number(p.cantidad) || 0, claveSat: _cu.claveSat, unidad: _cu.unidad, claveUnidad: String((_ku && _ku.clave_sat) || '').trim(), descripcion: p.descripcion || '', precio: Number(p.precio) || 0 };
   });
   if (!partidas.length) throw new Error('La cotización no tiene partidas.');
-  fs.mkdirSync(DIR_SAT, { recursive: true });
-  const tmp = path.join(DIR_SAT, c.id + '.json'), salida = path.join(DIR_SAT, c.id + ' SAT.xlsx');
-  fs.writeFileSync(tmp, JSON.stringify({ id: c.id, cliente: c.cliente || '', descripcion: c.descripcion || '', partidas }));
+  await storage.asegurarCarpeta('cotizaciones-sat');   /* fase2-storage-v1 */
+  const kTmp = storage.clave('cotizaciones-sat', c.id + '.json'), tmp = storage.rutaLocal(kTmp), salida = _ruta('cotizaciones-sat', c.id + ' SAT.xlsx');
+  await storage.guardarArchivo(kTmp, JSON.stringify({ id: c.id, cliente: c.cliente || '', descripcion: c.descripcion || '', partidas }));
   try { await execFileP('python3', [path.join(__dirname, 'generar-cotizacion-sat.py'), tmp, salida], { encoding: 'utf8', timeout: 60000 }); }
   catch (e) { throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(-300)); }
-  finally { try { fs.unlinkSync(tmp); } catch (e) {} }
+  finally { try { await storage.eliminarArchivo(kTmp); } catch (e) {} }
   return { url: '/descargar/cotizacion-sat/' + encodeURIComponent(c.id + ' SAT.xlsx') };
 });
 
 /* ═══════════ administrativo-facturas-v1: ADMINISTRATIVO (facturas de anticipo) ═══════════ */
-const DIR_FACT = path.join(__dirname, 'facturas');
+const DIR_FACT = storage.rutaLocal('facturas');   /* fase2-storage-v1 */
 db.exec(`CREATE TABLE IF NOT EXISTS documentos(
   id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, id_proyecto TEXT, id_cotizacion TEXT, id_cobranza TEXT,
   uuid TEXT, serie TEXT, folio TEXT, fecha TEXT, subtotal REAL, iva REAL, total REAL, rfc_receptor TEXT, moneda TEXT,
@@ -2526,10 +2529,10 @@ api.guardarFacturaAnticipo = (token, d) => {
   if (r.avisos.length && !d.confirmaDiferencia) throw new Error('Falta confirmar: ' + r.avisos.join(' '));
   const pdf = Buffer.from(String(d.pdfB64 || ''), 'base64'), xml = Buffer.from(String(d.xmlB64 || ''), 'base64');
   if (!pdf.length || pdf.slice(0, 5).toString() !== '%PDF-') throw new Error('El PDF no es válido (elige el PDF de la factura).');
-  const dir = path.join(DIR_FACT, String(d.idProyecto).replace(/[^\w.-]/g, '_'));
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = storage.clave('facturas', String(d.idProyecto).replace(/[^\w.-]/g, '_'));   /* fase2-storage-v1 */
+  storage.asegurarCarpetaSync(dir);
   const stem = [d.idProyecto, r.cot.id, r.pct === 70 ? 'anticipo' : r.pct === 100 ? 'total' : 'parcial', r.x.uuid].join('_').replace(/[^\w.-]/g, '_');
-  fs.writeFileSync(path.join(dir, stem + '.xml'), xml); fs.writeFileSync(path.join(dir, stem + '.pdf'), pdf);
+  storage.guardarArchivoSync(storage.clave(dir, stem + '.xml'), xml); storage.guardarArchivoSync(storage.clave(dir, stem + '.pdf'), pdf);
   const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   const info = db.prepare(`INSERT INTO documentos(tipo,id_proyecto,id_cotizacion,uuid,serie,folio,fecha,subtotal,iva,total,rfc_receptor,moneda,archivo_xml,archivo_pdf,sha_xml,sha_pdf,subido_por,fecha_subida)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run((r.resto ? 'Factura de finiquito' : _tipoDoc(r.pct)), d.idProyecto, r.cot.id, r.x.uuid, r.x.serie, r.x.folio, r.x.fecha, r.x.subtotal, r.x.iva, r.x.total, r.x.rfc, r.x.moneda,
@@ -2563,10 +2566,10 @@ api.quitarFactura = (token, id, motivo) => {
   if (!(u.accesos && u.accesos.personal)) throw new Error('Solo un administrador puede quitar una factura.');
   const f = db.prepare('SELECT * FROM documentos WHERE id=? AND COALESCE(eliminado,0)=0').get(id);
   if (!f) throw new Error('No encuentro esa factura.');
-  const dir = path.join(DIR_FACT, String(f.id_proyecto).replace(/[^\w.-]/g, '_')), dest = path.join(DIR_FACT, '_eliminadas');
-  fs.mkdirSync(dest, { recursive: true });
+  const dir = storage.clave('facturas', String(f.id_proyecto).replace(/[^\w.-]/g, '_')), dest = storage.clave('facturas', '_eliminadas');   /* fase2-storage-v1 */
+  storage.asegurarCarpetaSync(dest);
   const sello = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
-  [f.archivo_xml, f.archivo_pdf].forEach(n => { const o = path.join(dir, n); if (n && fs.existsSync(o)) fs.renameSync(o, path.join(dest, sello + '_' + n)); });
+  [f.archivo_xml, f.archivo_pdf].forEach(n => { if (!n) return; const o = storage.clave(dir, n); if (storage.existeArchivoSync(o)) storage.moverSync(o, storage.clave(dest, sello + '_' + n)); });
   db.prepare('UPDATE documentos SET eliminado=1, eliminado_por=?, fecha_eliminado=?, motivo_eliminado=? WHERE id=?').run(u.nombre || '', _ahoraMx(), String(motivo || ''), id);
   return { ok: true };
 };
@@ -3070,7 +3073,7 @@ app.get('/descargar/orden/:tipo/:folio', (req, res) => {
   const tipo = req.params.tipo === 'entradas' ? 'entradas' : 'salidas';
   const folio = String(req.params.folio || '').replace(/[^A-Za-z0-9-]/g, '');
   try {
-    const ruta = path.join(DIR_PDF, folio + '.pdf');
+    const ruta = _ruta('pdfs', folio + '.pdf');   /* fase2-storage-v1 */
     generarPdfOrden(db, tipo, folio, ruta);
     res.sendFile(ruta);
   } catch (e) {
@@ -3080,10 +3083,10 @@ app.get('/descargar/orden/:tipo/:folio', (req, res) => {
 app.get('/descargar/reporte/:folio', async (req, res) => {   /* fase2-async-v1 */
   const folio = String(req.params.folio || '').replace(/[^A-Za-z0-9-]/g, '');
   try {
-    const ruta = path.join(DIR_PDF, folio + '.pdf');
-    await _enColaDocs(() => _pdfReporteCompleto(folio, ruta));
+    const kRuta = storage.clave('pdfs', folio + '.pdf');   /* fase2-storage-v1 */
+    await _enColaDocs(() => _pdfReporteCompleto(folio, kRuta));
     db.prepare('UPDATE reportes SET url_pdf=? WHERE folio=?').run('/pdfs/' + folio + '.pdf', folio);
-    res.sendFile(ruta);
+    res.sendFile(storage.rutaLocal(kRuta));
   } catch (e) {
     res.status(404).send('No se pudo generar el PDF: ' + e.message);
   }
@@ -3096,7 +3099,7 @@ app.get('/descargar/reporte/:folio', async (req, res) => {   /* fase2-async-v1 *
  * (presupuesto + adicionales, con IVA) − pagos vigentes.
  * Los montos base se capturan SIN IVA y el sistema calcula el IVA.
  * La moneda es de la cuenta; si es USD cada pago lleva su tipo de cambio. */
-const DIR_EC = path.join(__dirname, 'estados-cuenta');
+const DIR_EC = storage.rutaLocal('estados-cuenta');   /* fase2-storage-v1 */
 const LEYENDA_IVA = pct => 'El sistema calcula el IVA (' + pct + '%) sobre el monto base; los importes de este estado de cuenta ya lo incluyen.';
 function exigirCobranza(token) {
   const u = exigir(token);
@@ -3534,7 +3537,7 @@ api.cobranzaRegistrarPago = (token, idCuenta, d) => {
   return { id };
 };
 /* cobranza-factura-v1: facturas ligadas a los pagos de Cobranza */
-const DIR_FACT_COB = path.join(__dirname, 'facturas');
+const DIR_FACT_COB = storage.rutaLocal('facturas');   /* fase2-storage-v1 */
 db.exec(`CREATE TABLE IF NOT EXISTS documentos(
   id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, id_proyecto TEXT, id_cotizacion TEXT, id_cobranza TEXT,
   uuid TEXT, serie TEXT, folio TEXT, fecha TEXT, subtotal REAL, iva REAL, total REAL, rfc_receptor TEXT, moneda TEXT,
@@ -3608,10 +3611,10 @@ api.cobranzaSubirFactura = (token, idCuenta, d) => {
   const dup = db.prepare('SELECT id_proyecto, id_cobranza FROM documentos WHERE uuid=? AND COALESCE(eliminado,0)=0').get(x.uuid);
   if (dup) throw new Error('Esa factura ya está registrada (UUID repetido) en ' + (dup.id_cobranza || dup.id_proyecto || '—') + '.');
   if (!pdf.length || pdf.slice(0, 5).toString() !== '%PDF-') throw new Error('El PDF no es válido (elige el PDF de la factura).');
-  const dir = path.join(DIR_FACT_COB, String(idCuenta).replace(/[^\w.-]/g, '_'));
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = storage.clave('facturas', String(idCuenta).replace(/[^\w.-]/g, '_'));   /* fase2-storage-v1 */
+  storage.asegurarCarpetaSync(dir);
   const stem = [idCuenta, 'factura', x.uuid].join('_').replace(/[^\w.-]/g, '_');
-  fs.writeFileSync(path.join(dir, stem + '.xml'), xml); fs.writeFileSync(path.join(dir, stem + '.pdf'), pdf);
+  storage.guardarArchivoSync(storage.clave(dir, stem + '.xml'), xml); storage.guardarArchivoSync(storage.clave(dir, stem + '.pdf'), pdf);
   const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   const info = db.prepare(`INSERT INTO documentos(tipo,id_proyecto,id_cotizacion,id_cobranza,uuid,serie,folio,fecha,subtotal,iva,total,rfc_receptor,moneda,archivo_xml,archivo_pdf,sha_xml,sha_pdf,subido_por,fecha_subida)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run('Factura', '', '', idCuenta, x.uuid, x.serie, x.folio, x.fecha, x.subtotal, x.iva, x.total, x.rfc, x.moneda,
@@ -3624,11 +3627,11 @@ api.cobranzaQuitarFactura = (token, id, motivo) => {
   const f = db.prepare('SELECT * FROM documentos WHERE id=? AND COALESCE(eliminado,0)=0').get(id);
   if (!f) throw new Error('No encuentro esa factura.');
   if (!f.id_cobranza) throw new Error('Esa factura es de un proyecto: se quita desde la pestaña Administrativo del proyecto.');
-  const dir = path.join(DIR_FACT_COB, String(f.id_cobranza).replace(/[^\w.-]/g, '_')), dest = path.join(DIR_FACT_COB, '_eliminadas');
-  fs.mkdirSync(dest, { recursive: true });
+  const dir = storage.clave('facturas', String(f.id_cobranza).replace(/[^\w.-]/g, '_')), dest = storage.clave('facturas', '_eliminadas');   /* fase2-storage-v1 */
+  storage.asegurarCarpetaSync(dest);
   const sello = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
   db.transaction(() => {
-    [f.archivo_xml, f.archivo_pdf].forEach(n => { const o = path.join(dir, n || ''); if (n && fs.existsSync(o)) fs.renameSync(o, path.join(dest, sello + '_' + n)); });
+    [f.archivo_xml, f.archivo_pdf].forEach(n => { if (!n) return; const o = storage.clave(dir, n); if (storage.existeArchivoSync(o)) storage.moverSync(o, storage.clave(dest, sello + '_' + n)); });
     db.prepare('UPDATE cobranza_pagos SET id_documento=NULL WHERE id_documento=?').run(id);
     db.prepare('UPDATE documentos SET eliminado=1, eliminado_por=?, fecha_eliminado=?, motivo_eliminado=? WHERE id=?').run(u.nombre || '', new Date().toISOString(), String(motivo || '').slice(0, 160), id);
   })();
@@ -3640,9 +3643,9 @@ app.get('/descargar/factura-cobranza/:id/:tipo', (req, res) => {
   const f = db.prepare('SELECT * FROM documentos WHERE id=? AND COALESCE(eliminado,0)=0').get(+req.params.id);
   if (!f) return res.status(404).send('No encuentro esa factura.');
   const n = req.params.tipo === 'xml' ? f.archivo_xml : f.archivo_pdf;
-  const p = path.join(DIR_FACT_COB, String(f.id_cobranza || f.id_proyecto || '').replace(/[^\w.-]/g, '_'), n || '');
-  if (!n || !fs.existsSync(p)) return res.status(404).send('El archivo no está en el servidor.');
-  res.download(p, n);
+  const k = n ? storage.clave('facturas', String(f.id_cobranza || f.id_proyecto || '').replace(/[^\w.-]/g, '_'), n) : null;   /* fase2-storage-v1 */
+  if (!k || !storage.existeArchivoSync(k)) return res.status(404).send('El archivo no está en el servidor.');
+  res.download(storage.rutaLocal(k), n);
 });
 api.cobranzaAnularPago = (token, idPago, motivo) => {
   const u = exigirCobranza(token);
@@ -3780,20 +3783,23 @@ api.cobranzaAnularPago = (token, idPago, motivo) => {
 };
 /* anexos-pdf-sync-v1: genera el PDF de un reporte COMPLETO antes de seguir (el generador escribe de forma asíncrona) */
 /* fase2-async-v1: antes _pdfReporteSync (execFileSync); ahora espera al proceso hijo sin bloquear. */
-async function _pdfReporteCompleto(folio, ruta) {
-  try { if (fs.existsSync(ruta)) fs.unlinkSync(ruta); } catch (e) { /* se sobrescribe */ }
-  await execFileP(process.execPath, ['-e', "const { db } = require('./db'); require('./pdf-reporte').generarPdfReporte(db, process.argv[1], process.argv[2]);", String(folio), ruta],
+/* fase2-storage-v1: recibe la CLAVE del PDF ('pdfs/REP-0001.pdf'), no la ruta. */
+async function _pdfReporteCompleto(folio, kRuta) {
+  try { await storage.eliminarArchivo(kRuta); } catch (e) { /* se sobrescribe */ }
+  await execFileP(process.execPath, ['-e', "const { db } = require('./db'); require('./pdf-reporte').generarPdfReporte(db, process.argv[1], process.argv[2]);", String(folio), storage.rutaLocal(kRuta)],
     { cwd: __dirname, timeout: 60000, maxBuffer: 10 * 1024 * 1024 });
-  if (!fs.existsSync(ruta) || fs.statSync(ruta).size < 200) throw new Error('El PDF de ' + folio + ' no quedó generado.');
+  const inf = await storage.info(kRuta);
+  if (!inf || inf.tamano < 200) throw new Error('El PDF de ' + folio + ' no quedó generado.');
 }
-async function unePdf(partes, salida) {   /* fase2-async-v1 */
+async function unePdf(kPartes, kSalida) {   /* fase2-async-v1 · fase2-storage-v1: recibe CLAVES */
+  const partes = kPartes.map(k => storage.rutaLocal(k)), salida = storage.rutaLocal(kSalida);
   const intentos = [
     ['pdfunite', [...partes, salida]],
     ['qpdf', ['--empty', '--pages', ...partes, '--', salida]],
     ['python3', ['-c', 'import sys\ntry:\n    from pypdf import PdfWriter\nexcept ImportError:\n    from PyPDF2 import PdfWriter\nw = PdfWriter()\nfor p in sys.argv[2:]:\n    w.append(p)\nw.write(sys.argv[1])', salida, ...partes]]
   ];
   for (const [cmd, args] of intentos) {
-    try { if (fs.existsSync(salida)) fs.unlinkSync(salida); await execFileP(cmd, args, { timeout: 120000 }); if (fs.existsSync(salida)) return; } catch (e) { /* prueba el siguiente */ }
+    try { await storage.eliminarArchivo(kSalida); await execFileP(cmd, args, { timeout: 120000 }); if (await storage.existeArchivo(kSalida)) return; } catch (e) { /* prueba el siguiente */ }
   }
   throw new Error('No hay con qué unir los PDF en el servidor. Instala poppler-utils (apt-get install -y poppler-utils).');
 }
@@ -3806,7 +3812,7 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => _enColaDocs(asy
   const pagos = db.prepare(`SELECT * FROM cobranza_pagos WHERE id_cobranza=? AND COALESCE(anulado,0)=0 ORDER BY fecha, id`).all(idCuenta);
   const plantilla = path.join(__dirname, 'plantilla-estado-cuenta.xlsx');
   if (!fs.existsSync(plantilla)) throw new Error('Falta plantilla-estado-cuenta.xlsx en /root/orange-local/');
-  if (!fs.existsSync(DIR_EC)) fs.mkdirSync(DIR_EC, { recursive: true });
+  await storage.asegurarCarpeta('estados-cuenta');   /* fase2-storage-v1 */
   const datos = {
     plantilla, fechaActualizacion: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }),
     cliente: cal.cliente, proyecto: cal.concepto, cotizacion: cal.tipo === 'mensual' ? (cal.cotizacion || '').slice(0, 60) : (cal.cotizacion || cal.ref),
@@ -3827,43 +3833,43 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => _enColaDocs(asy
                              tipo: p.tipo, comentario: p.comentario || '' }))
   };
   const base = 'ESTADO-DE-CUENTA-' + idCuenta;
-  const tmp = path.join(DIR_EC, '.' + idCuenta + '.json');
-  const xlsx = path.join(DIR_EC, base + '.xlsx');
-  fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
+  const kTmp = storage.clave('estados-cuenta', '.' + idCuenta + '.json'), tmp = storage.rutaLocal(kTmp);
+  const xlsx = _ruta('estados-cuenta', base + '.xlsx');
+  await storage.guardarArchivo(kTmp, JSON.stringify(datos), { encoding: 'utf8' });
   try {
     await execFileP('python3', [path.join(__dirname, 'generar-estado-cuenta.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
-  } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
+  } finally { await storage.eliminarArchivo(kTmp); }
   if (formato === 'pdf') {
     const lo = fmt => ['-env:UserInstallation=file://' + path.join(DIR_EC, '.lo'), '--headless', '--convert-to', fmt, '--outdir', DIR_EC, xlsx];
-    const pdfEsperado = path.join(DIR_EC, base + '.pdf');
+    const kPdfEsperado = storage.clave('estados-cuenta', base + '.pdf');
     try {
       /* Logos nítidos: sin comprimir con pérdida ni reducir la resolución de las imágenes (LibreOffice 7.4 o más nuevo). */
       try {
-        if (fs.existsSync(pdfEsperado)) fs.unlinkSync(pdfEsperado);
+        await storage.eliminarArchivo(kPdfEsperado);
         await execFileP('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'),
                      { encoding: 'utf8', timeout: 120000 });
-        if (!fs.existsSync(pdfEsperado)) throw new Error('sin PDF');
+        if (!(await storage.existeArchivo(kPdfEsperado))) throw new Error('sin PDF');
       } catch (e1) {
         await execFileP('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });     // LibreOffice más viejo: PDF normal
       }
     } catch (e) {
       throw new Error('No se pudo generar el PDF (¿está instalado LibreOffice?): ' + String(e.stderr || e.message).slice(0, 300));
     }
-    const pdfBase = path.join(DIR_EC, base + '.pdf');
+    const pdfBase = storage.clave('estados-cuenta', base + '.pdf');
     if (anexar && cal.tipo === 'mensual' && datos.servicios.length) {
       /* Anexos: el PDF de cada reporte vinculado, en orden, detrás del estado de cuenta. */
       const partes = [pdfBase], faltan = [];
       for (const sv of datos.servicios) {
         try {
-          const r = path.join(DIR_PDF, String(sv.folio).replace(/[^A-Za-z0-9-]/g, '') + '.pdf');
+          const r = storage.clave('pdfs', String(sv.folio).replace(/[^A-Za-z0-9-]/g, '') + '.pdf');
           await _pdfReporteCompleto(sv.folio, r);
-          if (fs.existsSync(r)) partes.push(r); else faltan.push(sv.folio);
+          if (await storage.existeArchivo(r)) partes.push(r); else faltan.push(sv.folio);
         } catch (e) { faltan.push(sv.folio); }
       }
       if (partes.length > 1) {
-        const conAnexos = path.join(DIR_EC, base + '-con-reportes.pdf');
+        const conAnexos = storage.clave('estados-cuenta', base + '-con-reportes.pdf');
         await unePdf(partes, conAnexos);
         return { url: '/descargar/estado-cuenta/' + base + '-con-reportes.pdf', anexados: partes.length - 1, faltan };
       }
@@ -3874,8 +3880,9 @@ api.cobranzaEstadoCuenta = (token, idCuenta, formato, anexar) => _enColaDocs(asy
   return { url: '/descargar/estado-cuenta/' + base + '.xlsx' };
 });
 app.get('/descargar/estado-cuenta/:archivo', (req, res) => {
-  const f = path.join(DIR_EC, path.basename(req.params.archivo));
-  if (!/\.(xlsx|pdf)$/.test(f) || !fs.existsSync(f)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const kf = _kDescarga('estados-cuenta', req.params.archivo);   /* fase2-storage-v1 */
+  if (!kf || !/\.(xlsx|pdf)$/.test(kf) || !storage.existeArchivoSync(kf)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const f = storage.rutaLocal(kf);
   /* cobranza-nombre-archivo-v1: ESTADO DE CUENTA - COT-(folio) - CLIENTE */
   let nombreDescarga = path.basename(f);
   try {
@@ -3896,9 +3903,9 @@ app.get('/descargar/estado-cuenta/:archivo', (req, res) => {
 
 /* consultas-excel-sat-v1 */
 app.get('/descargar/cotizacion-sat/:archivo', (req, res) => {
-  const f = path.join(DIR_SAT, path.basename(req.params.archivo));
-  if (!/\.xlsx$/.test(f) || !fs.existsSync(f)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
-  res.download(f);
+  const kf = _kDescarga('cotizaciones-sat', req.params.archivo);   /* fase2-storage-v1 */
+  if (!kf || !/\.xlsx$/.test(kf) || !storage.existeArchivoSync(kf)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  res.download(storage.rutaLocal(kf));
 });
 
 /* administrativo-facturas-v1: descarga de factura (requiere sesión) */
@@ -3908,14 +3915,15 @@ app.get('/descargar/factura/:id/:tipo', (req, res) => {
   const f = db.prepare('SELECT * FROM documentos WHERE id=? AND COALESCE(eliminado,0)=0').get(+req.params.id);
   if (!f) return res.status(404).send('No encuentro esa factura.');
   const n = req.params.tipo === 'xml' ? f.archivo_xml : f.archivo_pdf;
-  const p = path.join(DIR_FACT, String(f.id_proyecto).replace(/[^\w.-]/g, '_'), n || '');
-  if (!n || !fs.existsSync(p)) return res.status(404).send('El archivo no está en el servidor.');
-  res.download(p, n);
+  const k = n ? storage.clave('facturas', String(f.id_proyecto).replace(/[^\w.-]/g, '_'), n) : null;   /* fase2-storage-v1 */
+  if (!k || !storage.existeArchivoSync(k)) return res.status(404).send('El archivo no está en el servidor.');
+  res.download(storage.rutaLocal(k), n);
 });
 app.get('/descargar/cotizacion/:archivo', (req, res) => {
   res.set('Cache-Control', 'no-store'); /* cotizacion-refrescar-pdf-v1 */
-  const f = path.join(DIR_COT, path.basename(req.params.archivo));
-  if (!fs.existsSync(f)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const kf = _kDescarga('cotizaciones', req.params.archivo);   /* fase2-storage-v1 */
+  if (!kf || !storage.existeArchivoSync(kf)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const f = storage.rutaLocal(kf);
   if (req.query.ver) {   /* cotizacion-imprimir-v1: para imprimir se abre en el navegador, no se descarga */
     res.set('Content-Disposition', 'inline; filename="' + path.basename(f) + '"');
     return res.sendFile(f);
@@ -4191,7 +4199,7 @@ api.registrarDevolucion = (token, orden) => {
   });
   tx();
   let urlPdf = '';
-  try { generarPdfOrden(db, 'devolucion', idOrden, path.join(DIR_PDF, idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
+  try { generarPdfOrden(db, 'devolucion', idOrden, _ruta('pdfs', idOrden + '.pdf')); urlPdf = '/pdfs/' + idOrden + '.pdf'; }
   catch (e) { console.error('[' + idOrden + '] PDF no generado:', e.message); }
   return { idOrden, renglones: orden.lineas.length, urlPdf };
 };
@@ -4637,19 +4645,19 @@ try { db.exec('ALTER TABLE aviso_eventos ADD COLUMN archivo TEXT'); } catch (e) 
 try { db.exec('ALTER TABLE aviso_eventos ADD COLUMN creado_ms INTEGER'); } catch (e) { /* ya existe */ }
 function _avArchivo(tipo, ref) {
   let m;
-  if ((tipo === 'cot_enviada' || tipo === 'cot_autorizada') && (m = String(ref).match(/^cot:([^:]+):/))) return path.join(DIR_COT, path.basename(m[1]) + '.pdf');
-  if ((tipo === 'orden_entrada' || tipo === 'orden_salida') && (m = String(ref).match(/^ord:(.+)$/))) return path.join(DIR_PDF, path.basename(m[1]) + '.pdf');
-  if (tipo === 'reporte' && (m = String(ref).match(/^rep:(.+)$/))) return path.join(DIR_PDF, path.basename(m[1]) + '.pdf');
+  if ((tipo === 'cot_enviada' || tipo === 'cot_autorizada') && (m = String(ref).match(/^cot:([^:]+):/))) return _ruta('cotizaciones', path.basename(m[1]) + '.pdf');
+  if ((tipo === 'orden_entrada' || tipo === 'orden_salida') && (m = String(ref).match(/^ord:(.+)$/))) return _ruta('pdfs', path.basename(m[1]) + '.pdf');
+  if (tipo === 'reporte' && (m = String(ref).match(/^rep:(.+)$/))) return _ruta('pdfs', path.basename(m[1]) + '.pdf');
   return '';
 }
 /* ¿El PDF ya se puede mandar? 'si' | 'espera' | 'no' (sin archivo) */
 function _avListoArchivo(e) {
   if (!e.archivo) return 'no';
   const edad = Date.now() - (Number(e.creado_ms) || 0);
-  let st = null; try { st = fs.statSync(e.archivo); } catch (x) { st = null; }
+  const st = storage.infoSync(storage.claveDeRuta(e.archivo));   /* fase2-storage-v1: null si no existe */
   const esCot = /^cot_/.test(e.tipo);
-  if (st && Date.now() - st.mtimeMs >= 3000) {
-    if (!esCot || st.mtimeMs >= (Number(e.creado_ms) || 0) - 60000 || edad > 90000) return 'si';
+  if (st && Date.now() - st.modificadoMs >= 3000) {
+    if (!esCot || st.modificadoMs >= (Number(e.creado_ms) || 0) - 60000 || edad > 90000) return 'si';
   }
   return edad > 120000 ? (st ? 'si' : 'no') : 'espera';
 }
@@ -4686,7 +4694,9 @@ function _avGuardaIdCanal(canal, id) {
 /* Sube el archivo a Slack. Con hilo (ts) va como respuesta del mensaje; sin hilo, el texto va como comentario del archivo. */
 async function _avSubeArchivo(cfg, idCanal, archivo, comentario, ts) {
   const base = cfg.api_base || 'https://slack.com/api';
-  const buf = fs.readFileSync(archivo), nombre = path.basename(archivo);
+  const kArch = storage.claveDeRuta(archivo);   /* fase2-storage-v1 */
+  if (!kArch) throw new Error('El archivo no está en el almacenamiento del sistema: ' + path.basename(String(archivo || '')));
+  const buf = await storage.leerArchivo(kArch), nombre = path.basename(archivo);
   const r1 = await _avForm(base, 'files.getUploadURLExternal', cfg.token, { filename: nombre, length: String(buf.length) });
   if (!(r1.json && r1.json.ok)) throw new Error((r1.json && r1.json.error) || ('http_' + r1.status));
   const st = await _avSubeBytes(r1.json.upload_url, buf);
@@ -5083,10 +5093,10 @@ db.exec("CREATE TABLE IF NOT EXISTS reportes_mensuales_ti(id INTEGER PRIMARY KEY
 /* Condocasa y Acre nacen con reporte mensual (decisión de Rodolfo, 13/11/2026); Aurum no, de momento. */
 db.prepare("UPDATE polizas SET area='SISTEMAS / TI', reporte_mensual=1 WHERE reporte_mensual=0 AND UPPER(cliente) IN ('CONDOCASA','ACRE')").run();
 
-const DIR_RM = path.join(__dirname, 'reportes-mensuales');
-if (!fs.existsSync(DIR_RM)) fs.mkdirSync(DIR_RM, { recursive: true });
-const DIR_LOGOS_CLIENTE = path.join(__dirname, 'logos-clientes');
-if (!fs.existsSync(DIR_LOGOS_CLIENTE)) fs.mkdirSync(DIR_LOGOS_CLIENTE, { recursive: true });
+const DIR_RM = storage.rutaLocal('reportes-mensuales');   /* fase2-storage-v1 */
+storage.asegurarCarpetaSync('reportes-mensuales');
+const DIR_LOGOS_CLIENTE = storage.rutaLocal('logos-clientes');
+storage.asegurarCarpetaSync('logos-clientes');
 app.use('/logos-clientes', express.static(DIR_LOGOS_CLIENTE, { fallthrough: true, maxAge: '7d' }));
 
 /* primer día HÁBIL de un mes 'YYYY-MM' (hacia adelante desde el día 1); análoga a _pzHabilAnt/_pzRestaHabiles, que van hacia atrás */
@@ -5213,20 +5223,20 @@ api.polizaReporteMensualGenerar = (token, idPoliza, mes, payload) => _enColaDocs
   const filas = _rmArmaFilas(items, ti);
   const plantilla = path.join(__dirname, 'plantilla-reporte-mensual.xlsx');
   if (!fs.existsSync(plantilla)) throw new Error('Falta plantilla-reporte-mensual.xlsx en /root/orange-local/');
-  const datos = { plantilla, mes: _rmMesTexto(mes), area: p.area || '', logoCliente: path.join(DIR_LOGOS_CLIENTE, path.basename(cli.logo_url)), resumen: fila.resumen || '', elaboradoPor: u.nombre || '', filas };
-  const base = fila.id, tmp = path.join(DIR_RM, '.' + base + '.json'), xlsx = path.join(DIR_RM, base + '.xlsx'), pdf = path.join(DIR_RM, base + '.pdf');
-  fs.writeFileSync(tmp, JSON.stringify(datos), 'utf8');
+  const datos = { plantilla, mes: _rmMesTexto(mes), area: p.area || '', logoCliente: _ruta('logos-clientes', path.basename(cli.logo_url)), resumen: fila.resumen || '', elaboradoPor: u.nombre || '', filas };
+  const base = fila.id, kTmp = storage.clave('reportes-mensuales', '.' + base + '.json'), tmp = storage.rutaLocal(kTmp), xlsx = _ruta('reportes-mensuales', base + '.xlsx'), kPdf = storage.clave('reportes-mensuales', base + '.pdf');   /* fase2-storage-v1 */
+  await storage.guardarArchivo(kTmp, JSON.stringify(datos), { encoding: 'utf8' });
   try {
     await execFileP('python3', [path.join(__dirname, 'generar-reporte-mensual.py'), tmp, xlsx], { encoding: 'utf8', timeout: 60000 });
   } catch (e) {
     throw new Error('No se pudo generar el Excel: ' + String(e.stderr || e.message).slice(0, 400));
-  } finally { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); }
+  } finally { await storage.eliminarArchivo(kTmp); }
   const lo = fmt => ['-env:UserInstallation=file://' + path.join(DIR_RM, '.lo'), '--headless', '--convert-to', fmt, '--outdir', DIR_RM, xlsx];
   try {
-    if (fs.existsSync(pdf)) fs.unlinkSync(pdf);
+    await storage.eliminarArchivo(kPdf);
     try {
       await execFileP('soffice', lo('pdf:calc_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}'), { encoding: 'utf8', timeout: 120000 });
-      if (!fs.existsSync(pdf)) throw new Error('sin PDF');
+      if (!(await storage.existeArchivo(kPdf))) throw new Error('sin PDF');
     } catch (e1) {
       await execFileP('soffice', lo('pdf'), { encoding: 'utf8', timeout: 120000 });
     }
@@ -5253,14 +5263,15 @@ api.clienteLogoGuardar = (token, idCliente, dataUrl) => {
   if (!cli) throw new Error('No encuentro ese cliente.');
   const ext = m[1] === 'png' ? 'png' : 'jpg';
   const archivo = String(idCliente).replace(/[^A-Za-z0-9-]/g, '') + '.' + ext;
-  fs.writeFileSync(path.join(DIR_LOGOS_CLIENTE, archivo), Buffer.from(m[2], 'base64'));
+  storage.guardarArchivoSync(storage.clave('logos-clientes', archivo), Buffer.from(m[2], 'base64'));   /* fase2-storage-v1 */
   const logoUrl = '/logos-clientes/' + archivo;
   db.prepare('UPDATE clientes SET logo_url=? WHERE id=?').run(logoUrl, cli.id);
   return { ok: true, logoUrl };
 };
 app.get('/descargar/reporte-mensual/:archivo', (req, res) => {
-  const f = path.join(DIR_RM, path.basename(req.params.archivo));
-  if (!/\.(xlsx|pdf)$/.test(f) || !fs.existsSync(f)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const kf = _kDescarga('reportes-mensuales', req.params.archivo);   /* fase2-storage-v1 */
+  if (!kf || !/\.(xlsx|pdf)$/.test(kf) || !storage.existeArchivoSync(kf)) return res.status(404).send('No encuentro ese archivo. Genéralo de nuevo.');
+  const f = storage.rutaLocal(kf);
   res.download(f, 'REPORTE MENSUAL - ' + path.basename(f));
 });
 /* Detalle de póliza: área, si lleva reporte mensual y los últimos meses con su estatus derivado. */
