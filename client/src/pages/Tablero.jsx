@@ -1,210 +1,327 @@
-﻿import { useEffect, useState } from 'react';
-import { api, getToken } from '../api';
+﻿/* ═══════════ Tablero (React) ═══════════
+   Copia fiel de public/tablero.html con sus parches:
+   - diferencia-barra-v1: barra "Comprado contra cotizado" (odDifBarra) y colores dmas/dmenos sin rojo ni verde.
+   - cotizacion-moneda-v2: la venta autorizada aclara cuántas cotizaciones en dólares se convirtieron a pesos.
+   - tablero-acceso-directo-v1: un renglón de proyecto o de cotización abre su expediente.
+   - menu-oculto-v1 (gas-shim.js): quien no tiene permiso de Tablero entra directo a su primer módulo
+     permitido; si no tiene ninguno ve la tarjeta "Tu cuenta no tiene módulos asignados" con Cerrar sesión.
+   Los números salen todos de api.getTablero, que los calcula en vivo contra la base y recorta del lado del
+   servidor lo que el usuario no puede ver (cotizaciones/proyectos/almacén en null, valor del inventario en
+   null sin permiso de precios). Esta pantalla no hace cuentas propias y dibuja solo lo que llegó.
+   Las llamadas al servidor son EXACTAMENTE las de producción: getSesion, getTablero (y cerrarSesion en la
+   tarjeta sin módulos).
+   Diferencias a propósito: sin botón de tema (lo maneja el menú de la SPA); las ligas van a /app/…
+   (/app/proyectos?id=, /app/cotizaciones?id=, /app/cotizaciones). Producción no usa alert, confirm ni
+   prompt en esta pantalla; la lista de materiales bajo mínimo y los movimientos de almacén no tienen liga
+   en producción y aquí tampoco. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, getToken, setToken } from '../api';
+import './Tablero.css';
 
-const fmtMXN = (n) =>
-  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(Number(n) || 0);
+const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const msg = (e) => (e && e.message ? e.message : String(e == null ? '' : e));
 
-const fmtUSD = (n) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(n) || 0);
+/* Orden del menú de producción (gas-shim.js, menu-oculto-v1) y su ruta en la SPA. */
+const ORDEN = ['tablero', 'calendario', 'cotizacion', 'proyectos', 'almacen', 'inventario', 'reportes', 'consultas', 'cobranza', 'polizas', 'clientes', 'proveedores', 'personal', 'avisos'];
+const RUTA = { cotizacion: '/cotizaciones' };
+const rutaDe = (k) => RUTA[k] || '/' + k;
 
-function Kpi({ titulo, valor, sub, acento }) {
+/* diferencia-barra-v1: odDifBarra(cot, comp, impacto, chico) */
+function DifBarra({ cot, comp, impacto, chico }) {
+  cot = Number(cot) || 0; comp = Number(comp) || 0;
+  const f = pesos;
+  const MARCA = 80;   /* la rayita (lo cotizado) va al 80% del ancho; el 20% restante es para lo que excede */
+  let azul = 0, nar = 0, txt;
+  /* Diferencia a mostrar: la del servidor si viene (impacto de precio); si no, solo el excedente. */
+  const dif = (impacto != null) ? Number(impacto) || 0 : (comp > cot ? comp - cot : 0);
+  const cls = 'difB' + (chico ? ' ch' : '');
+  if (cot <= 0) {
+    if (comp <= 0) return <span className={cls}><span className="tx">—</span></span>;
+    nar = 100;
+    txt = <span className="mas">▲ {f.format(comp)} sin cotizar</span>;
+  } else {
+    azul = Math.min(comp, cot) / cot * MARCA;
+    if (comp > cot) nar = Math.min((comp - cot) / cot, 0.25) * MARCA;
+    const pct = comp / cot * 100;
+    const pctTx = (pct > 0 && pct < 1) ? '<1' : String(Math.round(pct));
+    if (comp <= 0) txt = 'Sin compras aún';
+    else {
+      txt = <>{pctTx}% comprado</>;
+      if (dif >= 1) txt = <>{pctTx}% comprado · <span className="mas">▲ {f.format(dif)} de más</span></>;
+      else if (dif <= -1) txt = <>{pctTx}% comprado · <span className="menos">▼ {f.format(-dif)} de menos</span></>;
+      else if (Math.abs(comp - cot) < 1) txt = '100% · exacto';
+    }
+  }
+  const t = 'Cotizado ' + f.format(cot) + ' · Comprado ' + f.format(comp) +
+    (dif >= 1 ? ' · Pagamos de más ' + f.format(dif) : dif <= -1 ? ' · Pagamos de menos ' + f.format(-dif) : '');
+  const naStyle = { left: (cot <= 0 ? 0 : MARCA) + '%', width: nar.toFixed(1) + '%' };
+  if (cot <= 0) naStyle.borderRadius = '99px';
   return (
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ fontSize: 12, color: 'var(--texto-2)', fontWeight: 600 }}>{titulo}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: acento || 'var(--texto)' }}>{valor}</div>
-      {sub && <div style={{ fontSize: 12, color: 'var(--texto-3)' }}>{sub}</div>}
-    </div>
+    <span className={cls} title={t}>
+      <span className="br">
+        {azul > 0 && <i style={{ width: azul.toFixed(1) + '%' }} />}
+        {nar > 0 && <i className="sb" style={naStyle} />}
+        {cot > 0 && <b />}
+      </span>
+      <span className="tx">{txt}</span>
+    </span>
   );
 }
 
-export default function Tablero({ usuario }) {
-  const [data, setData] = useState(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
+function Cifra({ k, v, p, clase }) {
+  return (
+    <div className="cifra"><div className="k">{k}</div>
+      <div className={'v ' + (clase || '')}>{v}</div>
+      <div className="p">{p}</div></div>
+  );
+}
+function Vacio({ t, s }) {
+  return <div className="vacio"><b>{t}</b>{s}</div>;
+}
 
-  async function cargar() {
-    setCargando(true);
-    setError('');
-    try {
-      const r = await api('getTablero', getToken());
-      setData(r);
-    } catch (e) {
-      setError(e.message || 'No se pudo cargar el tablero.');
-    } finally {
-      setCargando(false);
+export default function Tablero() {
+  const TOKEN = getToken();
+  const navigate = useNavigate();
+
+  const [d, setD] = useState(null);
+  const [puedeCot, setPuedeCot] = useState(false);
+  const [bajada, setBajada] = useState('Cargando…');
+  const [capa, setCapa] = useState('Cargando el tablero…');
+  const [falla, setFalla] = useState(null);
+  const [expirada, setExpirada] = useState(false);
+  const [sinModulos, setSinModulos] = useState(false);
+  const lienzoRef = useRef(null);
+
+  const ir = (ruta) => navigate(ruta);
+
+  /* ── Datos ── */
+  const cargar = useCallback(() => {
+    setFalla(null);
+    setCapa('Cargando el tablero…');
+    api('getTablero', TOKEN).then((r) => {
+      setD(r || {});
+      const C = r && r.cotizaciones, P = r && r.proyectos, A = r && r.almacen;
+      setBajada(!C && !P && !A ? 'Sin módulos habilitados'
+        : 'Actualizado ' + new Date().toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      setCapa('');
+    }, (e) => { setCapa(''); setFalla(msg(e)); });
+  }, [TOKEN]);
+
+  /* ── Sesión ── */
+  useEffect(() => {
+    if (!TOKEN) { setCapa(''); setExpirada(true); return; }
+    api('getSesion', TOKEN).then((res) => {
+      if (!res || res.error || !res.usuario) { setCapa(''); setExpirada(true); return; }
+      const u = res.usuario;
+      const acc = u.accesos || {};
+      /* El atajo de nueva cotización solo aparece si de verdad puede entrar:
+         un botón que lleva a una puerta cerrada es peor que no tenerlo. */
+      setPuedeCot(!!acc.cotizacion);
+      /* menu-oculto-v1: sin Tablero se va al primer módulo permitido */
+      if (acc.tablero === false && acc.calendario !== 'solo') {
+        for (let i = 1; i < ORDEN.length; i++) {
+          if (acc[ORDEN[i]]) { navigate(rutaDe(ORDEN[i]), { replace: true }); return; }
+        }
+        setCapa(''); setSinModulos(true); return;
+      }
+      cargar();
+    }, () => { setCapa(''); setExpirada(true); });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Marca con un degradado las tablas que se salen del ancho, y lo quita
+     cuando el usuario ya llegó al final. */
+  useEffect(() => {
+    const raiz = lienzoRef.current; if (!raiz) return undefined;
+    const ws = Array.from(raiz.querySelectorAll('.tablaWrap'));
+    const revisa = (w) => w.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4);
+    const fns = ws.map((w) => { w.classList.add('conDesliz'); const fn = () => revisa(w); fn(); w.addEventListener('scroll', fn, { passive: true }); return fn; });
+    const todas = () => ws.forEach(revisa);
+    window.addEventListener('resize', todas);
+    return () => { ws.forEach((w, i) => w.removeEventListener('scroll', fns[i])); window.removeEventListener('resize', todas); };
+  }, [d]);
+
+  function salirSinModulos() {
+    const fuera = () => { setToken(''); window.location.href = '/app/'; };
+    if (TOKEN) api('cerrarSesion', TOKEN).then(fuera, fuera); else fuera();
+  }
+
+  /* ── Pintado ── */
+  function lienzo() {
+    if (!d) return null;
+    /* El servidor recorta lo que este usuario no puede ver y manda null en esa
+       sección. Aquí se dibuja solo lo que llegó: nada de esconder con CSS
+       datos que igual viajaron. */
+    const C = d.cotizaciones, P = d.proyectos, A = d.almacen;
+    const rec = d.recientes || { cotizaciones: [], movimientos: [] };
+
+    if (!C && !P && !A) {
+      return (
+        <div className="tarjeta"><div className="cuerpo">
+          <Vacio t="Tu cuenta no tiene módulos asignados" s="Pídele a Dirección que te habilite los permisos que necesitas." />
+        </div></div>
+      );
     }
-  }
 
-  useEffect(() => { cargar(); }, []);
+    /* ── Indicadores ──
+       El signo importa: impactoPrecio positivo = se pagó MÁS que lo cotizado. */
+    const cifras = [];
+    if (C) {
+      cifras.push(<Cifra key="va" k="Venta autorizada" v={pesos.format(C.ventaAutorizada)}
+        p={C.autorizadas + ' cotización(es) autorizada(s)' + (C.autorizadasUSD ? ' · ' + C.autorizadasUSD + ' en dólares (USD ' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(C.ventaAutorizadaUSD) + ') convertida(s) a pesos con su tipo de cambio estimado' : '') /* cotizacion-moneda-v2 */} />);
+      cifras.push(<Cifra key="ue" k="Utilidad esperada" v={pesos.format(C.utilidadAutorizada)}
+        p={C.utilidadPct == null ? 'Sin base para calcular' : C.utilidadPct + '% sobre la venta'} />);
+    }
+    if (P) {
+      const imp = P.impactoPrecio;
+      cifras.push(<Cifra key="sc"
+        k={(imp > 0 ? 'Sobrecosto' : (imp < 0 ? 'Ahorro' : 'Diferencia')) + ' en compras'}
+        v={pesos.format(Math.abs(imp))}
+        p={imp === 0 ? 'Lo comprado coincide con lo cotizado'
+          : (imp > 0 ? 'Se pagó de más contra lo cotizado' : 'Se pagó de menos contra lo cotizado')}
+        clase={imp > 0 ? 'dmas' : (imp < 0 ? 'dmenos' : '')} />);
+      cifras.push(<Cifra key="fc" k="Falta por comprar" v={pesos.format(P.pendienteComprar)}
+        p="Material cotizado aún no surtido" clase={P.pendienteComprar > 0 ? 'ojo' : ''} />);
+      cifras.push(<Cifra key="pa" k="Proyectos abiertos" v={P.abiertos} p={P.total + ' en total'} />);
+    }
+    if (A) {
+      cifras.push(A.valorInventario == null
+        ? <Cifra key="in" k="Materiales" v={A.materiales} p="En el catálogo" />
+        : <Cifra key="in" k="Valor del inventario" v={pesos.format(A.valorInventario)} p={A.materiales + ' material(es) en catálogo'} />);
+    }
 
-  if (cargando) return <div style={{ padding: 24, color: 'var(--texto-2)' }}>Cargando tablero…</div>;
+    return (<>
+      {/* ── Avisos que piden acción, arriba de todo ── */}
+      {P && P.renglonesSinCosto > 0 && (
+        <div className="aviso"><span className="ic">⚠️</span><div><b>{P.renglonesSinCosto} entrada(s) de almacén sin costo capturado.</b>
+          {' '}Mientras falten, el comparativo contra lo cotizado queda incompleto y el sobrecosto que ves aquí se queda corto.</div></div>
+      )}
+      {A && A.bajoMinimo.length > 0 && (
+        <div className="aviso"><span className="ic">📉</span><div><b>{A.bajoMinimo.length} material(es) por debajo del mínimo:</b>
+          {' '}{A.bajoMinimo.map((m) => m.nombre + ' (' + m.stock + ' de ' + m.minimo + ' ' + (m.unidad == null ? '' : m.unidad) + ')').join(' · ')}</div></div>
+      )}
 
-  if (error) {
-    return (
-      <div style={{ padding: 24 }}>
-        <div className="card" style={{ borderColor: 'var(--peligro)', color: 'var(--peligro)' }}>
-          {error}
-          <div style={{ marginTop: 12 }}>
-            <button type="button" className="btn" onClick={cargar}>Reintentar</button>
-          </div>
-        </div>
+      {cifras.length > 0 && <div className="cifras">{cifras}</div>}
+
+      {/* ── Proyectos: cotizado contra real ── */}
+      {P && (
+        <div className="tarjeta"><h2>Proyectos · cotizado contra real</h2>
+          <div className="sub">La mano de obra se informa aparte: se ejecuta, no se compra.</div><div className="cuerpo">
+            {!P.filas.length ? <Vacio t="Todavía no hay proyectos" s="Un proyecto nace cuando autorizas una cotización." /> : (
+              <div className="tablaWrap"><table><thead><tr>
+                <th>Proyecto</th><th className="ocultaChico">Cliente</th>
+                <th className="num ocultaMini">Material cotizado</th><th className="num ocultaMini">Comprado</th>
+                <th style={{ minWidth: 160 }}>Comprado contra cotizado</th><th className="num ocultaChico">Falta comprar</th>
+                <th className="num ocultaChico">Mano de obra</th><th className="ocultaChico">Estatus</th>
+              </tr></thead><tbody>
+                {P.filas.map((p) => (
+                  /* tablero-acceso-directo-v1 */
+                  <tr key={p.id} className="clic" onClick={() => ir('/proyectos?id=' + encodeURIComponent(p.id))} title="Abrir el proyecto">
+                    <td className="fuerte">{p.nombre}</td>
+                    <td className="ocultaChico">{p.cliente}</td>
+                    <td className="num ocultaMini">{pesos.format(p.totalCotizado)}</td>
+                    <td className="num ocultaMini">{pesos.format(p.totalReal)}</td>
+                    <td><DifBarra cot={p.totalCotizado} comp={p.totalReal} impacto={p.impactoPrecio} /></td>
+                    <td className="num ocultaChico">{p.pendienteComprar > 0 ? pesos.format(p.pendienteComprar) : '—'}</td>
+                    <td className="num ocultaChico">{p.costoServicio > 0 ? pesos.format(p.costoServicio) : '—'}</td>
+                    <td className="ocultaChico"><span className={'pill ' + (p.estatus === 'Abierto' ? 'info' : 'gris')}>{p.estatus}</span></td>
+                  </tr>
+                ))}
+              </tbody></table></div>
+            )}
+          </div></div>
+      )}
+
+      {/* ── Dos columnas abajo ── */}
+      <div className="dosColumnas">
+        {/* Cotizaciones recientes */}
+        {C && (
+          <div className="tarjeta" style={{ margin: 0 }}><h2>Cotizaciones recientes</h2>
+            <div className="sub">Las últimas {rec.cotizaciones.length}</div><div className="cuerpo">
+              {!rec.cotizaciones.length ? <Vacio t="Aún no hay cotizaciones" s="Empieza una desde el botón de arriba." /> : (
+                <div className="tablaWrap"><table><thead><tr><th>Folio</th><th className="ocultaMini">Cliente</th>
+                  <th className="num">Total</th><th>Estatus</th></tr></thead><tbody>
+                  {rec.cotizaciones.map((c) => {
+                    const cls = c.estatus === 'Autorizada' ? 'ok'
+                      : (c.estatus === 'Rechazada' ? 'mal'
+                        : (c.estatus === 'Enviada' ? 'info' : 'gris'));
+                    return (
+                      <tr key={c.id} className="clic" onClick={() => ir('/cotizaciones?id=' + encodeURIComponent(c.id))} title="Abrir la cotización">
+                        <td className="fuerte">{c.id}</td>
+                        <td className="ocultaMini">{c.cliente || '—'}</td>
+                        <td className="num">{pesos.format(c.total || 0)}</td>
+                        <td><span className={'pill ' + cls}>{c.estatus || '—'}</span></td>
+                      </tr>);
+                  })}
+                </tbody></table></div>
+              )}
+            </div></div>
+        )}
+
+        {/* Movimientos de almacén */}
+        {A && (
+          <div className="tarjeta" style={{ margin: 0 }}><h2>Movimientos de almacén</h2>
+            <div className="sub">Últimas entradas y salidas</div><div className="cuerpo">
+              {!rec.movimientos.length ? <Vacio t="Sin movimientos" s="Las entradas y salidas aparecerán aquí." /> : (
+                <div className="tablaWrap"><table><thead><tr><th>Tipo</th><th>Material</th>
+                  <th className="num">Cant.</th><th className="num">Costo</th>
+                  <th className="ocultaMini">Fecha</th></tr></thead><tbody>
+                  {rec.movimientos.map((m, i) => (
+                    <tr key={m.tipo + '-' + m.id + '-' + i}>
+                      <td><span className={'pill ' + (m.tipo === 'Entrada' ? 'ok' : 'ojo')}>{m.tipo}</span></td>
+                      <td>{m.descripcion || '—'}</td>
+                      <td className="num">{m.cantidad} {m.unidad || ''}</td>
+                      <td className="num">{m.costo ? pesosC.format(m.costo) : <span style={{ color: 'var(--ambar)' }}>sin costo</span>}</td>
+                      <td className="ocultaMini">{m.fecha}</td>
+                    </tr>
+                  ))}
+                </tbody></table></div>
+              )}
+            </div></div>
+        )}
       </div>
-    );
+    </>);
   }
-
-  const { puede, cotizaciones, proyectos, almacen, recientes } = data || {};
-  const sinModulos = !puede?.precios && !puede?.proyectos && !puede?.almacen;
 
   return (
-    <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 20 }}>Tablero</h2>
-          <div style={{ fontSize: 13, color: 'var(--texto-2)' }}>Hola, {usuario.nombre}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn" onClick={cargar}>Actualizar</button>
-          <a href="/?p=tablero" className="btn btn-primario">Ver tablero actual ↗</a>
-        </div>
+    <div className="tab">
+      <div className="principal">
+        <header className="cabecera">
+          <div>
+            <div className="titulo">Tablero</div>
+            <div className="bajada">{bajada}</div>
+          </div>
+          <div className="acciones">
+            <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
+            {puedeCot && <button type="button" className="btn pri" onClick={() => ir('/cotizaciones')}>+<span className="rotulo"> Cotización</span></button>}
+          </div>
+        </header>
+
+        <main className="lienzo" ref={lienzoRef}>{lienzo()}</main>
       </div>
 
-      {sinModulos && (
-        <div className="card" style={{ color: 'var(--texto-2)' }}>
-          Tu cuenta no tiene módulos de resumen habilitados en el tablero.
+      {(capa || falla != null || expirada) && (
+        <div className="capa">
+          {expirada ? <>
+            <p style={{ fontWeight: 800, color: 'var(--texto)' }}>Tu sesión terminó</p>
+            <p>Inicia sesión de nuevo para continuar.</p>
+            <button type="button" className="btn pri" onClick={() => { setToken(''); window.location.href = '/app/'; }}>Iniciar sesión</button>
+          </> : falla != null ? <>
+            <p style={{ fontWeight: 800, color: 'var(--texto)' }}>No se pudo cargar</p>
+            <p>{falla}</p>
+            <button type="button" className="btn sec" onClick={cargar}>Reintentar</button>
+          </> : <><div className="giro" /><p>{capa}</p></>}
         </div>
       )}
 
-      {/* KPIs principales */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14 }}>
-        {cotizaciones && (
-          <>
-            <Kpi
-              titulo="Venta autorizada"
-              valor={fmtMXN(cotizaciones.ventaAutorizada)}
-              sub={`${cotizaciones.autorizadas} autorizadas${cotizaciones.autorizadasUSD ? ` · ${cotizaciones.autorizadasUSD} en USD (${fmtUSD(cotizaciones.ventaAutorizadaUSD)})` : ''}`}
-              acento="var(--naranja)"
-            />
-            <Kpi
-              titulo="Utilidad autorizada"
-              valor={fmtMXN(cotizaciones.utilidadAutorizada)}
-              sub={cotizaciones.utilidadPct != null ? `Margen promedio: ${cotizaciones.utilidadPct}%` : 'Sin ventas autorizadas'}
-            />
-          </>
-        )}
-
-        {proyectos && (
-          <>
-            <Kpi
-              titulo="Proyectos abiertos"
-              valor={`${proyectos.abiertos} / ${proyectos.total}`}
-              sub={`Pendiente por comprar: ${fmtMXN(proyectos.pendienteComprar)}`}
-            />
-            <Kpi
-              titulo="Impacto en compras"
-              valor={fmtMXN(proyectos.impactoPrecio)}
-              sub={proyectos.renglonesSinCosto ? `${proyectos.renglonesSinCosto} renglones sin costo` : 'Sin renglones pendientes de costo'}
-              acento={proyectos.impactoPrecio > 0 ? 'var(--peligro)' : undefined}
-            />
-          </>
-        )}
-
-        {almacen && (
-          <Kpi
-            titulo="Almacén"
-            valor={`${almacen.materiales} materiales`}
-            sub={
-              almacen.valorInventario != null
-                ? `Valor: ${fmtMXN(almacen.valorInventario)} · ${almacen.bajoMinimo.length} bajo mínimo`
-                : `${almacen.bajoMinimo.length} bajo mínimo`
-            }
-          />
-        )}
-      </div>
-
-      {/* Tablas de detalle */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 16 }}>
-        {recientes?.cotizaciones?.length > 0 && (
-          <div className="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Últimas cotizaciones</h3>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                    <th style={{ padding: '6px 8px' }}>Folio</th>
-                    <th style={{ padding: '6px 8px' }}>Cliente</th>
-                    <th style={{ padding: '6px 8px' }}>Estatus</th>
-                    <th style={{ padding: '6px 8px', textAlign: 'right' }}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recientes.cotizaciones.map((c) => (
-                    <tr key={c.id} style={{ borderBottom: '1px solid var(--linea)' }}>
-                      <td style={{ padding: '7px 8px', fontWeight: 600 }}>{c.id}</td>
-                      <td style={{ padding: '7px 8px' }}>{c.cliente}</td>
-                      <td style={{ padding: '7px 8px', color: 'var(--texto-2)' }}>{c.estatus}</td>
-                      <td style={{ padding: '7px 8px', textAlign: 'right', fontWeight: 600 }}>{fmtMXN(c.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {almacen?.bajoMinimo?.length > 0 && (
-          <div className="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Materiales bajo mínimo ({almacen.bajoMinimo.length})</h3>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                    <th style={{ padding: '6px 8px' }}>Material</th>
-                    <th style={{ padding: '6px 8px', textAlign: 'right' }}>Stock</th>
-                    <th style={{ padding: '6px 8px', textAlign: 'right' }}>Mínimo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {almacen.bajoMinimo.slice(0, 8).map((m) => (
-                    <tr key={m.id} style={{ borderBottom: '1px solid var(--linea)' }}>
-                      <td style={{ padding: '7px 8px' }}>{m.nombre}</td>
-                      <td style={{ padding: '7px 8px', textAlign: 'right', color: 'var(--peligro)', fontWeight: 700 }}>{m.stock} {m.unidad}</td>
-                      <td style={{ padding: '7px 8px', textAlign: 'right', color: 'var(--texto-2)' }}>{m.minimo}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {recientes?.movimientos?.length > 0 && (
-          <div className="card">
-            <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Últimos movimientos de almacén</h3>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                    <th style={{ padding: '6px 8px' }}>Fecha</th>
-                    <th style={{ padding: '6px 8px' }}>Tipo</th>
-                    <th style={{ padding: '6px 8px' }}>Descripción</th>
-                    <th style={{ padding: '6px 8px', textAlign: 'right' }}>Cant.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recientes.movimientos.map((m, i) => (
-                    <tr key={`${m.tipo}-${m.id}-${i}`} style={{ borderBottom: '1px solid var(--linea)' }}>
-                      <td style={{ padding: '7px 8px', color: 'var(--texto-2)', whiteSpace: 'nowrap' }}>{m.fecha}</td>
-                      <td style={{ padding: '7px 8px', fontWeight: 600 }}>{m.tipo}</td>
-                      <td style={{ padding: '7px 8px' }}>{m.descripcion}</td>
-                      <td style={{ padding: '7px 8px', textAlign: 'right' }}>{m.cantidad} {m.unidad}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
+      {sinModulos && (
+        <div className="sinModulos"><div>
+          <div className="t">Tu cuenta no tiene módulos asignados</div>
+          <div className="m">Pídele a Dirección que te habilite los permisos que necesitas.</div>
+          <button type="button" onClick={salirSinModulos}>Cerrar sesión</button>
+        </div></div>
+      )}
     </div>
   );
 }

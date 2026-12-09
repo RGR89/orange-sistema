@@ -89,7 +89,7 @@ export default function App() {
             Orange Domotics
           </div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-            <NavLink to="/" end className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Tablero</NavLink>
+            {acc.tablero !== false && <NavLink to="/" end className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Tablero</NavLink>}
             {acc.cotizacion && <NavLink to="/cotizaciones" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Cotizaciones</NavLink>}
             {acc.calendario && <NavLink to="/calendario" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Calendario</NavLink>}
             {acc.reportes && <NavLink to="/reportes" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Reportes</NavLink>}
@@ -122,7 +122,7 @@ export default function App() {
 
         <main style={{ flex: 1, minWidth: 0 }}>
           <Routes>
-            <Route path="/" element={<Tablero usuario={estado.usuario} />} />
+            <Route path="/" element={<Tablero />} />
             <Route path="/cotizaciones" element={<Cotizaciones />} />
             <Route path="/calendario" element={<Calendario />} />
             <Route path="/reportes" element={<Reportes />} />

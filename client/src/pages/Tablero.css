@@ -1,0 +1,179 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Tablero (React) ═══════
+   Copia de los estilos de public/tablero.html, en el mismo orden. Todo va dentro de .tab para no
+   tocar las demás pantallas de la SPA.
+   Lo que cambia contra producción: el menú lateral es el de la SPA (230 px), por eso --lateral vale 230px
+   y no hay reglas de barra lateral, marca, nav, pie, cajón ni velo. Las reglas que solo aplicaban con el
+   tema del sistema operativo (prefers-color-scheme) van con html[data-tema="oscuro"]: la SPA siempre
+   pone data-tema. */
+
+  .tab{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:230px;
+  }
+  html[data-tema="oscuro"] .tab{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"] .tab{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+
+  .tab,.tab *{box-sizing:border-box;margin:0;padding:0}
+
+  /* ── Zona principal ── */
+  .tab .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .tab .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .tab .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .tab .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .tab .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .tab .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .tab .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .tab .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .tab .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .tab .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .tab .btn:active{transform:translateY(1px)}
+
+  .tab .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Indicadores ──
+     Columnas fijas por tramo en vez de auto-fit: con 6 tarjetas, auto-fit
+     dejaba 5 arriba y 1 huérfana abajo. Así siempre cierran parejas. */
+  .tab .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media (min-width:1240px){ .tab .cifras{grid-template-columns:repeat(6,1fr)} }
+  @media (max-width:900px){ .tab .cifras{grid-template-columns:repeat(2,1fr)} }
+  .tab .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+    box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+  .tab .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  .tab .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+  .tab .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+  .tab .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+  .tab .cifra .v.bien{color:var(--verde)} .tab .cifra .v.mal{color:var(--rojo)} .tab .cifra .v.ojo{color:var(--ambar)}
+
+  /* ── Tarjetas ── */
+  .tab .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .tab .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .tab .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .tab .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ──
+     El degradado del borde derecho avisa que la tabla sigue: sin él, en
+     celular parecía que la columna cortada era el final del dato. */
+  .tab .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .tab .conDesliz{position:relative}
+  .tab .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  html[data-tema="oscuro"] .tab .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  .tab .conDesliz.hayMas::after{opacity:1}
+  .tab table{width:100%;border-collapse:collapse;font-size:13px}
+  .tab th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  .tab td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  .tab tbody tr{transition:background-color .15s ease}
+  .tab tbody tr:hover{background:var(--sup-2)}
+  .tab tbody tr.clic{cursor:pointer}
+  .tab .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tab .fuerte{font-weight:700}
+
+  .tab .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .tab .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .tab .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .tab .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .tab .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  html[data-tema="oscuro"] .tab .pill.info{color:#7cc9e3}
+  .tab .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .tab .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .tab .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .tab .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .tab .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .tab .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .tab .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:tabGira .9s linear infinite}
+  @keyframes tabGira{to{transform:rotate(360deg)}}
+  .tab .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  @media (max-width:860px){
+    .tab .cabecera{padding:13px 16px}
+    .tab .lienzo{padding:18px 16px 34px}
+    .tab .titulo{font-size:17px}
+    .tab .cifras{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+    .tab .cifra .v{font-size:21px}
+    .tab .acciones .rotulo{display:none}
+  }
+  /* En pantalla angosta se recortan columnas por prioridad, para que lo que
+     decide quepa sin deslizar. Dos escalones:
+       .ocultaChico → contexto (cliente, estatus, fecha)
+       .ocultaMini  → cifras de apoyo; abajo de 560 queda solo la conclusión */
+  @media (max-width:900px){ .tab .ocultaChico{display:none} }
+  @media (max-width:560px){ .tab .ocultaMini{display:none} }
+
+  /* minmax(330px,…) a secas fuerza 330px aunque la ventana mida 320 y
+     desborda la página; el min() lo deja ceder. */
+  .tab .dosColumnas{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+  @media (max-width:420px){
+    .tab .cifras{grid-template-columns:1fr 1fr}
+    .tab .cifra{padding:13px 14px}
+    .tab .cifra .v{font-size:19px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .tab *,.tab *::before,.tab *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* diferencia-barra-v1: cotizado contra comprado sin rojo ni verde */
+  .tab .difB{display:inline-flex;flex-direction:column;gap:5px;min-width:150px;vertical-align:middle}
+  .tab .difB .br{position:relative;height:8px;border-radius:99px;background:var(--linea,#e5e7eb);width:150px}
+  .tab .difB .br i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--azul,#4FA8C4)}
+  .tab .difB .br i.sb{background:var(--naranja,#F98419);border-radius:0 99px 99px 0}
+  .tab .difB .br b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--texto,#1f2937);left:80%}
+  .tab .difB .tx{font-size:11px;color:var(--texto-2,#6b7280);white-space:nowrap;font-weight:600}
+  .tab .difB.ch{min-width:96px;align-items:flex-end} .tab .difB.ch .br{width:96px} .tab .difB.ch .tx{white-space:normal;text-align:right;line-height:1.35}
+  .tab .difB .tx .mas{color:#E0710B;font-weight:700} .tab .difB .tx .menos{color:#2b7d99;font-weight:700}
+  .tab .pill.dmas{background:rgba(249,132,25,.14);color:#E0710B}
+  .tab .pill.dmenos{background:rgba(79,168,196,.16);color:#2b7d99}
+  .tab .cifra .v.dmas{color:#E0710B} .tab .cifra .v.dmenos{color:#2b7d99}
+
+/* ═══════ SPA: lo que en producción venía de <body> o de la concha ═══════ */
+.tab{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease;
+  display:flex;flex-direction:column;min-height:100vh;min-width:0;text-align:left}
+.tab h2,.tab p{font-family:inherit;letter-spacing:normal;line-height:inherit;color:inherit}
+.tab .tarjeta > h2{line-height:1.5}
+/* el .btn global de la SPA (theme.css) es inline-flex, con borde y font:inherit; en producción es un botón normal */
+.tab .btn{display:inline-block;line-height:normal;gap:0;text-align:center;text-decoration:none}
+/* las capas no tapan el menú de la SPA */
+.tab .capa{left:var(--lateral)}
+/* Tarjeta "sin módulos" (menu-oculto-v1 de gas-shim.js): cubre todo, como en producción */
+.tab .sinModulos{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;
+  padding:22px;background:var(--fondo,#0f1219);font-family:Poppins,system-ui,sans-serif}
+.tab .sinModulos > div{max-width:460px;width:100%;text-align:center;padding:26px 22px;border-radius:14px;
+  background:var(--sup,#171b24);border:1px solid var(--linea,#2a303c);color:var(--texto,#f2f4f7)}
+.tab .sinModulos .t{font-weight:800;font-size:16px;margin-bottom:8px}
+.tab .sinModulos .m{font-size:13px;line-height:1.5;color:var(--texto-2,#a3abb8);margin-bottom:16px}
+.tab .sinModulos button{border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;padding:10px 16px;
+  border-radius:9px;background:var(--naranja,#F98419);color:#fff}
