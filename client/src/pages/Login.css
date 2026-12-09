@@ -1,0 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+/* ═══════════════════ Inicio de sesión (copia de public/login.html) ═══════════════════
+   Los estilos de producción, tal cual, bajo la clase .odLogin para que no choquen con ninguna pantalla.
+   Lo que en producción iba en <body> va en .odLogin (ocupa toda la ventana). Producción no tiene versión
+   oscura del inicio de sesión: el degradado naranja-azul es el mismo en modo claro y oscuro. */
+
+.odLogin{
+  --orange:#F98419;--orange-d:#E0710B;--blue:#7AC6DD;--blue-d:#4FA8C4;--green:#1f9d55;--red:#d8453a;
+  --cream:#FCF9E3;--black:#1B1E1E;--grey:#6b6f72;--line:#ececec;--soft:#fafafa;
+  font-family:'Poppins',system-ui,sans-serif;color:#fff;
+  background:linear-gradient(150deg,var(--orange) 0%,var(--orange-d) 42%,var(--blue-d) 100%);
+  background-attachment:fixed;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:28px 18px;position:relative;overflow:hidden;-webkit-font-smoothing:antialiased;
+  font-size:16px;line-height:normal;text-align:left
+}
+.odLogin *{box-sizing:border-box;margin:0;padding:0}
+.odLogin .ring{position:fixed;border-radius:50%;border:2px solid rgba(255,255,255,.14);pointer-events:none}
+.odLogin .ring.a{width:min(70vw,420px);aspect-ratio:1;top:-14vh;left:-16vw}
+.odLogin .ring.b{width:min(46vw,260px);aspect-ratio:1;bottom:8vh;right:-14vw;border-color:rgba(255,255,255,.2)}
+.odLogin .ring.c{width:min(30vw,170px);aspect-ratio:1;bottom:-6vh;left:8vw;border-color:rgba(255,255,255,.12)}
+.odLogin .wrap{position:relative;z-index:2;width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center}
+.odLogin .logo{width:104px;height:104px;margin-bottom:14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.18));
+  animation:odLoginRise .7s cubic-bezier(.2,.8,.2,1) both}
+.odLogin .brand{color:#fff;font-weight:700;font-size:22px;letter-spacing:.3px;text-align:center;
+  animation:odLoginRise .7s .06s cubic-bezier(.2,.8,.2,1) both}
+.odLogin .brand span{display:block;font-weight:400;font-size:11.5px;letter-spacing:3px;opacity:.92;margin-top:3px}
+.odLogin .glass{margin-top:30px;width:100%;background:rgba(255,255,255,.15);
+  backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);
+  border:1px solid rgba(255,255,255,.32);border-radius:24px;padding:30px 24px 26px;
+  box-shadow:0 18px 44px rgba(27,30,30,.22);animation:odLoginRise .7s .12s cubic-bezier(.2,.8,.2,1) both}
+.odLogin .glass h1{color:#fff;font-size:17px;font-weight:600;margin-bottom:4px;text-align:center}
+.odLogin .glass .sub{color:rgba(255,255,255,.85);font-size:12.5px;text-align:center;margin-bottom:20px}
+.odLogin .err{background:rgba(216,69,58,.92);color:#fff;font-size:12.5px;font-weight:500;padding:11px 14px;
+  border-radius:12px;margin-bottom:15px;display:none;line-height:1.45}
+.odLogin .err.show{display:block}
+.odLogin .field{margin-bottom:15px}
+.odLogin .field label{display:block;color:rgba(255,255,255,.9);font-size:12px;font-weight:500;margin-bottom:7px;letter-spacing:.3px}
+.odLogin .ibox{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);
+  border:1.5px solid rgba(255,255,255,.28);border-radius:13px;padding:0 14px;transition:border-color .18s,background .18s}
+.odLogin .ibox:focus-within{border-color:#fff;background:rgba(255,255,255,.24)}
+.odLogin .ibox svg{flex:0 0 auto;opacity:.85}
+.odLogin .ibox input{flex:1;width:100%;border:none;outline:none;background:none;font-family:inherit;font-size:15px;color:#fff;padding:13px 0}
+.odLogin .ibox input::placeholder{color:rgba(255,255,255,.6)}
+.odLogin .eye{background:none;border:none;cursor:pointer;padding:6px;opacity:.8;color:#fff}
+.odLogin .eye:hover{opacity:1}
+.odLogin .btn{width:100%;margin-top:10px;border:none;cursor:pointer;font-family:inherit;font-weight:600;font-size:15.5px;
+  color:var(--orange-d);background:#fff;padding:15px;border-radius:13px;box-shadow:0 10px 24px rgba(27,30,30,.2);
+  transition:transform .12s,box-shadow .2s,background .2s;display:inline-block;line-height:normal;text-align:center}
+.odLogin .btn:hover{background:#fff7ef;box-shadow:0 12px 30px rgba(27,30,30,.3)}
+.odLogin .btn:active{transform:translateY(1px)}
+.odLogin .btn:disabled{background:rgba(255,255,255,.6);color:rgba(224,113,11,.6);box-shadow:none;cursor:default;opacity:1}
+@keyframes odLoginRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.odLogin *{animation:none!important}}

@@ -21,7 +21,7 @@
     --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
     --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07);
     --s3:0 12px 32px rgba(16,19,22,.10);
-    --curva:cubic-bezier(.34,1.26,.64,1); --lateral:230px;
+    --curva:cubic-bezier(.34,1.26,.64,1); --lateral:var(--odLat,230px);
     /* nombres heredados que usan los paneles reusados */
     --orange:#F98419; --orange-d:#E0710B; --blue:#7AC6DD; --blue-d:#4FA8C4;
     --green:#1f9d55; --red:#d8453a; --cream:#FCF9E3;

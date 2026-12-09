@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Tablero.css';
+import { BotonMenu, BotonTema } from '../shell';
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
@@ -288,11 +289,13 @@ export default function Tablero() {
     <div className="tab">
       <div className="principal">
         <header className="cabecera">
+          <BotonMenu />
           <div>
             <div className="titulo">Tablero</div>
             <div className="bajada">{bajada}</div>
           </div>
           <div className="acciones">
+            <BotonTema />
             <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
             {puedeCot && <button type="button" className="btn pri" onClick={() => ir('/cotizaciones')}>+<span className="rotulo"> Cotización</span></button>}
           </div>

@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Reportes.css';
+import { BotonMenu, BotonTema } from '../shell';
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -635,8 +636,10 @@ export default function Reportes() {
       <div className="rep">
         <div className="principal">
           <header className="cabecera">
+            <BotonMenu />
             <div><div className="titulo">Reporte de servicio</div><div className="bajada"><b>{s.folio}</b> · nuevo</div></div>
             <div className="acciones">
+              <BotonTema />
               <button className="btn pri" type="button" disabled={s.generando} onClick={generar}>{s.generando ? 'Generando…' : 'Generar reporte'}</button>
             </div>
           </header>

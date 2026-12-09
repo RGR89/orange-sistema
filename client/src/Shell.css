@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════════════════ Concha de la SPA: menú lateral (copia de producción) ═══════════════════
+   Fuente: el bloque "Concha" de public/tablero.html (igual en todas las pantallas) más los parches de
+   public/gas-shim.js: menu-oculto-v1 (sin acceso = no aparece), menu-plegable-v1 / menu-auto-v2 (en computadora
+   el menú está en íconos y se abre al pasar el ratón), barras-scroll-v1 y la franja de pruebas de rapidos-v1.
+   Todo va bajo .odApp / .odLat / .odVelo para no chocar con las pantallas (que tienen sus propias .nav, .pie…).
+   Como en las demás pantallas migradas, prefers-color-scheme: dark se pasa a html[data-tema="oscuro"].
+
+   --odLat dice cuánto mide el menú en este momento; las pantallas lo usan en su --lateral para que sus
+   ventanas fijas (capa de carga, preguntas) empiecen donde termina el menú. */
+
+.odApp{display:flex;min-height:100vh;min-height:100dvh;--odLat:264px;text-align:left}
+@media (min-width:901px){ .odApp.latPleg{--odLat:70px} }
+@media (max-width:860px){ .odApp{--odLat:0px} }
+
+.odLat,.odVelo,.odCarga{
+  --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+  --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+  --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+  --s3:0 12px 32px rgba(16,19,22,.10);
+  --curva:cubic-bezier(.34,1.26,.64,1);
+  --lateral:264px;
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+html[data-tema="oscuro"] .odLat,html[data-tema="oscuro"] .odVelo,html[data-tema="oscuro"] .odCarga{
+  --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+  --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+  --naranja-suave:#2a1d10;
+  --s3:0 12px 32px rgba(0,0,0,.55);
+}
+
+/* ── Barra lateral ── */
+.odLat{
+  width:var(--lateral); flex-shrink:0; background:var(--sup);
+  border-right:1px solid var(--linea); display:flex; flex-direction:column;
+  padding:20px 14px; position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto;
+  font-size:14px; line-height:1.5; color:var(--texto);
+}
+.odLat *{box-sizing:border-box;margin:0;padding:0}
+.odLat .marca{display:block;padding:0 4px;margin-bottom:26px}
+html[data-tema="oscuro"] .odLat .marca svg{filter:brightness(0) invert(1)}
+
+.odLat .seccion{font-size:10.5px; font-weight:700; color:var(--texto-3); text-transform:uppercase;
+  letter-spacing:.08em; padding:0 10px; margin:18px 0 6px}
+.odLat .seccion:first-of-type{margin-top:0}
+
+.odLat .nav{display:flex; align-items:center; gap:11px; padding:9px 10px; border-radius:9px;
+  color:var(--texto-2); cursor:pointer; font-size:13.5px; font-weight:500;
+  border:none; background:none; font-family:inherit; width:100%; text-align:left; text-decoration:none; line-height:normal;
+  transition:background-color .18s ease, color .18s ease, transform .18s var(--curva)}
+.odLat .nav:hover{background:var(--sup-2); color:var(--texto); transform:translateX(3px)}
+.odLat .nav.on{background:var(--naranja-suave); color:var(--naranja-d); font-weight:700}
+html[data-tema="oscuro"] .odLat .nav.on{color:#ffa94d}
+.odLat .nav .ic{width:18px; text-align:center; font-size:15px; flex-shrink:0}
+
+.odLat .pie{margin-top:auto; padding-top:16px; border-top:1px solid var(--linea)}
+.odLat .quien{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; background:var(--sup-2)}
+.odLat .avatar{width:32px;height:32px;border-radius:8px;background:var(--naranja);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
+.odLat .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.odLat .quien .r{font-size:10.5px;color:var(--texto-3)}
+.odLat .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+  color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  transition:background-color .18s ease,border-color .18s ease}
+.odLat .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
+
+/* ── Zona principal: aquí va la pantalla (cada una trae su cabecera y lienzo) ── */
+.odPrincipal{flex:1; min-width:0; display:flex; flex-direction:column}
+
+/* ☰ de la cabecera de cada pantalla (BotonMenu): con las variables de la pantalla, como en producción */
+.odPrincipal .hamb{display:none; border:1px solid var(--linea); background:var(--sup); color:var(--texto);
+  width:38px;height:38px;border-radius:9px;cursor:pointer;font-size:17px;flex-shrink:0}
+
+/* ── Celular: la barra lateral se vuelve cajón ── */
+.odVelo{display:none;position:fixed;inset:0;background:rgba(8,11,15,.5);z-index:40;
+  opacity:0;transition:opacity .25s ease}
+.odVelo.ver{display:block;opacity:1}
+
+@media (max-width:860px){
+  .odPrincipal .hamb{display:block}
+  .odLat{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-100%);
+    transition:transform .28s var(--curva);box-shadow:var(--s3);height:100%}
+  .odLat.abierta{transform:translateX(0)}
+}
+
+/* ── menu-plegable-v1 / menu-auto-v2: en computadora el menú está en íconos; con el ratón encima se abre ── */
+@media (min-width:901px){
+  .odLat{transition:width .2s ease,padding .2s ease}
+  .odApp.latPleg .odLat{width:70px;padding:20px 11px;overflow-x:hidden}
+  .odApp.latPleg .odLat .marca{width:34px;height:34px;flex-shrink:0;overflow:hidden;padding:0;margin:0 auto 18px}
+  .odApp.latPleg .odLat .seccion{font-size:0;height:1px;padding:0;margin:10px 6px;background:var(--linea)}
+  .odApp.latPleg .odLat .nav{font-size:0;justify-content:center;padding:9px 0;gap:0}
+  .odApp.latPleg .odLat .nav .ic{font-size:17px;width:auto}
+  .odApp.latPleg .odLat .nav:hover{transform:none}
+  .odApp.latPleg .odLat .quien{padding:6px;justify-content:center;background:none}
+  .odApp.latPleg .odLat .quien > :not(.avatar){display:none}
+  .odApp.latPleg .odLat .salir{font-size:0;padding:7px 0}
+  .odApp.latPleg .odLat .salir::before{content:"\23FB";font-size:14px}
+}
+
+/* ── Cargando la sesión (la capa de carga de producción) ── */
+.odCarga{position:fixed;inset:0;background:var(--fondo);z-index:80;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+.odCarga .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+  border-radius:50%;animation:odGira .9s linear infinite}
+.odCarga p{color:var(--texto-2);font-weight:600;font-size:13.5px;margin:0}
+@keyframes odGira{to{transform:rotate(360deg)}}
+
+@media (prefers-reduced-motion: reduce){
+  .odLat,.odLat *,.odVelo{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ── barras-scroll-v1: barras delgadas, grises y redondeadas en todo el sistema ── */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background-color:rgba(128,138,150,.42);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(128,138,150,.72)}
+::-webkit-scrollbar-thumb:active{background-color:rgba(128,138,150,.9)}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-corner{background:transparent}
+@supports (-moz-appearance:none){ *{scrollbar-width:thin;scrollbar-color:rgba(128,138,150,.5) transparent} }
+
+/* ── rapidos-v1 (b): franja y etiqueta del servidor de pruebas (no ocupan lugar ni estorban los clics) ── */
+.odPruebasFranja{position:fixed;top:0;left:0;right:0;height:5px;z-index:2147483000;pointer-events:none;
+  background:repeating-linear-gradient(45deg,#f59e0b 0 12px,#1b1e1e 12px 24px)}
+.odPruebasEtq{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483000;background:#f59e0b;
+  color:#1b1e1e;font-family:Poppins,system-ui,sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;
+  padding:5px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}

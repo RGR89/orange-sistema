@@ -1,6 +1,15 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
+/* Concha de la SPA: inicio de sesión + menú lateral, fieles a producción (public/login.html, la barra lateral de
+   las pantallas public/*.html y los parches de gas-shim.js). Estilos aislados en Shell.css y pages/Login.css.
+   - Módulos sin acceso: desaparecen del menú (y el título de sección que se queda vacío). menu-oculto-v1.
+   - Computadora: menú en íconos que se abre al pasar el ratón (menu-auto-v2). Celular (≤860 px): cajón con ☰ y velo.
+   - El ☰ y el 🌙/☀️ van en la cabecera de cada pantalla (BotonMenu / BotonTema de ./shell), como en producción.
+   - Usuario monitor (accesos.calendario === 'solo'): solo el Calendario a pantalla completa, sin menú. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { api, getToken, setToken } from './api';
+import { ShellCtx } from './shell';
+import { MARCA_SVG } from './marca';
+import './Shell.css';
 import Login from './pages/Login';
 import Tablero from './pages/Tablero';
 import Clientes from './pages/Clientes';
@@ -19,29 +28,158 @@ import Cotizaciones from './pages/Cotizaciones';
 
 const ES_PRUEBAS = location.hostname === '192.168.88.81';
 
+/* Menú de producción: secciones, orden, íconos y nombres tal cual. [permiso, ruta, ícono, texto, título de la pestaña] */
+const MENU = [
+  ['Principal', [
+    ['tablero', '/', '🎛️', 'Tablero', 'Tablero'],
+    ['calendario', '/calendario', '📅', 'Calendario', 'Calendario'],
+    ['cotizacion', '/cotizaciones', '🧾', 'Cotizaciones', 'Cotización'],
+    ['proyectos', '/proyectos', '🏗️', 'Proyectos', 'Proyectos'],
+  ]],
+  ['Operaciones', [
+    ['almacen', '/almacen', '📦', 'Almacén', 'Almacén'],
+    ['inventario', '/inventario', '📊', 'Inventario', 'Inventario'],
+    ['reportes', '/reportes', '📝', 'Reportes', 'Reporte de servicio'],
+    ['consultas', '/consultas', '📋', 'Consultas', 'Consultas'],
+    ['cobranza', '/cobranza', '💰', 'Cobranza', 'Cobranza'],
+    ['polizas', '/polizas', '🛡️', 'Pólizas', 'Pólizas'],
+  ]],
+  ['Catálogos', [
+    ['clientes', '/clientes', '👥', 'Clientes', 'Clientes'],
+    ['proveedores', '/proveedores', '🚚', 'Proveedores', 'Proveedores'],
+    ['personal', '/personal', '🪪', 'Personal', 'Personal'],
+    ['avisos', '/avisos', '🔔', 'Avisos', 'Avisos'],
+  ]],
+];
+
 function temaInicial() {
   try {
     const t = localStorage.getItem('od_tema');
     if (t === 'claro' || t === 'oscuro') return t;
-  } catch {}
+  } catch { /* sin localStorage */ }
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+}
+
+/* Título de la pestaña como producción ("Orange Domotics — Clientes"), con [PRUEBAS] en el servidor de pruebas */
+function ponTitulo(t) {
+  document.title = (ES_PRUEBAS ? '[PRUEBAS] ' : '') + 'Orange Domotics' + (t ? ' — ' + t : '');
+}
+
+function FranjaPruebas() {
+  if (!ES_PRUEBAS) return null;
+  return (
+    <>
+      <div className="odPruebasFranja" />
+      <div className="odPruebasEtq" title="Estás en el servidor de pruebas (192.168.88.81). Lo que hagas aquí no afecta a producción.">AMBIENTE DE PRUEBAS</div>
+    </>
+  );
+}
+
+function Concha({ usuario, salir, tema, cambiaTema, children }) {
+  const acc = usuario.accesos || {};
+  const loc = useLocation();
+  const [plegado, setPlegado] = useState(true);
+  const [abierto, setAbierto] = useState(false);
+  const plegadoRef = useRef(true);
+  const tAbre = useRef(null);
+  const tCierra = useRef(null);
+
+  useEffect(() => { plegadoRef.current = plegado; }, [plegado]);
+
+  /* El cajón se cierra al cambiar de pantalla */
+  useEffect(() => { setAbierto(false); }, [loc.pathname, loc.search]);
+  useEffect(() => {
+    document.body.style.overflow = abierto ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [abierto]);
+
+  useEffect(() => {
+    let t = '';
+    MENU.forEach(([, items]) => items.forEach(([, ruta, , , tit]) => {
+      if (ruta === '/' ? loc.pathname === '/' : loc.pathname.startsWith(ruta)) t = tit;
+    }));
+    ponTitulo(t);
+  }, [loc.pathname]);
+
+  useEffect(() => () => { clearTimeout(tAbre.current); clearTimeout(tCierra.current); }, []);
+
+  const escritorio = () => (window.matchMedia ? window.matchMedia('(min-width:901px)').matches : true);
+  const reacomoda = () => setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch { /* nada */ } }, 230);
+  function alEntrar() {
+    clearTimeout(tCierra.current);
+    tAbre.current = setTimeout(() => {
+      if (escritorio() && plegadoRef.current) { setPlegado(false); reacomoda(); }
+    }, 150);
+  }
+  function alSalir() {
+    clearTimeout(tAbre.current);
+    tCierra.current = setTimeout(() => {
+      if (!plegadoRef.current) { setPlegado(true); reacomoda(); }
+    }, 400);
+  }
+
+  const inicial = (usuario.nombre || '?').trim().charAt(0).toUpperCase();
+  const abrirMenu = useCallback(() => setAbierto(true), []);
+  const ctx = useMemo(() => ({ abrirMenu, tema, cambiaTema }), [abrirMenu, tema, cambiaTema]);
+
+  return (
+    <div className={'odApp' + (plegado ? ' latPleg' : '')}>
+      <div className={'odVelo' + (abierto ? ' ver' : '')} onClick={() => setAbierto(false)} />
+      <aside className={'odLat' + (abierto ? ' abierta' : '')} onMouseEnter={alEntrar} onMouseLeave={alSalir}>
+        <div className="marca" dangerouslySetInnerHTML={{ __html: MARCA_SVG }} />
+        {MENU.map(([seccion, items]) => {
+          const vis = items.filter(([k]) => acc[k]);
+          if (!vis.length) return null;
+          return [
+            <div className="seccion" key={'s-' + seccion}>{seccion}</div>,
+            ...vis.map(([k, ruta, ic, texto]) => (
+              <NavLink key={k} to={ruta} end={ruta === '/'} title={texto} onClick={() => setAbierto(false)}
+                className={({ isActive }) => 'nav' + (isActive ? ' on' : '')}>
+                <span className="ic">{ic}</span>{texto}
+              </NavLink>
+            )),
+          ];
+        })}
+        <div className="pie">
+          <div className="quien">
+            <div className="avatar">{inicial}</div>
+            <div style={{ minWidth: 0 }}>
+              <div className="n">{usuario.nombre || '—'}</div>
+              <div className="r">{usuario.rol || ''}</div>
+            </div>
+          </div>
+          <button type="button" className="salir" onClick={salir}>Cerrar sesión</button>
+        </div>
+      </aside>
+      <ShellCtx.Provider value={ctx}>
+        <div className="odPrincipal">{children}</div>
+      </ShellCtx.Provider>
+    </div>
+  );
 }
 
 export default function App() {
   const [estado, setEstado] = useState({ cargando: true, usuario: null });
   const [tema, setTema] = useState(temaInicial);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-tema', tema);
-    try { localStorage.setItem('od_tema', tema); } catch {}
-  }, [tema]);
+  /* Como producción: el tema se guarda solo cuando la persona lo cambia; si no, sigue al sistema */
+  useEffect(() => { document.documentElement.setAttribute('data-tema', tema); }, [tema]);
+  const cambiaTema = useCallback(() => {
+    setTema((t) => {
+      const nuevo = t === 'oscuro' ? 'claro' : 'oscuro';
+      try { localStorage.setItem('od_tema', nuevo); } catch { /* sin localStorage */ }
+      return nuevo;
+    });
+  }, []);
+  const ponTema = useCallback((t) => {
+    if (t !== 'claro' && t !== 'oscuro') return;
+    try { localStorage.setItem('od_tema', t); } catch { /* sin localStorage */ }
+    setTema(t);
+  }, []);
 
   useEffect(() => {
     const tok = getToken();
-    if (!tok) {
-      setEstado({ cargando: false, usuario: null });
-      return;
-    }
+    if (!tok) { setEstado({ cargando: false, usuario: null }); return; }
     setToken(tok);
     api('getSesion', tok)
       .then((r) => {
@@ -51,94 +189,63 @@ export default function App() {
       .catch(() => setEstado({ cargando: false, usuario: null }));
   }, []);
 
-  async function salir() {
+  useEffect(() => { if (!estado.cargando && !estado.usuario) ponTitulo(''); }, [estado]);
+
+  /* Cerrar sesión: como producción, se avisa al servidor y se vuelve al inicio de sesión (y luego a /app/) */
+  const salir = useCallback(async () => {
     const tok = getToken();
-    try { if (tok) await api('cerrarSesion', tok); } catch {}
+    try { if (tok) await api('cerrarSesion', tok); } catch { /* igual se sale */ }
     setToken('');
+    try { window.history.replaceState(null, '', '/app/'); } catch { /* sin historial */ }
     setEstado({ cargando: false, usuario: null });
+  }, []);
+
+  if (estado.cargando) {
+    return <><FranjaPruebas /><div className="odCarga"><div className="giro" /><p>Cargando…</p></div></>;
   }
 
-  if (estado.cargando) return <div style={{ padding: 24 }}>Cargando sesión…</div>;
-
   if (!estado.usuario) {
-    return (
-      <>
-        {ES_PRUEBAS && (
-          <div style={{ background: '#f59e0b', color: '#1b1e1e', textAlign: 'center', fontSize: 11, fontWeight: 800, padding: 4 }}>
-            AMBIENTE DE PRUEBAS (192.168.88.81)
-          </div>
-        )}
-        <Login onLogin={(u) => setEstado({ cargando: false, usuario: u })} />
-      </>
-    );
+    return <><FranjaPruebas /><Login onLogin={(u) => setEstado({ cargando: false, usuario: u })} /></>;
   }
 
   const acc = estado.usuario.accesos || {};
-  const inicial = (estado.usuario.nombre || 'U').trim().charAt(0).toUpperCase();
+
+  /* Usuario monitor: solo el Calendario, sin menú (en producción gas-shim lo manda a ?p=calendario) */
+  if (acc.calendario === 'solo') {
+    return (
+      <BrowserRouter basename="/app">
+        <FranjaPruebas />
+        <ShellCtx.Provider value={{ abrirMenu: () => {}, tema, cambiaTema }}>
+          <Routes>
+            <Route path="/calendario" element={<Calendario monitor onSalir={salir} onTema={ponTema} />} />
+            <Route path="*" element={<Navigate to="/calendario" replace />} />
+          </Routes>
+        </ShellCtx.Provider>
+      </BrowserRouter>
+    );
+  }
 
   return (
     <BrowserRouter basename="/app">
-      {ES_PRUEBAS && (
-        <div style={{ background: '#f59e0b', color: '#1b1e1e', textAlign: 'center', fontSize: 11, fontWeight: 800, padding: 4 }}>
-          AMBIENTE DE PRUEBAS (192.168.88.81)
-        </div>
-      )}
-      <div className="app-shell">
-        <aside className="app-lateral">
-          <div style={{ fontWeight: 800, color: 'var(--naranja)', fontSize: 16, padding: '4px 8px' }}>
-            Orange Domotics
-          </div>
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-            {acc.tablero !== false && <NavLink to="/" end className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Tablero</NavLink>}
-            {acc.cotizacion && <NavLink to="/cotizaciones" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Cotizaciones</NavLink>}
-            {acc.calendario && <NavLink to="/calendario" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Calendario</NavLink>}
-            {acc.reportes && <NavLink to="/reportes" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Reportes</NavLink>}
-            {acc.proyectos && <NavLink to="/proyectos" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Proyectos</NavLink>}
-            {acc.almacen && <NavLink to="/almacen" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Almacén</NavLink>}
-            {acc.inventario && <NavLink to="/inventario" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Inventario</NavLink>}
-            {acc.consultas && <NavLink to="/consultas" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Consultas</NavLink>}
-            {acc.polizas && <NavLink to="/polizas" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Pólizas</NavLink>}
-            {acc.cobranza && <NavLink to="/cobranza" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Cobranza</NavLink>}
-            {acc.clientes && <NavLink to="/clientes" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Clientes</NavLink>}
-            {acc.proveedores && <NavLink to="/proveedores" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Proveedores</NavLink>}
-            {acc.personal && <NavLink to="/personal" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Personal</NavLink>}
-            {acc.avisos && <NavLink to="/avisos" className={({ isActive }) => `app-nav${isActive ? ' on' : ''}`}>Avisos</NavLink>}
-            <a href="/?p=tablero" className="app-nav" style={{ marginTop: 8, fontSize: 12.5 }}>Sistema actual ↗</a>
-          </nav>
-
-          <button type="button" className="btn" onClick={() => setTema((t) => (t === 'oscuro' ? 'claro' : 'oscuro'))}>
-            {tema === 'oscuro' ? '☀ Modo claro' : '☾ Modo oscuro'}
-          </button>
-
-          <div className="app-quien">
-            <div className="app-avatar">{inicial}</div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {estado.usuario.nombre}
-            </div>
-          </div>
-
-          <button type="button" onClick={salir} className="btn btn-peligro">Cerrar sesión</button>
-        </aside>
-
-        <main style={{ flex: 1, minWidth: 0 }}>
-          <Routes>
-            <Route path="/" element={<Tablero />} />
-            <Route path="/cotizaciones" element={<Cotizaciones />} />
-            <Route path="/calendario" element={<Calendario />} />
-            <Route path="/reportes" element={<Reportes />} />
-            <Route path="/proyectos" element={<Proyectos />} />
-            <Route path="/almacen" element={<Almacen />} />
-            <Route path="/inventario" element={<Inventario />} />
-            <Route path="/consultas" element={<Consultas />} />
-            <Route path="/polizas" element={<Polizas />} />
-            <Route path="/cobranza" element={<Cobranza />} />
-            <Route path="/clientes" element={<Clientes />} />
-            <Route path="/proveedores" element={<Proveedores />} />
-            <Route path="/personal" element={<Personal />} />
-            <Route path="/avisos" element={<Avisos />} />
-          </Routes>
-        </main>
-      </div>
+      <FranjaPruebas />
+      <Concha usuario={estado.usuario} salir={salir} tema={tema} cambiaTema={cambiaTema}>
+        <Routes>
+          <Route path="/" element={<Tablero />} />
+          <Route path="/cotizaciones" element={<Cotizaciones />} />
+          <Route path="/calendario" element={<Calendario />} />
+          <Route path="/reportes" element={<Reportes />} />
+          <Route path="/proyectos" element={<Proyectos />} />
+          <Route path="/almacen" element={<Almacen />} />
+          <Route path="/inventario" element={<Inventario />} />
+          <Route path="/consultas" element={<Consultas />} />
+          <Route path="/polizas" element={<Polizas />} />
+          <Route path="/cobranza" element={<Cobranza />} />
+          <Route path="/clientes" element={<Clientes />} />
+          <Route path="/proveedores" element={<Proveedores />} />
+          <Route path="/personal" element={<Personal />} />
+          <Route path="/avisos" element={<Avisos />} />
+        </Routes>
+      </Concha>
     </BrowserRouter>
   );
 }

@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, getToken, setToken } from '../api';
 import './Cotizaciones.css';
+import { BotonMenu, BotonTema } from '../shell';
 
 /* ── utilidades (mismas reglas que cotizacion.html) ── */
 const round = (n) => Math.round(n * 100) / 100;
@@ -55,6 +56,8 @@ const I = {
   excel: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M9 13l6 6M15 13l-6 6" /></>,
   pdf: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M9 15h6M9 18h4" /></>,
   refrescar: <path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" />,
+  luna: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  sol: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
   guardar: <><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M7 3v5h8V3M7 21v-7h10v7" /></>,
   copia: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>,
   borra: <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />,
@@ -1246,6 +1249,7 @@ export default function Cotizaciones() {
   return (
     <div ref={raiz} className={`cotz${COT_BLOQ && modo === 'editor' ? ' edc-bloq' : ''}`}>
       <header className="cabecera" ref={cabRef}>
+        <BotonMenu />
         {modo === 'editor' && (
           <button className="cpVolver" type="button" title="Ver todas las cotizaciones" onClick={() => abrirLista()}><Svg n="atras" /><span className="rotulo">Cotizaciones</span></button>
         )}
@@ -1254,6 +1258,7 @@ export default function Cotizaciones() {
           <div className="bajada">{bajada || 'Selecciona cliente y descripción'}</div>
         </div>
         <div className="acciones">
+          {modo === 'lista' && <BotonTema className="btn sec bfant btnTema" icono={(o) => <Ico n={o ? 'sol' : 'luna'} />} />}
           {modo === 'lista' ? (
             <button className="btn pri cpNuevaL" type="button" onClick={nuevaCot}><Svg n="mas" /><span className="rotulo">Nueva cotización</span></button>
           ) : (
@@ -1272,6 +1277,7 @@ export default function Cotizaciones() {
                   </div>
                 )}
               </div>
+              <BotonTema className="btn sec bfant btnTema" icono={(o) => <Ico n={o ? 'sol' : 'luna'} />} />
               <button className="btn pri" type="button" disabled={COT_BLOQ} onClick={() => guardar(false)}><Ico n="guardar" /><span className="rotulo">Guardar</span></button>
             </>
           )}

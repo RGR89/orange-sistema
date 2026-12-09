@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getToken, setToken } from '../api';
 import './Avisos.css';
+import { BotonMenu, BotonTema } from '../shell';
 
 const emsg = (e) => ((e && e.message) ? e.message : String(e || 'Error'));
 function up(e) {
@@ -178,8 +179,10 @@ export default function Avisos() {
     <div className="avis">
       <div className="principal">
         <header className="cabecera">
+          <BotonMenu />
           <div><div className="titulo">Avisos</div><div className="bajada" id="bajada">{bajada}</div></div>
           <div className="acciones">
+            <BotonTema />
             <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
             <button type="button" className="btn pri" onClick={nuevoGrupo}>＋<span className="rotulo"> Nuevo grupo</span></button>
           </div>
