@@ -1,0 +1,336 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Almacén (React) ═══════
+   Copia de los estilos de public/almacen.html, en el mismo orden (el CSS heredado de la pantalla
+   anterior y sus ajustes dependen de quién va después), más flecha-selects v1/v2/oscuro y el CSS
+   de predictivo.js. Todo va dentro de .alm para no tocar las demás pantallas de la SPA.
+   Lo que cambia contra producción: el menú lateral es el de la SPA (230 px, siempre visible), por
+   eso --lateral vale 230px y no hay reglas de menú ni de cajón. Las reglas que solo aplicaban con
+   el tema del sistema operativo (prefers-color-scheme) no hacen falta: la SPA siempre pone data-tema. */
+
+
+  /* ═══════ ORANGE DOMOTICS · ALMACÉN (rejilla de captura) ═══════
+     Los nombres viejos de variables (--orange, --line, --grey…) se conservan
+     porque el CSS de los paneles reusados los referencia. Los nuevos
+     (--texto, --sup…) son los de la concha. Ambos cambian en modo oscuro. */
+
+  .alm{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#7AC6DD; --azul-d:#2b7d99; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1); --lateral:230px;
+    /* nombres heredados que usan los paneles reusados */
+    --orange:#F98419; --orange-d:#E0710B; --blue:#7AC6DD; --blue-d:#4FA8C4;
+    --green:#1f9d55; --red:#d8453a; --cream:#FCF9E3;
+    --black:#16191c; --grey:#5f6672; --line:#e6e9ed; --soft:#fafbfc;
+    --contraste:#16191c;
+  }
+  html[data-tema="oscuro"] .alm{
+    --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+    --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+    --naranja-suave:#2a1d10;
+    --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+    --black:#eceff3; --grey:#a4adb8; --line:#2a313b; --soft:#1b212a; --cream:#0e1218;
+    --contraste:#2a313b;
+  }
+  html[data-tema="claro"] .alm{
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --naranja-suave:#FFF6EC;
+    --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+    --black:#16191c; --grey:#5f6672; --line:#e6e9ed; --soft:#fafbfc; --cream:#FCF9E3;
+    --contraste:#16191c;
+  }
+
+  .alm *{box-sizing:border-box;margin:0;padding:0}
+  .alm{height:100%}
+  .alm{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+    transition:background-color .25s ease,color .25s ease}
+
+  /* ── Concha ── */
+  .alm .cabecera{background:var(--sup);border-bottom:1px solid var(--linea);padding:13px 22px;
+    display:flex;align-items:center;gap:13px;position:sticky;top:0;z-index:30}
+  .alm .titulo{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .alm .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .alm .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .alm .lienzo{padding:16px 22px 110px;flex:1}
+
+  /* ── Barra de escaneo: es la entrada principal ── */
+  .alm .escaner{display:flex;align-items:center;gap:11px;background:var(--contraste);
+    border-radius:11px;padding:11px 14px;margin-bottom:13px;box-shadow:var(--s2)}
+  .alm .escaner .lupa{font-size:19px;flex-shrink:0}
+  .alm .escaner input{flex:1;min-width:0;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);
+    color:#fff;font-size:14.5px;padding:10px 12px;border-radius:8px;font-family:inherit}
+  .alm .escaner input::placeholder{color:rgba(255,255,255,.55)}
+  .alm .escaner input:focus{outline:none;border-color:var(--naranja);background:rgba(255,255,255,.18);
+    box-shadow:0 0 0 3px rgba(249,132,25,.25)}
+  .alm .escaner .pista{font-size:11px;color:rgba(255,255,255,.6);flex-shrink:0}
+  /* Barra de escaneo con los colores del tema (clara / oscura) */
+  .alm main.lienzo .escaner{background:var(--sup);border:1px solid var(--linea);box-shadow:var(--s1)}
+  .alm main.lienzo .escaner input[type=text]{background:var(--sup-2);border:1px solid var(--linea);color:var(--texto)}
+  .alm main.lienzo .escaner input[type=text]::placeholder{color:var(--texto-3)}
+  .alm main.lienzo .escaner input[type=text]:focus{background:var(--sup);border-color:var(--naranja);box-shadow:0 0 0 3px rgba(249,132,25,.22)}
+  .alm main.lienzo .escaner .pista{color:var(--texto-3)}
+  /* La barra de escaneo manda sobre la regla heredada input[type=text] */
+  .alm .escaner input[type=text]{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:14.5px;padding:10px 12px;border-radius:8px}
+  .alm .escaner input[type=text]:focus{border-color:var(--naranja);background:rgba(255,255,255,.18)}
+  @media (max-width:860px){ .alm .escaner .pista{display:none} }
+
+  /* ── Contexto de la orden ── */
+  .alm .contexto{display:flex;gap:11px;align-items:flex-end;flex-wrap:wrap;margin-bottom:13px}
+  .alm .contexto > div{flex:1 1 160px;min-width:0}
+  .alm .seg{display:inline-flex;background:var(--sup-2);border:1px solid var(--linea);border-radius:10px;padding:3px;flex:0 0 auto}
+  .alm .seg button{border:none;background:none;font-family:inherit;font-weight:700;font-size:12.5px;
+    padding:8px 16px;border-radius:8px;cursor:pointer;color:var(--texto-2);transition:background-color .18s ease,color .18s ease}
+  .alm .seg button.on-ent{background:var(--naranja);color:#fff}
+  .alm .seg button.on-sal{background:var(--azul-d);color:#fff}
+  .alm .seg button.on-dev{background:var(--verde);color:#fff}
+
+  .alm label{display:block;font-size:10px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;margin-bottom:4px}
+  .alm input,.alm select,.alm textarea{width:100%;font-family:inherit;font-size:13px;padding:8px 10px;
+    border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto);
+    transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+  .alm input::placeholder{color:var(--texto-3)}
+  .alm input:focus,.alm select:focus,.alm textarea:focus{outline:none;border-color:var(--naranja);background:var(--sup);
+    box-shadow:0 0 0 3px rgba(249,132,25,.13)}
+
+  .alm .btn2{border:none;font-family:inherit;font-weight:700;font-size:12.5px;padding:9px 14px;border-radius:8px;
+    cursor:pointer;transition:transform .16s var(--curva),box-shadow .18s ease,background-color .18s ease}
+  .alm .btn2.pri{background:var(--naranja);color:#fff;box-shadow:0 5px 14px rgba(249,132,25,.28)}
+  .alm .btn2.sal{background:var(--azul-d);color:#fff;box-shadow:0 5px 14px rgba(43,125,153,.28)}
+  .alm .btn2.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .alm .btn2.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .alm .btn2.verde{background:var(--verde);color:#fff}
+  .alm .btn2.mini{padding:5px 10px;font-size:11.5px}
+  .alm .btn2:hover:not(:disabled){transform:translateY(-1px)}
+  .alm .btn2:active{transform:translateY(1px)}
+  .alm .btn2:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+  /* ── Rejilla ── */
+  .alm .caja{background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--s1);overflow:hidden}
+  .alm .rejWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .alm table.rej{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+  .alm table.rej th{background:var(--sup-2);padding:8px 9px;text-align:left;font-size:10px;font-weight:700;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-bottom:1px solid var(--linea);white-space:nowrap}
+  .alm table.rej td{padding:5px 7px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  .alm table.rej tbody tr:last-child td{border-bottom:none}
+  .alm table.rej input,.alm table.rej select{padding:7px 8px;font-size:12.5px;border-radius:6px}
+  .alm table.rej input.n{text-align:right;font-variant-numeric:tabular-nums}
+  .alm .rej .mat{font-weight:600;font-size:12.5px;line-height:1.25}
+  .alm .rej .cod{font-size:10.5px;color:var(--texto-3);font-family:ui-monospace,Menlo,monospace}
+  .alm .rej .imp{font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .alm .rej tr.recien{animation:alm-entra .5s ease}
+  @keyframes alm-entra{from{background:var(--naranja-suave)}to{background:transparent}}
+  .alm .xb{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;font-weight:700;
+    padding:3px 6px;border-radius:6px;font-family:inherit}
+  .alm .xb:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+  .alm .sinFilas{padding:34px 18px;text-align:center;color:var(--texto-3);font-size:13px}
+  .alm .sinFilas b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+
+  .alm .atajo{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;
+    background:var(--sup-2);border:1px solid var(--linea);border-radius:5px;padding:1px 6px;color:var(--texto-2)}
+
+  /* ── Pie fijo con el total ── */
+  .alm .pieFijo{position:fixed;left:var(--lateral);right:0;bottom:0;background:var(--sup);
+    border-top:1px solid var(--linea);padding:12px 22px;display:flex;align-items:center;gap:16px;
+    flex-wrap:wrap;box-shadow:0 -3px 14px rgba(16,19,22,.07);z-index:25}
+  .alm .pieFijo .cif{font-size:10px;color:var(--texto-2);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .alm .pieFijo .cif b{display:block;font-size:17px;color:var(--texto);letter-spacing:-.01em}
+  .alm .pieFijo .der{margin-left:auto;display:flex;gap:9px;align-items:center}
+  @media (max-width:900px){
+    .alm .cabecera{padding:12px 15px}
+    .alm .lienzo{padding:14px 15px 120px}
+    .alm .titulo{font-size:17px}
+    .alm .acciones .rotulo{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .alm *,.alm *::before,.alm *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+
+/* ── heredado de la pantalla anterior: paneles de catálogo, producto,
+      margen y escáner. Se conserva tal cual para no reescribir lo probado. ── */
+
+  .alm *{box-sizing:border-box;margin:0;padding:0}
+  .alm .seg{display:flex;background:#f1f1f1;border-radius:13px;padding:4px;margin-top:14px;position:relative;z-index:1}
+  .alm .seg button{flex:1;border:none;background:transparent;font-family:inherit;font-weight:700;font-size:14px;padding:10px;border-radius:10px;cursor:pointer;color:var(--grey)}
+  .alm .seg button.on-ent{background:var(--orange);color:#fff;box-shadow:0 4px 12px rgba(249,132,25,.32)}
+  .alm .seg button.on-sal{background:var(--blue-d);color:#fff;box-shadow:0 4px 12px rgba(79,168,196,.32)}
+  /* Selector de modo de la orden: manda este bloque sobre las reglas .seg heredadas */
+  .alm .contexto .seg{display:inline-flex;flex:0 0 auto;min-width:max-content;margin-top:0;padding:3px;background:var(--sup-2);border:1px solid var(--linea);border-radius:10px}
+  .alm .contexto .seg button{flex:0 0 auto;white-space:nowrap;font-size:12.5px;padding:8px 14px;border-radius:8px;background:none;color:var(--texto-2);box-shadow:none}
+  .alm .contexto .seg button.on-ent{background:var(--naranja);color:#fff}
+  .alm .contexto .seg button.on-sal{background:var(--azul-d);color:#fff}
+  .alm .contexto .seg button.on-dev{background:var(--verde);color:#fff}
+  @media (max-width:760px){ .alm .contexto .seg{display:flex;flex:1 1 100%;min-width:0} .alm .contexto .seg button{flex:1;padding:8px 4px} }
+  .alm .body{padding:18px 22px 130px}
+  .alm .field{margin-bottom:14px}
+  .alm label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+  .alm label .opt{color:var(--grey);font-weight:500}
+  .alm input[type=text],.alm textarea,.alm select{width:100%;font-family:inherit;font-size:15px;color:var(--black);padding:12px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--soft)}
+  .alm input:focus,.alm textarea:focus,.alm select:focus{outline:none;border-color:var(--orange);background:#fff}
+  .alm .row2{display:flex;gap:10px}.alm .row2 .field{flex:1}
+  .alm .empty{font-size:12.5px;color:#a8acae;text-align:center;padding:14px;border:1.5px dashed var(--line);border-radius:12px;margin-bottom:8px}
+  .alm .btn{width:100%;border:none;color:#fff;font-family:inherit;font-weight:700;font-size:16px;padding:16px;border-radius:15px;cursor:pointer}
+  .alm .btn.ent{background:var(--orange);box-shadow:0 10px 24px rgba(249,132,25,.38)}.alm .btn.sal{background:var(--blue-d);box-shadow:0 10px 24px rgba(79,168,196,.38)}
+  .alm .btn:active{transform:translateY(1px)}.alm .btn:disabled{background:#ccc;box-shadow:none}
+  .alm .cam{position:absolute;inset:0;background:rgba(20,20,20,.96);z-index:14;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .alm .cam.show{display:flex}
+  .alm #reader{width:100%;max-width:320px;border-radius:18px;overflow:hidden}.alm .cam h3{color:#fff;font-size:16px;margin-bottom:16px}
+  .alm .cam .x{margin-top:20px;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-family:inherit;font-weight:600;padding:11px 26px;border-radius:12px;cursor:pointer}
+  .alm .sheet{position:absolute;inset:0;background:#fff;z-index:11;transform:translateY(100%);transition:transform .25s ease;display:flex;flex-direction:column;overflow:hidden}
+  .alm .sheet.show{transform:translateY(0)}.alm .sheet.form{z-index:12}
+  .alm .shd{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .alm .shd .t{font-size:18px;font-weight:800}.alm .shd .x{border:none;background:#f3f3f3;width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:15px}
+  .alm .shd .add{border:none;background:var(--orange);color:#fff;font-family:inherit;font-weight:700;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer}
+  .alm .scroll{flex:1;overflow-y:auto;padding:16px 20px 24px}
+  .alm .count{font-size:12px;color:var(--grey);margin-bottom:10px;font-weight:600}
+  .alm .pd{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:9px}
+  .alm .pd .info{flex:1;min-width:0}.alm .pd .nm{font-weight:700;font-size:14px}.alm .pd .sub{font-size:11px;color:var(--grey);margin-top:3px;word-break:break-word}
+  .alm .tag{display:inline-block;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-top:5px;background:#F1F1F1;color:#555}
+  .alm .acts{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+  .alm button.ic{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}.alm button.ic.del{color:var(--red);border-color:#f3cbc6}
+  .alm .codebox{display:flex;gap:8px}.alm .codebox input{flex:1}.alm .codebox button{border:none;background:var(--black);color:#fff;border-radius:11px;padding:0 14px;font-size:16px;cursor:pointer}
+  .alm .formfoot{padding:14px 20px 18px;border-top:1px solid var(--line)}
+  .alm .editbar{background:#FFF4E8;border:1px solid #f6d9b8;border-radius:12px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;font-weight:600;color:var(--orange-d)}
+  .alm .overlay{position:absolute;inset:0;background:rgba(255,255,255,.9);z-index:8;display:flex;align-items:center;justify-content:center}
+  .alm .overlay.hide{display:none}
+  .alm .spin{width:38px;height:38px;border:4px solid #FBE2C2;border-top-color:var(--orange);border-radius:50%;animation:alm-rot 1s linear infinite}
+  @keyframes alm-rot{to{transform:rotate(360deg)}}
+  .alm .done{position:absolute;inset:0;background:#fff;z-index:13;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+  .alm .done.show{display:flex}.alm .check{width:84px;height:84px;border-radius:50%;background:#E9F8EE;color:var(--green);display:flex;align-items:center;justify-content:center;font-size:42px;margin-bottom:18px}
+  .alm .done h2{font-size:22px;font-weight:800;margin-bottom:6px}.alm .done p{color:var(--grey);font-size:14px;margin-bottom:4px}.alm .done .big{color:var(--orange-d);font-weight:800}
+  .alm .again{margin-top:22px;border:none;background:transparent;color:var(--grey);font-family:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+  .alm .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--black);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.3s;z-index:20;white-space:nowrap;text-align:center;max-width:90%}
+  .alm .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+
+
+  /* ═══════ AJUSTES SOBRE EL CSS HEREDADO ═══════
+     Van al FINAL a propósito: el CSS de arriba viene de la pantalla anterior
+     y, a igual especificidad, gana el último. Aquí se corrige lo que aquella
+     daba por hecho: que todo vivía dentro de una maqueta de teléfono de
+     430px con position:relative. */
+
+  /* Los paneles se fijan a la ventana y se recorren para no tapar la barra
+     lateral. Antes eran absolutos dentro de .phone, que ya no existe. */
+  .alm .sheet,.alm .cam,.alm .done,.alm #overlay{position:fixed;left:var(--lateral);right:0;top:0;bottom:0}
+  .alm .sheet{z-index:60;background:var(--sup)}
+  .alm .sheet.form{z-index:62} /* formulario de producto encima del catálogo */
+  .alm .cam{z-index:65}
+  .alm .done{z-index:66;background:var(--sup)}
+  .alm #overlay{z-index:70;background:rgba(14,18,24,.5);backdrop-filter:blur(2px);
+    display:flex;align-items:center;justify-content:center}
+  /* Con id gana la especificidad, así que la regla heredada .overlay.hide
+     dejaba de aplicar y la capa se quedaba encima capturando los clics:
+     la pantalla se veía bien pero no respondía a nada. */
+  .alm #overlay.hide{display:none}
+  .alm .toast{position:fixed;left:50%;bottom:104px;z-index:80;background:var(--contraste);color:#fff}
+
+  /* Escondidas de verdad: con solo translateY seguían siendo enfocables con
+     Tab y alargaban la página. */
+  .alm .sheet{visibility:hidden}
+  .alm .sheet.show{visibility:visible}
+
+  /* Superficies que estaban en #fff fijo y no sobrevivían al modo oscuro */
+  .alm button.ic{background:var(--sup);color:var(--texto)}
+  .alm .shd{background:var(--sup);border-bottom:1px solid var(--linea)}
+  .alm .shd .x{background:var(--sup-2);color:var(--texto)}
+  .alm .formfoot{background:var(--sup);border-top:1px solid var(--linea)}
+  .alm .scroll{background:var(--sup)}
+  .alm input,.alm select,.alm textarea{background:var(--sup-2);color:var(--texto);border-color:var(--linea)}
+  .alm input:focus,.alm select:focus,.alm textarea:focus{background:var(--sup)}
+  .alm .btn:disabled{background:#d5d8dc;color:#767c85}
+  /* Superficies que faltaban en modo oscuro: hoja de producto/catálogo, pantalla de éxito, velo, avisos */
+  .alm .sheet,.alm .done{background:var(--sup);color:var(--texto)}
+  .alm .done h2{color:var(--texto)}
+  .alm .check{background:var(--sup-2)}
+  .alm .overlay{background:color-mix(in srgb,var(--sup) 88%,transparent)}
+  .alm .editbar{background:var(--naranja-suave);border-color:var(--linea);color:var(--texto)}
+  .alm .editbar{color:var(--naranja-d)}
+  .alm .codebox button{background:var(--contraste)}
+  html[data-tema="oscuro"] .alm .btn:disabled{background:#333b46;color:#7c8794}
+
+  /* ── Celular: cada renglón se vuelve tarjeta ──
+     Deslizar una tabla de 9 columnas en un teléfono es justo lo que el
+     técnico no puede hacer con las manos ocupadas. */
+  @media (max-width:760px){
+    .alm table.rej{min-width:0;display:block}
+    .alm table.rej thead{display:none}
+    .alm table.rej tbody,.alm table.rej tr,.alm table.rej td{display:block;width:auto}
+    .alm table.rej tr{border:1px solid var(--linea);border-radius:11px;margin:10px;padding:8px 10px;
+      position:relative;background:var(--sup)}
+    .alm table.rej td{border:none;padding:5px 0;display:flex;align-items:center;gap:10px}
+    .alm table.rej td::before{content:attr(data-rot);flex:0 0 104px;font-size:10px;font-weight:700;
+      color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+    .alm table.rej td.celMat::before{display:none}
+    .alm table.rej td.celMat{padding-top:2px}
+    .alm table.rej td.celMat .mat{font-size:14px}
+    .alm table.rej td input,.alm table.rej td select{flex:1;min-width:0}
+    .alm table.rej td.imp{justify-content:space-between;border-top:1px solid var(--linea);
+      margin-top:5px;padding-top:8px;font-size:15px}
+    .alm table.rej td.celX{position:absolute;top:6px;right:6px;padding:0}
+    .alm table.rej td.celX::before{display:none}
+    /* el contexto de la orden ocupaba media pantalla antes de ver nada */
+    .alm .contexto{gap:8px}
+    .alm .contexto > div{flex:1 1 calc(50% - 4px)}
+    .alm .escaner{padding:9px 10px}
+  }
+.alm select{-webkit-appearance:none;-moz-appearance:none;appearance:none;cursor:pointer;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;background-size:14px 9px}
+.alm select:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23f98a1a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.alm select:not(#_f1){-webkit-appearance:none!important;-moz-appearance:none!important;appearance:none!important;cursor:pointer!important;padding-right:42px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important;background-size:14px 9px!important}
+.alm select:not(#_f1):focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23f98a1a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+html[data-tema="oscuro"] .alm select:not(#_f1):not(:focus){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23b9c2cf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+/* predictivo.js */
+.alm .pred-src{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}.alm .pred-wrap{position:relative;display:block;width:100%}.alm .pred-in{width:100%;box-sizing:border-box;text-overflow:ellipsis}.alm input.pred-in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:14px 9px!important;padding-right:38px!important}html[data-tema="oscuro"] .alm input.pred-in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23b9c2cf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}.alm .pred-in.pred-ok{border-color:var(--verde,#16a34a)!important}.alm .pred-lista{position:fixed;z-index:100000;max-height:260px;overflow-y:auto;background:var(--sup,#fff);color:var(--texto,#16191c);border:1px solid var(--linea,#e6e9ed);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.18);font-family:inherit}.alm .pred-lista[hidden]{display:none}.alm .pred-lista button{display:block;width:100%;text-align:left;font-family:inherit;font-size:13.5px;color:inherit;background:none;border:none;border-bottom:1px solid var(--linea,#e6e9ed);padding:9px 12px;cursor:pointer;line-height:1.35}.alm .pred-lista button:last-child{border-bottom:none}.alm .pred-lista button:hover,.alm .pred-lista button.act{background:var(--naranja-suave,#FFF6EC)}.alm .pred-lista b{color:var(--naranja-d,#E0710B);font-weight:800}.alm .pred-lista .sin{padding:10px 12px;font-size:12.5px;color:var(--texto-3,#8b929c)}
+/* ═══════ SPA: lo que en producción venía de la concha o de estilos en línea ═══════ */
+.alm{display:flex;flex-direction:column;min-height:100vh;min-width:0;text-align:left;height:auto}
+.alm .principal{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.alm h2,.alm h3,.alm h4{font-family:inherit;letter-spacing:normal;line-height:inherit}
+.alm .btn2{display:inline-block;line-height:normal;text-decoration:none;text-align:center}
+.alm .btn{display:block;line-height:normal;gap:0;text-align:center}
+.alm .btn:hover{filter:none}
+
+/* Producto: cálculo de precio y hoja de utilidad (en producción, estilos en línea) */
+.alm .pCalc{margin:-4px 2px 12px;font-size:13px;line-height:1.4;color:#1B1E1E;min-height:18px}
+.alm .mIntro{font-size:13px;line-height:1.5;color:#555;margin:2px 2px 14px}
+.alm label.mChk{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer;font-weight:700}
+.alm label.mChk input{width:18px;height:18px;flex-shrink:0}
+.alm .mPrevia{background:#FCF9E3;border-radius:10px;padding:12px;font-size:14px;line-height:1.45;min-height:20px}
+/* en producción estos tres quedaban con colores fijos de modo claro y no se leían en oscuro */
+html[data-tema="oscuro"] .alm .pCalc{color:var(--texto)}
+html[data-tema="oscuro"] .alm .mIntro{color:var(--texto-2)}
+html[data-tema="oscuro"] .alm .mPrevia{background:var(--naranja-suave);color:var(--texto)}
+
+/* Orden registrada: liga al PDF que ya genera el servidor */
+.alm .donePdf{margin-top:18px}
+
+/* Ventanas dentro de la pantalla: vincular código (almacen-vincular-codigo-v1) y preguntas que
+   reemplazan confirm/prompt. Mismo aspecto que la ventana de vincular de producción. */
+.alm .ovVinc{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.alm .ovVinc.preg{z-index:520}
+.alm .ovVincCard{background:var(--sup);color:var(--texto);border-radius:14px;max-width:520px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.alm .ovVinc input.vincQ{margin-top:10px;width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2);color:var(--texto);font:inherit}
+.alm .vincLista{overflow:auto;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);min-height:60px}
+.alm .vincItem{display:block;width:100%;text-align:left;padding:11px 18px;border:none;border-bottom:1px solid var(--linea);background:none;color:var(--texto);cursor:pointer;font-family:inherit;font-size:13px;line-height:1.5}
+.alm .vincItem:hover{background:var(--sup-2)}
+.alm .vincBtn{padding:9px 16px;border-radius:8px;border:1px solid var(--linea);background:var(--sup-2);color:var(--texto);cursor:pointer;font-family:inherit;font-weight:600;font-size:13.3px;line-height:normal}
+.alm .ovVinc .btn2{padding:9px 16px;font-size:13.3px}
+.alm .btn2.peligro{background:var(--rojo);color:#fff}
+.alm .pregTexto{padding:16px 18px;font-size:13.5px;line-height:1.55;white-space:pre-line;color:var(--texto)}
+.alm .ovVinc .field label{font-size:12px}
+
+/* Avisos que en producción eran alert(): recuadro abajo a la derecha, como en las demás pantallas de la SPA */
+.alm .almAviso{position:fixed;right:20px;bottom:84px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45;cursor:pointer;white-space:pre-line}
+.alm .almAviso.mal{border-left-color:var(--rojo)}
+
+/* Capa de carga / sesión / sin acceso (en producción, #overlay con el mensaje adentro) */
+.alm .capa{position:fixed;inset:0;left:var(--lateral);background:rgba(14,18,24,.5);backdrop-filter:blur(2px);z-index:90;display:flex;align-items:center;justify-content:center}
+.alm .capaCaja{background:var(--sup);color:var(--texto);padding:26px 30px;border-radius:14px;text-align:center;max-width:340px;display:flex;flex-direction:column;align-items:center}
+.alm .capaCaja .t2{color:var(--texto-2);font-size:13px;margin-bottom:14px}

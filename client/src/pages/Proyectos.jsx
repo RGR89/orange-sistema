@@ -1268,7 +1268,7 @@ export default function Proyectos() {
           <Ventana onCierra={() => setAdic(null)}>
             <h4>Este material no está en el catálogo</h4>
             <div style={{ padding: '14px 18px', fontSize: 13, lineHeight: 1.5 }}>Para agregarlo a la cotización de adicionales primero hay que darlo de alta en Almacén (catálogo de Productos). Cuando lo des de alta, regresa aquí y pulsa Actualizar.</div>
-            <div style={{ padding: '12px 18px', textAlign: 'right' }}><button type="button" className="btnMini" onClick={() => setAdic(null)}>Cerrar</button> <button type="button" className="btnMini naranja" onClick={() => { window.open('/almacen.html', '_blank'); setAdic(null); }}>Abrir Almacén</button></div>
+            <div style={{ padding: '12px 18px', textAlign: 'right' }}><button type="button" className="btnMini" onClick={() => setAdic(null)}>Cerrar</button> <button type="button" className="btnMini naranja" onClick={() => { window.open('/app/almacen?catalogo=1', '_blank'); setAdic(null); }}>Abrir Almacén</button></div>
           </Ventana>
         )}
         {adic && adic.modo === 'form' && (
