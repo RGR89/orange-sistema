@@ -1,0 +1,235 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Calendario (React) ═══════
+   Copia de los estilos de public/calendario.html, en el mismo orden, con el prefijo :where(.cal) para que
+   cada regla pese lo mismo que en producción (FullCalendar mete su propio CSS antes que el nuestro y en
+   producción varias reglas, como th/td, dependen de esa cascada). Todo vive dentro de .cal: no toca las
+   demás pantallas de la SPA. Se quitaron la concha (barra lateral, marca, cajón, velo) y los bloques que esta
+   pantalla no usa (cifras, catálogos, formularios .telon/.campo). "body.monitor" pasa a ".cal.monitor".
+   Las reglas de prefers-color-scheme pasan a html[data-tema="oscuro"]: la SPA siempre pone data-tema. */
+
+/* ═══════════════════ ORANGE DOMOTICS · CONCHA DE ESCRITORIO ═══════════════════
+     Barra lateral fija en computadora; en celular se convierte en cajón que
+     entra desde la izquierda. Es la misma plantilla que van a usar las demás
+     pantallas, por eso los estilos van por bloques: concha, tarjetas, tablas. */
+
+  .cal{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:264px;
+  }
+  html[data-tema="oscuro"] .cal{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"] .cal{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+  .cal{transition:background-color .25s ease,color .25s ease}
+
+
+  .cal,:where(.cal) *{box-sizing:border-box;margin:0;padding:0}
+  .cal{
+    font-family:'Poppins',system-ui,-apple-system,sans-serif;
+    background:var(--fondo); color:var(--texto); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Zona principal ── */
+  :where(.cal) .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  :where(.cal) .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  :where(.cal) .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  :where(.cal) .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  :where(.cal) .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  :where(.cal) .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  :where(.cal) .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  :where(.cal) .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  :where(.cal) .btn:active{transform:translateY(1px)}
+
+  :where(.cal) .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Tarjetas ── */
+  :where(.cal) .cuerpo{padding:0 18px 18px}
+  :where(.cal) table{width:100%;border-collapse:collapse;font-size:13px}
+  :where(.cal) th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  :where(.cal) td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  :where(.cal) tbody tr{transition:background-color .15s ease}
+  :where(.cal) tbody tr:hover{background:var(--sup-2)}
+
+  :where(.cal) .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  :where(.cal) .capa.oculta{display:none}
+  :where(.cal) .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:gira .9s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  :where(.cal) .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  @media (max-width:860px){
+    :where(.cal) .cabecera{padding:13px 16px}
+    :where(.cal) .lienzo{padding:18px 16px 34px}
+    :where(.cal) .titulo{font-size:17px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .cal,:where(.cal) *,:where(.cal) *::before,:where(.cal) *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+
+/* ── FullCalendar theming ── */
+:where(.cal) #cal{background:var(--sup);border-radius:14px;padding:16px;border:1px solid var(--linea);margin-top:0}
+:where(.cal) .fc .fc-button{background:var(--sup)!important;border:1px solid var(--linea)!important;
+  color:var(--texto)!important;font-family:Poppins,sans-serif;font-size:12px;font-weight:600;
+  box-shadow:none!important}
+:where(.cal) .fc .fc-button:hover{background:var(--fondo)!important}
+:where(.cal) .fc .fc-button-primary:not(:disabled).fc-button-active,
+:where(.cal) .fc .fc-button-primary:not(:disabled):active{
+  background:var(--naranja)!important;border-color:var(--naranja)!important;color:#fff!important}
+:where(.cal) .fc .fc-toolbar-title{font-size:16px;font-weight:700;color:var(--texto);font-family:Poppins,sans-serif}
+:where(.cal) .fc .fc-col-header-cell{background:var(--fondo)}
+:where(.cal) .fc .fc-col-header-cell-cushion{font-size:12px;font-weight:600;color:var(--texto-2);text-decoration:none}
+:where(.cal) .fc .fc-daygrid-day-number{font-size:12px;color:var(--texto-2);text-decoration:none}
+:where(.cal) .fc-day-today{background:var(--naranja-suave)!important}
+:where(.cal) .fc-event{border:none!important;border-radius:5px!important;font-size:11px!important;
+  font-weight:600!important;cursor:pointer;padding:1px 4px!important}
+/* Modal */
+:where(.cal) .ovCal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;
+  display:flex;align-items:center;justify-content:center;padding:16px}
+:where(.cal) .ovCal.oculta{display:none}
+:where(.cal) .modalCal{background:var(--sup);border-radius:16px;max-width:480px;width:100%;
+  max-height:90vh;overflow-y:auto;box-shadow:var(--s3)}
+:where(.cal) .mhdrCal{padding:16px 20px 12px;border-bottom:1px solid var(--linea);
+  display:flex;align-items:center;justify-content:space-between}
+:where(.cal) .mhdrCal h3{font-size:15px;font-weight:700;margin:0}
+:where(.cal) .mbdyCal{padding:16px 20px}
+:where(.cal) .mftrCal{padding:10px 20px;border-top:1px solid var(--linea);
+  display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+:where(.cal) .campoCal{margin-bottom:12px}
+/* calendario-varios-tecnicos-v1 */
+:where(.cal) .tecChecks{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto}
+:where(.cal) .campoCal .tecChk{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--linea,#e3e6ea);border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0}
+:where(.cal) .campoCal .tecChk input{width:auto;padding:0;margin:0;accent-color:var(--naranja,#F98419)}
+:where(.cal) .campoCal .tecChk.on{border-color:var(--naranja,#F98419);background:rgba(249,132,25,.12)}
+:where(.cal) .campoCal label{display:block;font-size:12px;font-weight:600;
+  color:var(--texto-2);margin-bottom:4px}
+:where(.cal) .campoCal input,:where(.cal) .campoCal select,:where(.cal) .campoCal textarea{
+  width:100%;padding:9px 12px;border:1.5px solid var(--linea);border-radius:9px;
+  font-family:Poppins,sans-serif;font-size:13px;background:var(--sup);
+  color:var(--texto);outline:none;transition:border-color .15s;box-sizing:border-box}
+:where(.cal) .campoCal input:focus,:where(.cal) .campoCal select:focus,:where(.cal) .campoCal textarea:focus{border-color:var(--naranja)}
+:where(.cal) .campoCal textarea{resize:vertical;min-height:66px}
+:where(.cal) .fila2Cal{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+:where(.cal) .leyendaCal{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+:where(.cal) .leyCal{display:flex;align-items:center;gap:5px;font-size:11px;
+  color:var(--texto-2);font-weight:500;white-space:nowrap}
+:where(.cal) .leyDot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+:where(.cal) .cabCal{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:16px 20px;border-bottom:1px solid var(--linea)}
+:where(.cal) .cabCal .titulo{font-size:17px;font-weight:700;margin-right:auto}
+/* ── Modo monitor (acceso SOLO): pantalla completa, solo lectura ── */
+:where(.cal) #btnSalirMon,:where(.cal) #btnTemaMon{display:none}
+:where(.cal).monitor .hamb{display:none!important}
+:where(.cal).monitor .principal{height:100vh;height:100dvh}
+:where(.cal).monitor .cabecera{padding:8px 20px}
+:where(.cal).monitor .cabecera .btn.pri{display:none}
+:where(.cal).monitor #btnSalirMon,:where(.cal).monitor #btnTemaMon{display:inline-flex}
+:where(.cal).monitor .cabCal .titulo{font-size:22px}
+:where(.cal).monitor .leyCal{font-size:13px}
+:where(.cal).monitor .lienzo{padding:8px 14px 12px!important;overflow:hidden;display:flex;flex-direction:column}
+:where(.cal).monitor #cal{flex:1;min-height:0}
+:where(.cal).monitor .fc{height:100%}
+:where(.cal).monitor .fc .fc-toolbar-title{font-size:26px}
+:where(.cal).monitor .fc .fc-button{font-size:14px;padding:7px 14px}
+:where(.cal).monitor .fc .fc-col-header-cell-cushion{font-size:15px;padding:6px}
+:where(.cal).monitor .fc .fc-daygrid-day-number{font-size:16px;font-weight:700;padding:5px 8px}
+:where(.cal).monitor .fc-event{font-size:13.5px!important;cursor:pointer;padding:1px 5px!important;color:#fff!important;font-weight:600}
+:where(.cal).monitor .fc-event *{color:#fff}
+:where(.cal).monitor .fc .fc-daygrid-day{cursor:zoom-in}
+:where(.cal).monitor .fc .fc-daygrid-more-link{font-size:13px;font-weight:700;color:var(--naranja-d,#c2570a)}
+:where(.cal).monitor .fc-list-event{cursor:pointer}
+:where(.cal) .evM{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:where(.cal) .evM .tec{opacity:.92;font-weight:600}
+:where(.cal) .evCli{opacity:.85;font-weight:600}
+:where(.cal) .modalDia{background:var(--sup);border-radius:18px;max-width:960px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:var(--s3)}
+:where(.cal) .modalDia .hdr{padding:20px 26px 14px;border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:14px}
+:where(.cal) .modalDia .hdr h3{margin:0;font-size:26px;font-weight:800;flex:1}
+:where(.cal) .modalDia .hdr .cnt{font-size:15px;color:var(--texto-2);font-weight:600}
+:where(.cal) .modalDia .cuerpo{padding:16px 26px 24px;overflow-y:auto;display:grid;gap:12px}
+:where(.cal) .diaEv{display:grid;grid-template-columns:150px 1fr;gap:18px;border:1px solid var(--linea);border-left:7px solid var(--c,#888);border-radius:12px;padding:14px 18px;background:var(--sup)}
+:where(.cal) .diaEv .hr{font-size:20px;font-weight:800;line-height:1.2}
+:where(.cal) .diaEv .hr small{display:block;font-size:12.5px;font-weight:600;color:var(--texto-2);margin-top:3px}
+:where(.cal) .diaEv .tt{font-size:20px;font-weight:800;line-height:1.25}
+:where(.cal) .diaEv .meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:16px;color:var(--texto-2)}
+:where(.cal) .diaEv .meta b{color:var(--texto)}
+:where(.cal) .diaEv .tipo{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--c,#888);border-radius:99px;padding:2px 11px;margin-right:6px;vertical-align:middle}
+:where(.cal) .diaEv .est{display:inline-block;font-size:12.5px;font-weight:700;border:1px solid var(--linea);border-radius:99px;padding:2px 11px;vertical-align:middle}
+:where(.cal) .diaEv .nota{margin-top:8px;font-size:15px;color:var(--texto);white-space:pre-wrap}
+:where(.cal) .diaVacio{padding:40px;text-align:center;color:var(--texto-2);font-size:18px}
+@media (max-width:640px){:where(.cal) .diaEv{grid-template-columns:1fr}}
+
+/* ═══════ predictivo.js (cliente con búsqueda predictiva) ═══════ */
+:where(.cal) .pred-src{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}
+:where(.cal) .pred-wrap{position:relative;display:block;width:100%}
+:where(.cal) .pred-in{width:100%;box-sizing:border-box;text-overflow:ellipsis}
+:where(.cal) input.pred-in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:14px 9px!important;padding-right:38px!important}
+html[data-tema="oscuro"] :where(.cal) input.pred-in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23b9c2cf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+:where(.cal) .pred-in.pred-ok{border-color:var(--verde,#16a34a)!important}
+:where(.cal) .pred-lista{position:fixed;z-index:100000;max-height:260px;overflow-y:auto;background:var(--sup,#fff);color:var(--texto,#16191c);border:1px solid var(--linea,#e6e9ed);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.18);font-family:inherit}
+:where(.cal) .pred-lista button{display:block;width:100%;text-align:left;font-family:inherit;font-size:13.5px;color:inherit;background:none;border:none;border-bottom:1px solid var(--linea,#e6e9ed);padding:9px 12px;cursor:pointer;line-height:1.35}
+:where(.cal) .pred-lista button:last-child{border-bottom:none}
+:where(.cal) .pred-lista button:hover,:where(.cal) .pred-lista button.act{background:var(--naranja-suave,#FFF6EC)}
+:where(.cal) .pred-lista b{color:var(--naranja-d,#E0710B);font-weight:800}
+:where(.cal) .pred-lista .sin{padding:10px 12px;font-size:12.5px;color:var(--texto-3,#8b929c)}
+
+/* ═══════ Avisos flotantes (gas-shim: rapidos-v1 y permisos-fase2-v1), en lugar de alert() ═══════ */
+:where(.cal) .odAvisos{position:fixed;top:16px;right:16px;z-index:2147483100;display:flex;flex-direction:column;gap:8px;max-width:min(440px,calc(100vw - 32px));pointer-events:none}
+:where(.cal) .odAviso{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:10px;font-family:Poppins,system-ui,sans-serif;font-size:12.5px;line-height:1.45;box-shadow:0 12px 32px rgba(16,19,22,.16);white-space:pre-line;opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s}
+:where(.cal) .odAviso.ver{opacity:1;transform:none}
+:where(.cal) .odAviso.mal{background:#fef2f2;border:1px solid rgba(220,38,38,.35);color:#991b1b}
+:where(.cal) .odAviso.ok{background:#f0fdf4;border:1px solid rgba(22,163,74,.35);color:#166534}
+:where(.cal) .odAviso.info{background:#ffffff;border:1px solid #e6e9ed;color:#16191c}
+:where(.cal) .odAviso button,:where(.cal) .odPermAviso button{border:none;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;font-family:inherit}
+:where(.cal) .odPermAviso{position:fixed;top:16px;right:16px;z-index:2147483000;max-width:min(420px,calc(100vw - 32px));background:var(--sup,#ffffff);border-radius:10px;box-shadow:var(--s3,0 12px 32px rgba(16,19,22,.10));font-family:Poppins,system-ui,sans-serif}
+:where(.cal) .odPermAviso > div{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.3);color:#991b1b;font-size:12.5px;line-height:1.45}
+
+/* ═══════ SPA: lo que en producción venía de <body>, de la concha o de un diálogo del navegador ═══════ */
+.cal{display:flex;flex-direction:column;min-height:100vh;min-width:0;text-align:left;position:relative}
+.cal > .principal{flex:1}
+/* el .btn global de la SPA (theme.css) es inline-flex, con borde y font:inherit; en producción es un botón normal */
+:where(.cal) .btn{display:inline-block;line-height:normal;gap:0;text-align:center;text-decoration:none;border:none}
+:where(.cal) .btn.sec{border:1px solid var(--linea)}
+:where(.cal).monitor #btnSalirMon,:where(.cal).monitor #btnTemaMon{display:inline-flex}
+/* la capa de "Cargando…" tapa solo esta pantalla, no el menú de la SPA */
+:where(.cal) .capa{position:absolute}
+/* monitor: sin menú (App.jsx no lo pinta), alto de la ventana y sin desplazamiento (body.monitor .app) */
+.cal.monitor{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.cal.monitor .capa{position:fixed}
+/* "¿Eliminar este evento?" dentro de la ventana, en lugar de confirm() */
+:where(.cal) .confirmaCal{align-items:center;background:rgba(220,38,38,.07)}
+:where(.cal) .confirmaCal .preg{margin-right:auto;font-weight:700;font-size:13px;color:var(--rojo)}
+:where(.cal) .btn.pri.borraCal{background:var(--rojo);box-shadow:0 6px 16px rgba(220,38,38,.3)}
+/* barras-scroll-v1 (gas-shim): barras de desplazamiento delgadas y grises, también dentro del calendario */
+:where(.cal) ::-webkit-scrollbar{width:8px;height:8px}
+:where(.cal) ::-webkit-scrollbar-track{background:transparent}
+:where(.cal) ::-webkit-scrollbar-thumb{background-color:rgba(128,138,150,.42);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+:where(.cal) ::-webkit-scrollbar-thumb:hover{background-color:rgba(128,138,150,.72)}
+:where(.cal) ::-webkit-scrollbar-thumb:active{background-color:rgba(128,138,150,.9)}
+:where(.cal) ::-webkit-scrollbar-button{display:none;width:0;height:0}
+:where(.cal) ::-webkit-scrollbar-corner{background:transparent}
+@supports (-moz-appearance:none){ :where(.cal) *{scrollbar-width:thin;scrollbar-color:rgba(128,138,150,.5) transparent} }
