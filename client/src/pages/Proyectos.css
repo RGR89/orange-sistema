@@ -1,0 +1,407 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Proyectos (React) ═══════
+   Copia de los estilos de public/proyectos.html con todos sus parches: expediente de obra,
+   pendientes por comprar, diferencia en barra, adicionales, cierre de proyectos, segunda factura,
+   sin factura, factura en otra moneda y carpeta del proyecto en el NAS (crear y mandar documentos).
+   Todo va dentro de .proy para no tocar las demás pantallas de la SPA. Los colores son los de
+   producción (theme.css de la SPA tiene otros tonos de --texto-2/3). */
+
+.proy{
+  --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+  --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+  --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+  --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+  --s1:0 1px 2px rgba(16,19,22,.05);
+  --s2:0 4px 12px rgba(16,19,22,.07);
+  --s3:0 12px 32px rgba(16,19,22,.10);
+  --curva:cubic-bezier(.34,1.26,.64,1);
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-align:left;
+  display:flex;flex-direction:column;min-height:100vh;min-width:0;
+  transition:background-color .25s ease,color .25s ease
+}
+html[data-tema="oscuro"] .proy{
+  --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+  --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+  --naranja-suave:#2a1d10;
+  --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+}
+:where(.proy) *{box-sizing:border-box;margin:0;padding:0}
+.proy h2,.proy h3,.proy h4,.proy h5{font-family:inherit;color:inherit;letter-spacing:normal;line-height:inherit}
+
+/* ── Cabecera ── */
+.proy .cabecera{background:var(--sup);border-bottom:1px solid var(--linea);
+  padding:16px 26px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+.proy .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.proy .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+.proy .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+
+/* Botones: .btn de producción (la SPA tiene su propio .btn en theme.css; aquí se iguala al de proyectos.html).
+   Un .btn sin pri/sec en producción toma el fondo gris del navegador (ButtonFace). */
+.proy .btn{display:inline-block;gap:0;border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+  border-radius:9px;cursor:pointer;line-height:normal;text-decoration:none;background:#efefef;color:#000;
+  transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+.proy .btn:disabled{opacity:1;cursor:default;color:rgba(16,16,16,.3)}
+.proy .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+.proy .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38);background:var(--naranja)}
+.proy .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+.proy .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+.proy .btn:active{transform:translateY(1px)}
+
+.proy .lienzo{padding:24px 26px 40px;flex:1}
+
+/* ── Tarjetas ── */
+.proy .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+  box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+.proy .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+.proy .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+.proy .tituloTarj{font-size:1.17em;font-weight:bold}
+.proy .tarjeta > .tituloTarj{padding:14px 18px 12px;margin:0}
+.proy .cuerpo{padding:0 18px 18px}
+
+/* ── Tablas ── */
+.proy .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+.proy .conDesliz{position:relative}
+.proy table{width:100%;border-collapse:collapse;font-size:13px}
+.proy th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+  color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+.proy td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+.proy tbody tr{transition:background-color .15s ease}
+.proy tbody tr:hover{background:var(--sup-2)}
+.proy .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.proy th.num{text-align:right}
+.proy .fuerte{font-weight:700}
+
+/* ── Vacío y carga ── */
+.proy .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+.proy .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+  border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+
+/* capa de carga: como en Cotizaciones de la SPA (ventana sobre la pantalla, el menú lateral sigue visible) */
+.proy .capa{position:fixed;inset:0;background:rgba(14,18,24,.55);z-index:80;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:30px;text-align:center}
+.proy .capa .caja{background:var(--sup);border-radius:14px;padding:26px 30px;box-shadow:var(--s3);
+  display:flex;flex-direction:column;align-items:center;gap:14px;max-width:420px}
+.proy .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+  border-radius:50%;animation:proyGira .9s linear infinite}
+@keyframes proyGira{to{transform:rotate(360deg)}}
+.proy .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+@media (max-width:860px){
+  .proy .cabecera{padding:13px 16px}
+  .proy .lienzo{padding:18px 16px 34px}
+  .proy .titulo{font-size:17px}
+  .proy .rotulo{display:none}
+}
+@media (max-width:900px){ .proy .ocultaChico{display:none} }
+@media (max-width:560px){ .proy .ocultaMini{display:none} }
+
+@media (prefers-reduced-motion: reduce){
+  .proy *,.proy *::before,.proy *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ═══════════════ Proyectos · Expediente de obra ═══════════════ */
+
+/* ── Lista de proyectos ── */
+.proy .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+.proy .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+  padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+.proy .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+.proy .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+  color:var(--texto-3);font-size:14px;pointer-events:none}
+
+.proy .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+.proy .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+  border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.proy .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+.proy .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+.proy .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+.proy tbody tr.clic{cursor:pointer}
+.proy tbody tr.clic:hover{background:var(--naranja-suave)}
+.proy .folio{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;font-weight:600}
+.proy td.fecha{white-space:nowrap}
+.proy .sub2{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+.proy .sinDatos{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+.proy .sinDatos .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+/* ── Etiquetas ── */
+/* en producción la primera regla .pill (concha) deja mayúsculas y el espaciado de letras */
+.proy .pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;vertical-align:middle;text-transform:uppercase;letter-spacing:.03em}
+.proy .pill.ok{background:#dcfce7;color:#166534}
+.proy .pill.ojo{background:#fef3c7;color:#92400e}
+.proy .pill.mal{background:#fee2e2;color:#991b1b}
+.proy .pill.gris{background:#f0f2f4;color:var(--texto-3)}
+.proy .pill.info{background:#e0f2fe;color:#075985}
+html[data-tema="oscuro"] .proy .pill.ok{background:#14532d;color:#86efac}
+html[data-tema="oscuro"] .proy .pill.ojo{background:#451a03;color:#fcd34d}
+html[data-tema="oscuro"] .proy .pill.mal{background:#450a0a;color:#fca5a5}
+html[data-tema="oscuro"] .proy .pill.gris{background:#1e293b;color:#94a3b8}
+html[data-tema="oscuro"] .proy .pill.info{background:#0c2d48;color:#7dd3fc}
+
+/* ── Expediente: cabecera y pestañas ── */
+.proy .expCab{padding:18px 26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  border-bottom:1px solid var(--linea);background:var(--sup)}
+.proy .expCab .nom{font-weight:800;font-size:17px;line-height:1.3}
+.proy .expCab .meta{font-size:12px;color:var(--texto-2);margin-top:2px}
+.proy .expCab .crece{flex:1}
+@media (max-width:600px){ .proy .expCab{padding:14px 16px} .proy .expCab .nom{font-size:15px} }
+
+/* pendientes-compras-ajuste-v1: en el expediente las pestañas se pegan arriba */
+.proy .pestanas{display:flex;gap:2px;padding:0 26px;background:var(--sup);
+  border-bottom:1px solid var(--linea);overflow-x:auto;position:sticky;top:0;z-index:19}
+.proy .pestana{font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 16px;border:none;
+  background:none;color:var(--texto-2);cursor:pointer;border-bottom:2px solid transparent;
+  margin-bottom:-1px;white-space:nowrap;flex:none;transition:color .18s ease}
+.proy .pestana:hover{color:var(--texto)}
+.proy .pestana[aria-selected="true"]{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+html[data-tema="oscuro"] .proy .pestana[aria-selected="true"]{color:#ffa94d}
+@media (max-width:860px){ .proy .pestanas{padding:0 16px} }
+
+/* ── KPIs ── */
+.proy .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:14px;margin-bottom:18px}
+.proy .kpi{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:15px 16px;box-shadow:var(--s1)}
+.proy .kpi .et{font-size:11.5px;color:var(--texto-3);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+.proy .kpi .nu{font-size:24px;font-weight:700;margin-top:5px;line-height:1.1}
+/* en producción la regla .pie de la barra lateral también le pone raya y aire arriba */
+.proy .kpi .pie{margin-top:4px;padding-top:16px;border-top:1px solid var(--linea);font-size:12px;color:var(--texto-3)}
+
+/* administrativo-facturas-v1 · administrativo-tipo-v1 */
+.proy .admCtl{font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto)}
+.proy .admGrid{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+.proy .admGrid > div{flex:1 1 220px}
+.proy .admBox{border:1px dashed var(--linea);border-radius:12px;padding:14px 16px;background:var(--sup-2)}
+.proy .admDatos{display:flex;flex-wrap:wrap;border:1px solid var(--linea);border-radius:12px;overflow:hidden;margin:12px 0}
+.proy .admDatos > div{flex:1 1 150px;padding:10px 14px;border-top:1px solid var(--linea)}
+.proy .admDatos small{display:block;color:var(--texto-3);font-size:11px}
+.proy .admAviso{border-radius:10px;padding:9px 14px;font-size:13px;margin-top:8px}
+.proy .admAviso.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+.proy .admAviso.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+.proy .admAviso.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+.proy .dosCol{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.proy .dosCol > *{min-width:0}
+@media (max-width:900px){ .proy .dosCol{grid-template-columns:1fr} }
+
+/* Barra de avance */
+.proy .barra{height:6px;border-radius:3px;background:var(--linea);overflow:hidden;min-width:56px}
+.proy .barra i{display:block;height:100%;border-radius:3px;transition:width .3s ease}
+
+.proy .scrollx{overflow-x:auto}
+.proy .scrollx table{min-width:620px}
+
+.proy .notaPie{padding:11px 16px;font-size:12px;color:var(--texto-3);border-top:1px solid var(--linea)}
+
+.proy .listaDoc{max-height:calc(100vh - 300px);overflow-y:auto;min-height:180px}
+
+/* edición rápida */
+.proy .editRow{display:flex;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+.proy .editRow label{font-size:12px;color:var(--texto-2);font-weight:600;min-width:80px}
+.proy .editRow input,.proy .editRow select,.proy .editRow textarea{font-family:inherit;font-size:13px;padding:7px 10px;
+  border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto);flex:1;min-width:120px}
+.proy .editRow textarea{min-height:60px;resize:vertical}
+.proy .editRow select{max-width:200px}
+
+.proy .btnMini{background:var(--sup-2,#f4f4f5);border:1px solid var(--linea);color:var(--texto,#222);border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:inherit;margin-top:3px}
+.proy .btnMini:hover{border-color:var(--naranja,#F58220);color:var(--naranja,#F58220)}
+.proy .btnMini:disabled{opacity:.6;cursor:default}
+/* pendientes-compras-v1 */
+.proy .pcBarra{height:8px;border-radius:5px;background:var(--linea);overflow:hidden;min-width:70px}
+.proy .pcBarra > i{display:block;height:100%;border-radius:5px;background:var(--naranja)}
+.proy .pcBarra.ok > i{background:var(--verde)}
+.proy .pcFila{display:flex;align-items:center;gap:8px}
+.proy .pcSub{font-size:11.5px;color:var(--texto-3);margin-top:2px}
+.proy .pcCab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.proy .pcCab .filtros{border-bottom:0;padding:0}
+.proy .pcTarj .tituloTarj{padding-bottom:0}
+
+.proy .linkQuita{color:#c0392b;font-size:11px;cursor:pointer;text-decoration:underline}
+.proy .ovVinc{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.proy .ovVincCard{background:var(--sup,#fff);border-radius:14px;max-width:480px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.proy .ovVincCard h4{margin:0;padding:15px 18px;border-bottom:1px solid var(--linea);font-size:15px;font-weight:bold}
+.proy .ovVincItem{display:block;width:100%;text-align:left;padding:12px 18px;border:none;border-bottom:1px solid var(--linea);background:none;cursor:pointer;font-family:inherit;font-size:13px;color:inherit}
+.proy .ovVincItem:hover{background:var(--sup-2,#f7f7f8)}
+
+.proy .verMas{display:inline-block;color:var(--naranja,#F58220);font-weight:700;transition:transform .15s ease;font-size:12px}
+.proy .verMas.abierto{transform:rotate(90deg)}
+.proy .detOE{background:var(--sup-2,#f7f7f8);padding:0}
+.proy .detOE table{width:100%;min-width:0}
+.proy .detOE .oe{font-weight:600;color:inherit}
+.proy .detOE .subst{color:#b9770e;font-size:11px}
+
+/* Vista de cotización dentro del proyecto */
+.proy .cotVer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:210;display:flex;align-items:center;justify-content:center;padding:16px}
+.proy .cotVerCaja{background:var(--sup,#fff);border-radius:14px;width:100%;max-width:980px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.proy .cotVerCab{padding:16px 20px;border-bottom:1px solid var(--linea);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.proy .cotVerCab .t{flex:1;min-width:220px}
+.proy .cotVerCab h4{margin:0 0 3px;font-size:16px;font-weight:bold}
+.proy .cotVerCab .s{font-size:12.5px;color:var(--texto-2)}
+.proy .cotVerCab .ac{display:flex;gap:8px;flex-wrap:wrap}
+.proy .cotVerCuerpo{overflow:auto;padding:6px 20px 18px}
+.proy .cotVerCuerpo h5{margin:16px 0 6px;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;color:var(--naranja-d,#c9650d)}
+.proy .cotVerCuerpo table{width:100%;border-collapse:collapse;font-size:12.5px}
+.proy .cotVerCuerpo th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--texto-3);padding:6px 8px;border-bottom:1px solid var(--linea)}
+.proy .cotVerCuerpo th.num{text-align:right}
+.proy .cotVerCuerpo td{padding:7px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+.proy .cotVerCuerpo .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.proy .cotVerCuerpo .sub{color:var(--texto-3);font-size:11.5px}
+.proy .cotVerTot{margin:16px 0 0 auto;max-width:300px;font-size:13px}
+.proy .cotVerTot div{display:flex;justify-content:space-between;padding:4px 0}
+.proy .cotVerTot .g{font-weight:800;font-size:15px;border-top:1px solid var(--linea);margin-top:4px;padding-top:8px}
+/* Vista de un reporte dentro del proyecto */
+.proy .repVer{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:210;display:flex;align-items:center;justify-content:center;padding:16px}
+.proy .repVerCaja{background:var(--sup,#fff);border-radius:14px;width:100%;max-width:720px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.proy .repVerCab{padding:16px 20px;border-bottom:1px solid var(--linea);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.proy .repVerCab .t{flex:1;min-width:200px}
+.proy .repVerCab h4{margin:0 0 3px;font-size:16px;font-weight:bold}
+.proy .repVerCab .s{font-size:12.5px;color:var(--texto-2)}
+.proy .repVerCab .ac{display:flex;gap:8px;flex-wrap:wrap}
+.proy .repVerCab a.btn{color:inherit;display:inline-flex;align-items:center;text-decoration:none;background:#efefef;border-radius:10px;padding:0 16px;min-height:40px;font-weight:700;font-size:13px}
+html[data-tema="oscuro"] .proy .repVerCab a.btn{color:#000}
+.proy .repVerCuerpo{overflow:auto;padding:4px 20px 18px}
+.proy .repVerCuerpo h5{margin:16px 0 6px;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;color:var(--naranja-d,#c9650d)}
+.proy .repVerCuerpo dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}
+.proy .repVerCuerpo dt{color:var(--texto-3)}
+.proy .repVerCuerpo dd{margin:0}
+.proy .repVerCuerpo .mat{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--linea);font-size:13px}
+.proy .repVerCuerpo .mat .id{color:var(--texto-3);font-size:11.5px}
+.proy .repVerCuerpo .mat b{white-space:nowrap}
+.proy .repVerCuerpo .desc{font-size:13px;line-height:1.5;white-space:pre-wrap}
+.proy .repVerFotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.proy .repVerFotos img{width:100%;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--linea)}
+
+/* diferencia-barra-v1: cotizado contra comprado sin rojo ni verde */
+.proy .difB{display:inline-flex;flex-direction:column;gap:5px;min-width:150px;vertical-align:middle}
+.proy .difB .br{position:relative;height:8px;border-radius:99px;background:var(--linea,#e5e7eb);width:150px}
+.proy .difB .br i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--azul,#4FA8C4)}
+.proy .difB .br i.sb{background:var(--naranja,#F98419);border-radius:0 99px 99px 0}
+.proy .difB .br b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--texto,#1f2937);left:80%}
+.proy .difB .tx{font-size:11px;color:var(--texto-2,#6b7280);white-space:nowrap;font-weight:600}
+.proy .difB.ch{min-width:96px;align-items:flex-end}
+.proy .difB.ch .br{width:96px}
+.proy .difB.ch .tx{white-space:normal;text-align:right;line-height:1.35}
+.proy .difB .tx .mas{color:#E0710B;font-weight:700}
+.proy .difB .tx .menos{color:#2b7d99;font-weight:700}
+.proy .pill.dmas{background:rgba(249,132,25,.14);color:#E0710B}
+.proy .pill.dmenos{background:rgba(79,168,196,.16);color:#2b7d99}
+
+/* proyecto-adicional-v1 */
+.proy .pillAdic{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:800;letter-spacing:.04em;background:rgba(245,130,32,.15);color:#b45f06;vertical-align:middle}
+.proy .resAdic{display:flex;gap:28px;flex-wrap:wrap;margin:14px 18px 6px;padding:12px 16px;border-radius:11px;background:var(--sup-2,#f7f5f3);font-size:12.5px;color:var(--texto-2)}
+.proy .resAdic b{display:block;font-size:17px;color:var(--texto);margin-top:2px}
+/* ventanas de adicionales (estilos en línea de producción) */
+.proy .adInp{width:100%;margin-top:4px;padding:9px 11px;border:1px solid var(--linea,#d9dde1);border-radius:9px;font:inherit;background:var(--sup,#fff);color:inherit}
+.proy .btnMini.naranja{background:#F98419;color:#fff;border-color:#F98419}
+.proy .btnMini.rojo{background:#c0392b;color:#fff;border-color:#c0392b}
+
+/* cierre-proyectos-v1 */
+.proy .cierreAv{border-left:4px solid var(--naranja);background:var(--naranja-suave)}
+.proy .cierreFila{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--linea)}
+.proy .cierreFila .nom{flex:1;min-width:0;cursor:pointer}
+.proy .cierreFila .nom small{display:block;color:var(--texto-2);font-size:12px;margin-top:2px}
+.proy .cierreChk div{padding:4px 18px;font-size:13px}
+.proy .cierreChk .si{color:var(--verde);font-weight:700}
+.proy .cierreChk .no{color:var(--rojo);font-weight:700}
+.proy .cierrePago{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.proy .cierreOpc{display:flex;gap:8px;padding:14px 18px 6px}
+.proy .cierreOpc button{flex:1;border:1px solid var(--linea);border-radius:9px;padding:8px 10px;font-family:inherit;font-weight:600;font-size:13px;background:var(--sup-2);color:var(--texto);cursor:pointer}
+.proy .cierreOpc button.sel{background:var(--naranja-suave);border-color:var(--naranja);color:var(--naranja-d)}
+.proy .cierreCampo{display:flex;align-items:center;gap:10px;padding:6px 18px;font-size:13px}
+.proy .cierreCampo label{width:120px;color:var(--texto-2)}
+.proy .cierreErr{color:var(--rojo);font-size:12px;padding:4px 18px;min-height:18px}
+.proy .cierrePie{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--linea)}
+
+/* proyecto-sin-factura-v1 (maqueta aprobada 18/11) */
+.proy .sinFact{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--linea);border-radius:11px;padding:11px 13px;background:var(--sup-2);font-size:13px;margin:12px 0;cursor:pointer}
+.proy .sinFact input{margin-top:4px;accent-color:var(--naranja);width:16px;height:16px;flex-shrink:0}
+.proy .sinFact small{display:block;color:var(--texto-3);font-size:11.5px}
+.proy .sinFact.on{border-color:var(--naranja);background:var(--naranja-suave)}
+
+/* factura-moneda-tc-v1 */
+.proy .fmtcCaja{border:1px solid var(--linea);border-left:4px solid #2563eb;border-radius:12px;padding:14px 16px;margin:12px 0;background:var(--sup-2)}
+.proy .fmtcTit{font-weight:700;font-size:14px}
+.proy .fmtcFila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.proy .fmtcBtn{font-size:12px !important;padding:6px 10px !important}
+.proy .fmtcCuenta{display:flex;flex-wrap:wrap;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:12px;background:var(--sup)}
+.proy .fmtcCuenta>div{flex:1 1 150px;padding:9px 14px}
+.proy .fmtcCuenta>div.op{flex:0 0 auto;padding:9px 6px;color:var(--texto-3);align-self:center}
+.proy .fmtcCuenta>div.ult{border-left:1px solid var(--linea)}
+.proy .fmtcCuenta small{display:block;color:var(--texto-3);font-size:11px}
+.proy .fmtcEsp{margin-top:8px;padding-top:8px;border-top:1px solid var(--linea)}
+.proy .fmtcPill{font-size:10.5px !important;padding:1px 7px !important;margin-left:4px}
+
+/* proyecto-carpeta-nas-v1: carpeta del proyecto en el NAS (maqueta aprobada 30/11/2026) */
+.proy #nasCapa{position:fixed;inset:0;z-index:9000;background:rgba(16,19,22,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+.proy #nasCapa .dlg{background:var(--sup);color:var(--texto);border-radius:14px;box-shadow:0 12px 32px rgba(16,19,22,.18);width:600px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}
+.proy #nasCapa .cab{padding:18px 22px 6px;display:flex;gap:12px;align-items:flex-start}
+.proy #nasCapa .ico{width:38px;height:38px;border-radius:10px;background:rgba(249,132,25,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.proy .nasSvg{width:20px;height:20px;stroke:var(--naranja);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.proy #nasCapa h3{font-size:15px;font-weight:800;margin:0}
+.proy #nasCapa .sub{font-size:12px;color:var(--texto-2);margin-top:2px}
+.proy #nasCapa .cuerpo{padding:8px 22px 4px;overflow:auto}
+.proy #nasCapa .lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--texto-3);text-transform:uppercase;margin:12px 0 7px}
+.proy #nasCapa .op{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--linea);border-radius:10px;padding:10px 13px;margin-bottom:7px;cursor:pointer;background:var(--sup)}
+.proy #nasCapa .op:hover{border-color:rgba(249,132,25,.45)}
+.proy #nasCapa .op.sel{border-color:var(--naranja);background:rgba(249,132,25,.07);box-shadow:0 0 0 3px rgba(249,132,25,.12)}
+.proy #nasCapa .rad{width:16px;height:16px;border-radius:50%;border:2px solid #c9ced5;margin-top:2px;flex-shrink:0;box-sizing:border-box}
+.proy #nasCapa .op.sel .rad{border:5px solid var(--naranja)}
+.proy #nasCapa .op b{font-size:13px}
+.proy #nasCapa .det{font-size:11.5px;color:var(--texto-2);margin-top:2px}
+.proy #nasCapa .chip{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.proy #nasCapa .chip.ok{background:rgba(22,163,74,.10);color:#15803d}
+.proy #nasCapa .chip.gr{background:rgba(139,146,156,.15);color:var(--texto-2)}
+.proy #nasCapa input.txt{width:100%;height:36px;border:1px solid var(--linea);border-radius:9px;padding:0 11px;background:var(--sup-2);color:var(--texto);font-family:inherit;font-size:12.5px;box-sizing:border-box}
+.proy #nasCapa input.txt:focus{outline:none;border-color:var(--naranja);background:var(--sup);box-shadow:0 0 0 3px rgba(249,132,25,.15)}
+.proy #nasCapa .busq{margin-bottom:7px}
+.proy #nasCapa .resB{max-height:150px;overflow:auto;margin-bottom:7px}
+.proy #nasCapa .ruta{background:#1b1e22;color:#e8eaed;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;border-radius:9px;padding:11px 13px;line-height:1.7;word-break:break-all}
+.proy #nasCapa .ruta .n{color:#ffb164;font-weight:700}
+.proy #nasCapa .ruta .s{color:#8b929c}
+.proy #nasCapa .err{color:var(--rojo,#dc2626);font-size:12px;margin-top:8px;min-height:1em}
+.proy #nasCapa .pie{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px 16px;border-top:1px solid var(--linea);background:var(--sup-2)}
+.proy .nasBtn{font-family:inherit;font-size:12.5px;font-weight:600;border-radius:9px;height:38px;padding:0 16px;border:1px solid var(--linea);background:var(--sup);color:var(--texto);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
+.proy .nasBtn:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+.proy .nasBtn.pri{background:var(--naranja);border-color:var(--naranja);color:#fff;font-weight:700;box-shadow:0 5px 14px rgba(249,132,25,.28)}
+.proy .nasBtn.pri:hover:not(:disabled){background:var(--naranja-d);color:#fff}
+.proy .nasBtn:disabled{opacity:.65;cursor:wait}
+.proy .nasBtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.proy #nasToast{position:fixed;right:20px;bottom:20px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45;cursor:pointer}
+.proy #nasToast.mal{border-left-color:var(--rojo)}
+.proy #nasTarj .path{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
+.proy #nasTarj .path code{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:var(--sup-2);border:1px solid var(--linea);border-radius:8px;padding:9px 11px;white-space:normal;word-break:break-all;color:inherit}
+.proy #nasTarj .subs{border:1px solid var(--linea);border-radius:10px;overflow:hidden}
+.proy #nasTarj .subs div{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linea);font-size:12.5px}
+.proy #nasTarj .subs div:last-child{border-bottom:none}
+.proy #nasTarj .subs span{display:flex;align-items:center;gap:8px}
+.proy #nasTarj .subs small{color:var(--texto-3);font-size:11.5px}
+.proy .nasFold{width:16px;height:16px;fill:#f5b94a;flex-shrink:0}
+.proy #nasTarj .cuerpoN{padding:0 18px 16px}
+.proy #nasTarj .aviso{display:flex;gap:10px;align-items:center;background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.28);color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:10px}
+.proy #nasTarj .nota{font-size:11.5px;color:var(--texto-3);margin-top:10px;line-height:1.5}
+html[data-tema="oscuro"] .proy #nasTarj .aviso{color:#fcd34d}
+
+/* proyecto-carpeta-nas-mandar-v1 */
+.proy #nasTarj .nasPend{font-size:11px;font-weight:700;color:#b45309;background:rgba(217,119,6,.11);padding:2px 8px;border-radius:99px;margin-left:8px;white-space:nowrap;display:inline-block}
+.proy #nasTarj .nasDer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px}
+.proy #nasTarj .nasAlDia{font-size:11.5px;font-weight:700;color:#15803d;background:rgba(22,163,74,.10);padding:4px 10px;border-radius:99px}
+.proy #nasMCapa{position:fixed;inset:0;z-index:9000;background:rgba(16,19,22,.42);display:flex;align-items:center;justify-content:center;padding:20px}
+.proy #nasMCapa .dlg{background:var(--sup);color:var(--texto);border-radius:14px;box-shadow:0 12px 32px rgba(16,19,22,.18);width:580px;max-width:100%;max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden}
+.proy #nasMCapa .cab{padding:16px 20px 6px}
+.proy #nasMCapa .cab b{font-size:15px;font-weight:800}
+.proy #nasMCapa .cab div{font-size:12px;color:var(--texto-2);margin-top:2px}
+.proy #nasMCapa .cuerpo{padding:4px 20px 8px;overflow:auto}
+.proy #nasMCapa .lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--texto-3);text-transform:uppercase;margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.proy #nasMCapa .lbl a{color:var(--texto-3);text-decoration:none;cursor:pointer;margin-left:6px}
+.proy #nasMCapa .lbl a:hover{color:var(--naranja-d)}
+.proy #nasMCapa label.it{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--linea);border-radius:9px;margin-bottom:5px;font-size:12.5px;cursor:pointer}
+.proy #nasMCapa label.it:hover{border-color:rgba(249,132,25,.45)}
+.proy #nasMCapa label.it input{width:16px;height:16px;accent-color:var(--naranja);margin:0;cursor:pointer}
+.proy #nasMCapa label.it small{margin-left:auto;color:var(--texto-3);font-size:11px;white-space:nowrap}
+.proy #nasMCapa label.it.ya{opacity:.5;cursor:default}
+.proy #nasMCapa .anu{font-size:10px;font-weight:700;color:#b45309;margin-left:6px}
+.proy #nasMCapa .vacio{font-size:12px;color:var(--texto-3);padding:6px 0}
+.proy #nasMCapa .err{color:var(--rojo,#dc2626);font-size:12px;margin-top:6px;min-height:1em;white-space:pre-line}
+.proy #nasMCapa .pie{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 14px;border-top:1px solid var(--linea);background:var(--sup-2)}
