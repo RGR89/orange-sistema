@@ -1109,7 +1109,7 @@ export default function Proyectos() {
         } else a = <div className="admAviso ojo"><b>Este proyecto se cobra sin factura.</b> Todavía no tiene cuenta en Cobranza: vuelve a abrir esta pestaña en un momento.</div>;
         sfPie = <>{a}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
-            <button className="btn pri" type="button" onClick={() => { window.location.href = '/?p=cobranza' + (idc ? '&cuenta=' + encodeURIComponent(idc) : ''); }}>Registrar pago en Cobranza →</button>
+            <button className="btn pri" type="button" onClick={() => navigate('/cobranza' + (idc ? '?cuenta=' + encodeURIComponent(idc) : ''))}>Registrar pago en Cobranza →</button>
             <span style={{ fontSize: 12, color: 'var(--texto-3)' }}>Para quitar la marca, desmarca la casilla (solo si después sí habrá factura).</span></div></>;
       }
     }

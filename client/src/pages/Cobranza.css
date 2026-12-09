@@ -1,0 +1,365 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Cobranza (React) ═══════
+   Copia de los estilos de public/cobranza.html con todos sus parches: lista a pantalla completa
+   (cobranza-pantalla-v1), detalle con cifras y pestañas (cobranza-pestanas-v1), reportes de la
+   cuenta, registro de pago con factura y finiquito, facturas (una o varias cuentas), pagos
+   repartidos, sin factura y vista previa del estado de cuenta.
+   Todo va dentro de .cobr para no tocar las demás pantallas de la SPA. Los colores son los de
+   producción (theme.css de la SPA tiene otros tonos de --texto-2/3). */
+
+.cobr{
+  --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+  --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+  --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+  --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+  --s1:0 1px 2px rgba(16,19,22,.05);
+  --s2:0 4px 12px rgba(16,19,22,.07);
+  --s3:0 12px 32px rgba(16,19,22,.10);
+  --curva:cubic-bezier(.34,1.26,.64,1);
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-align:left;
+  display:flex;flex-direction:column;min-height:100vh;min-width:0;
+  transition:background-color .25s ease,color .25s ease
+}
+html[data-tema="oscuro"] .cobr{
+  --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+  --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+  --naranja-suave:#2a1d10;
+  --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+}
+:where(.cobr) *{box-sizing:border-box;margin:0;padding:0}
+.cobr h2,.cobr h3,.cobr h4{font-family:inherit;color:inherit;letter-spacing:normal;line-height:inherit}
+
+/* ── Cabecera ── */
+.cobr .cabecera{background:var(--sup);border-bottom:1px solid var(--linea);
+  padding:16px 26px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+.cobr .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.cobr .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+.cobr .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+
+/* Botones: .btn de cobranza.html (la SPA tiene su propio .btn en theme.css) */
+.cobr .btn{display:inline-block;gap:0;border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+  border-radius:9px;cursor:pointer;line-height:normal;text-decoration:none;background:#efefef;color:#000;
+  transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+.cobr .btn:disabled{opacity:1;cursor:default}
+.cobr .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+.cobr .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38);background:var(--naranja)}
+.cobr .btn.pri:disabled{opacity:.6}
+.cobr .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+.cobr .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+.cobr .btn:active{transform:translateY(1px)}
+
+.cobr .lienzo{padding:24px 26px 40px;flex:1}
+
+/* ── Indicadores ── */
+.cobr .cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.cobr .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
+  box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
+.cobr .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+.cobr .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
+.cobr .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
+.cobr .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
+.cobr .cifra .v.bien{color:var(--verde)} .cobr .cifra .v.mal{color:var(--rojo)} .cobr .cifra .v.ojo{color:var(--ambar)}
+.cobr .cifra .v small{font-size:12px;font-weight:700;color:var(--texto-2);margin-left:6px}
+
+/* ── Tarjetas ── */
+.cobr .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+  box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+
+.cobr .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.cobr .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+.cobr .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+.cobr .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+.cobr .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+html[data-tema="oscuro"] .cobr .pill.info{color:#7cc9e3}
+.cobr .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+.cobr .pill.naranja{background:rgba(249,132,25,.14);color:var(--naranja-d)}
+
+/* ── Vacío y carga ── */
+.cobr .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+.cobr .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+
+/* capa de carga: como en Proyectos de la SPA (ventana sobre la pantalla, el menú lateral sigue visible) */
+.cobr .capa{position:fixed;inset:0;background:rgba(14,18,24,.55);z-index:80;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:30px;text-align:center}
+.cobr .capa .caja{background:var(--sup);border-radius:14px;padding:26px 30px;box-shadow:var(--s3);
+  display:flex;flex-direction:column;align-items:center;gap:14px;max-width:420px}
+.cobr .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+  border-radius:50%;animation:cobGira .9s linear infinite}
+@keyframes cobGira{to{transform:rotate(360deg)}}
+.cobr .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+@media (max-width:860px){
+  .cobr .cabecera{padding:13px 16px}
+  .cobr .lienzo{padding:18px 16px 34px}
+  .cobr .titulo{font-size:17px}
+  .cobr .cifra .v{font-size:21px}
+  .cobr .rotulo{display:none}
+}
+@media (max-width:900px){ .cobr .cifras{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:420px){
+  .cobr .cifras{grid-template-columns:1fr 1fr}
+  .cobr .cifra{padding:13px 14px}
+  .cobr .cifra .v{font-size:19px}
+}
+@media (prefers-reduced-motion: reduce){
+  .cobr *,.cobr *::before,.cobr *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ── Buscador, filtros y lista ── */
+.cobr .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+.cobr .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+  padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+.cobr .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+.cobr .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+  color:var(--texto-3);font-size:14px;pointer-events:none}
+
+.cobr .filtros{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 18px;border-bottom:1px solid var(--linea)}
+.cobr .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+  border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+.cobr .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+.cobr .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+.cobr .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+.cobr .cbSep{display:inline-block;width:1px;height:22px;background:var(--linea);margin:0 4px;vertical-align:middle}
+.cobr .filtro.cbMon.on.mxn{background:var(--verde);border-color:var(--verde);color:#fff}
+.cobr .filtro.cbMon.on.usd{background:#4FA8C4;border-color:#4FA8C4;color:#fff}
+
+.cobr .gLista{margin-bottom:0}
+.cobr .listaCat{min-height:220px;overflow-x:auto}
+
+.cobr .cbTabla{width:100%;border-collapse:collapse;font-size:12.5px}
+.cobr .cbTabla th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--texto-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--linea);background:var(--sup-2);white-space:nowrap}
+.cobr .cbTabla td{padding:11px 12px;border-bottom:1px solid var(--linea);vertical-align:middle}
+.cobr .cbTabla tbody tr{transition:background-color .15s ease}
+.cobr .cbTabla tbody tr:hover{background:var(--sup-2)}
+.cobr .cbTabla tr.f{cursor:pointer}
+.cobr .cbTabla tr.f:hover td{background:rgba(249,132,25,.07)}
+.cobr .cbTabla .n{text-align:right;white-space:nowrap}
+.cobr .cbTabla .fol{font-weight:800;white-space:nowrap}
+.cobr .cbTabla .fol small{display:block;font-weight:600;font-size:10.5px;color:var(--texto-3)}
+.cobr .cbTabla .fol.pry{color:var(--naranja-d)} .cobr .cbTabla .fol.cob{color:#2b7d99} .cobr .cbTabla .fol.pol{color:#7c3aed}
+.cobr .cbTabla .con{color:var(--texto-3);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cobr .cbTabla .bar{height:6px;border-radius:99px;background:var(--linea);overflow:hidden;min-width:80px}
+.cobr .cbTabla .bar i{display:block;height:100%;background:var(--verde);border-radius:99px}
+.cobr .cbTabla .sal{font-weight:800}
+.cobr .cbMonL{display:inline-block;padding:1px 6px;border-radius:5px;font-size:9.5px;font-weight:800;border:1px solid}
+.cobr .cbMonL.mxn{background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.35);color:var(--verde)}
+.cobr .cbMonL.usd{background:rgba(79,168,196,.14);border-color:rgba(79,168,196,.45);color:#2b7d99}
+@media (max-width:900px){ .cobr .cbTabla .ocM{display:none} }
+
+/* ── Cabecera del detalle: volver y botones ── */
+.cobr .cbVolver{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);font-family:inherit;font-weight:700;font-size:12px;height:34px;padding:0 11px;border-radius:9px;cursor:pointer;white-space:nowrap;flex-shrink:0;margin-right:4px}
+.cobr .cbVolver:hover{background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
+.cobr .cbVolver:active{background:var(--naranja);border-color:var(--naranja);color:#fff}
+.cobr .cbVolver svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cobr .cbSoloDet{display:inline-flex;align-items:center;gap:7px}
+.cobr .cbSoloDet svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Detalle: cifras y pestañas ── */
+.cobr .cbRes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.cobr .cbRes .cifra{margin:0}
+.cobr .cbTabs{display:flex;gap:4px;padding:10px 12px 0;margin-bottom:16px;background:var(--sup);border:1px solid var(--linea);border-radius:12px;box-shadow:var(--s1);overflow-x:auto}
+.cobr .cbTabs button{border:none;background:none;font-family:inherit;padding:9px 14px;font-size:12.5px;font-weight:700;color:var(--texto-2);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.cobr .cbTabs button:hover{color:var(--naranja-d)}
+.cobr .cbTabs button.on{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+.cobr .cbTabs button i{font-style:normal;font-size:10.5px;font-weight:800;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--sup-2);color:var(--texto-3)}
+@media (max-width:900px){ .cobr .cbRes{grid-template-columns:1fr 1fr} }
+.cobr .cbPan{margin-bottom:16px}
+
+.cobr .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+.cobr .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+.cobr .subtitulo{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+  letter-spacing:.05em;padding:14px 18px 8px;border-top:1px solid var(--linea);
+  display:flex;align-items:center;gap:8px}
+.cobr .accionesFicha{padding:14px 18px;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
+
+.cobr .cab2{padding:16px 18px;border-bottom:1px solid var(--linea)}
+.cobr .cab2 .k{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--naranja-d);text-transform:uppercase}
+.cobr .cab2 .n{font-size:16px;font-weight:800;margin-top:3px;line-height:1.3}
+.cobr .btnPrevEC{float:right;margin:0 0 6px 12px;white-space:nowrap}
+.cobr .barra{height:7px;border-radius:6px;background:var(--linea);overflow:hidden;margin-top:9px}
+.cobr .barra i{display:block;height:100%;background:#2b7d99;border-radius:6px}
+
+/* ── Registrar pago ── */
+.cobr .seg2{display:flex;background:var(--sup-2);border:1px solid var(--linea);border-radius:9px;padding:3px;gap:3px}
+.cobr .seg2 label{flex:1;text-align:center;font-size:12.5px;font-weight:700;padding:7px;border-radius:7px;cursor:pointer;color:var(--texto-2);margin:0;text-transform:none;letter-spacing:0}
+.cobr .seg2 input{position:absolute;opacity:0;pointer-events:none}
+.cobr .seg2 label:has(input:checked){background:var(--sup);color:var(--texto);box-shadow:var(--s1)}
+.cobr .formaPago{padding:16px 18px;display:grid;gap:12px}
+.cobr .formaPago .campo label{font-size:11px}
+.cobr .fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cobr .saldoFila{display:flex;font-size:12.5px;padding:3px 0}
+.cobr .saldoFila span:first-child{flex:1;color:var(--texto-2)}
+.cobr .saldoFila span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.cobr .saldoTot{display:flex;align-items:baseline;border-top:1px dashed var(--linea);margin-top:8px;padding-top:10px}
+.cobr .saldoTot span:first-child{flex:1;font-size:11.5px;font-weight:800;letter-spacing:.05em;color:var(--naranja-d)}
+.cobr .saldoTot span:last-child{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.cobr .pagoItem{display:flex;gap:11px;align-items:center;padding:10px 18px;border-top:1px solid var(--linea);font-size:12.5px}
+.cobr .pagoItem .n{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;flex-shrink:0}
+.cobr .pagoItem .n.ant{background:rgba(249,132,25,.16);color:var(--naranja-d)}
+.cobr .pagoItem .n.abo{background:rgba(79,168,196,.18);color:#2b7d99}
+.cobr .pagoItem .d{flex:1;min-width:0}
+.cobr .pagoItem .d b{display:block;font-size:12.5px}
+.cobr .pagoItem .d span{color:var(--texto-3);font-size:11.5px}
+.cobr .pagoItem .m{font-weight:700;font-variant-numeric:tabular-nums}
+.cobr .pagoItem .x{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:6px}
+.cobr .pagoItem .x:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+.cobr .nota{font-size:11.5px;color:var(--texto-3);line-height:1.5;padding:0 18px 14px}
+
+/* ── Campos (formularios y ventanas) ── */
+.cobr .campos{padding:16px 20px;display:grid;gap:14px}
+.cobr .campo label{display:block;font-size:11.5px;font-weight:700;color:var(--texto-2);
+  text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.cobr .campo input,.cobr .campo select,.cobr .campo textarea{width:100%;font-family:inherit;font-size:14px;
+  color:var(--texto);padding:10px 12px;border:1px solid var(--linea);border-radius:9px;
+  background:var(--sup-2)}
+.cobr .campo input:focus,.cobr .campo select:focus,.cobr .campo textarea:focus{outline:none;
+  border-color:var(--naranja);background:var(--sup)}
+.cobr .campo textarea{resize:vertical;min-height:70px}
+.cobr .campo .pista,.cobr .pista{font-size:11.5px;color:var(--texto-3);margin-top:5px;line-height:1.45}
+.cobr .dosCampos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){ .cobr .dosCampos{grid-template-columns:1fr} }
+.cobr .errorForma{margin:0 20px;padding:11px 13px;border-radius:9px;font-size:12.5px;line-height:1.5;
+  background:rgba(220,38,38,.1);color:var(--rojo);border:1px solid rgba(220,38,38,.25)}
+.cobr .campo input.elegidoOk{border-color:var(--verde)}
+.cobr .listaSel{max-height:190px;overflow-y:auto;border:1px solid var(--linea);border-radius:9px;margin-top:6px;background:var(--sup)}
+.cobr .listaSel button{display:flex;gap:10px;align-items:baseline;justify-content:space-between;width:100%;text-align:left;font-family:inherit;font-size:13.5px;color:var(--texto);
+  background:none;border:none;border-bottom:1px solid var(--linea);padding:9px 12px;cursor:pointer}
+.cobr .listaSel button:last-child{border-bottom:none}
+.cobr .listaSel button:hover,.cobr .listaSel button.act{background:var(--naranja-suave)}
+.cobr .listaSel button b{color:var(--naranja-d);font-weight:800}
+.cobr .listaSel button small{color:var(--texto-3);font-size:11px;font-family:ui-monospace,Consolas,monospace;flex-shrink:0}
+.cobr .listaSel .sin{padding:10px 12px;font-size:12.5px;color:var(--texto-3)}
+
+/* ── Ventanas (formulario, selector de reportes, preguntas) ── */
+.cobr .telon{position:fixed;inset:0;background:rgba(8,11,15,.55);z-index:60;
+  display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
+.cobr .telon.pick{z-index:70}
+.cobr .telon.preg{z-index:90;align-items:center}
+.cobr .dialogo{background:var(--sup);border-radius:14px;box-shadow:var(--s3);width:100%;max-width:520px;
+  border:1px solid var(--linea)}
+.cobr .dialogo h2{font-size:16px;font-weight:800;padding:18px 20px 0}
+.cobr .dialogo .pieDialogo{padding:16px 20px;border-top:1px solid var(--linea);display:flex;gap:8px;
+  justify-content:flex-end;flex-wrap:wrap}
+.cobr .dialogo .texto{padding:12px 20px 16px;font-size:13px;line-height:1.55;color:var(--texto-2);white-space:pre-line}
+
+/* ── Vista previa del estado de cuenta: imita la hoja de Excel, con sus colores fijos (es papel) ── */
+.cobr .gPrev{margin:0 0 16px}
+.cobr .barraDesc{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--linea);align-items:center}
+.cobr .barraDesc .t{font-weight:800;font-size:13px;flex:1;min-width:120px}
+.cobr .fondoHoja{background:var(--fondo);padding:12px 0;display:flex;overflow-x:auto}
+.cobr .hoja{width:100%;max-width:540px;min-width:440px;margin:0 auto;flex:none;background:#FCF9E3;color:#1B1E1E;box-shadow:0 6px 24px rgba(0,0,0,.18);
+  padding:20px 24px;font-family:'Century Gothic','Poppins',sans-serif;display:flex;flex-direction:column;gap:8px;font-size:10px}
+.cobr .anexar{display:flex;gap:8px;align-items:center;padding:8px 16px 0;font-size:12.5px;color:var(--texto-2);cursor:pointer}
+.cobr .anexar input{accent-color:var(--naranja)}
+.cobr .hoja .tit{display:flex;align-items:center;gap:12px}
+.cobr .hoja .logoImg{width:66px;height:auto;flex:none}
+.cobr .hoja .tit div:last-child{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.04em;color:#F98419}
+.cobr .hoja .fec{text-align:right;font-size:9px}
+.cobr .hoja .dat{display:grid;grid-template-columns:96px 1fr;gap:3px 8px}
+.cobr .hoja .band{background:#1B1E1E;color:#FCF9E3;font-weight:700;letter-spacing:.08em;padding:5px 8px;margin-top:4px}
+.cobr .hoja .cols{display:grid;grid-template-columns:16px 58px 70px 58px 70px minmax(0,1fr);gap:4px;padding:3px 6px;align-items:center}
+.cobr .hoja .cols span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cobr .hoja .cols.h{background:#BCE2ED;font-weight:700;font-size:8.5px}
+.cobr .hoja .cols.r{border-bottom:1px solid #e3dfc2;min-height:15px;font-size:9px}
+.cobr .hoja .cols.t{border-top:2px solid #1B1E1E;font-weight:700;font-size:9.5px;padding-top:5px}
+.cobr .hoja .cols .n{text-align:right}
+.cobr .hoja .nl{background:#BCE2ED;min-height:14px;padding:1px 8px;font-size:9px}
+.cobr .hoja .ley{font-size:9px;margin-top:2px}
+.cobr .hoja .saldoF{font-size:11px;font-weight:700}
+
+/* ── Reportes de la cuenta (cuentas por reportes) ── */
+.cobr .secTit{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid var(--linea);font-size:14px}
+.cobr .secTit .paso{width:22px;height:22px;border-radius:50%;background:var(--naranja);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cobr .secTit .secSub{font-size:12px;color:var(--texto-2)}
+.cobr .secTit .btnMini{margin-left:auto;font-family:inherit;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);color:var(--texto);cursor:pointer}
+.cobr .secTit .btnMini:hover{border-color:var(--naranja);color:var(--naranja-d)}
+.cobr .tarjeta.secRep{border-top:3px solid var(--naranja);margin-top:22px}
+.cobr .tarjeta.secPago{border-top:3px solid var(--verde);margin-top:22px}
+.cobr .pillT{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.cobr .x2{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
+.cobr .x2:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+.cobr .repFila{display:flex;gap:8px;align-items:flex-start;padding:7px 14px 7px 24px;font-size:12.5px}
+.cobr .repFila .d{flex:1;min-width:0}
+.cobr .repFila .d b{font-size:12.5px}
+.cobr .repFila .d .sub{display:block;color:var(--texto-3);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.cobr .repFila .mt{display:flex;align-items:center;gap:8px;margin-top:5px}
+.cobr .repFila .mt label{flex:1;font-size:11px;color:var(--texto-3)}
+.cobr .repFila .mt input{width:112px;flex-shrink:0;font-family:inherit;font-size:13px;text-align:right;padding:6px 8px;border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto)}
+.cobr .repFila .mt.dc{flex-direction:column;align-items:stretch;gap:3px}
+.cobr .repFila .mt.dc input.dcIn{width:100%;text-align:left}
+.cobr .repFila .mt input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+.cobr .repFila .mt:has(.cotAnid){display:block;margin-top:6px}
+.cobr .cotAnid{flex:1;margin-top:2px;padding:8px 10px;border:1px solid var(--linea);border-left:3px solid var(--naranja);border-radius:8px;background:var(--sup-2);font-size:12px}
+.cobr .cotAnid .pr{margin-bottom:4px;color:var(--texto-2)}
+.cobr .cotAnid .pr .sub{display:inline;margin-left:4px}
+.cobr .cotAnid .cot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 0}
+.cobr .cotAnid .cot .mn{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--texto-2)}
+.cobr .cotAnid .cot.vacia{color:var(--texto-3)}
+.cobr .cotAnid .nota2{margin-top:4px;font-size:11px;color:var(--texto-3)}
+.cobr .cotAnid .nota2.suma{color:var(--texto);font-weight:600}
+.cobr .cotAnid .nota2.ojo{color:#b9770e;font-weight:600}
+.cobr .mats{margin-top:5px;font-size:11.5px;color:var(--texto-2)}
+.cobr .mats summary{cursor:pointer;font-weight:700;color:var(--azul,#2b8aa6);list-style:revert}
+.cobr .mats .m{display:flex;justify-content:space-between;gap:10px;padding:2px 0 2px 4px;border-bottom:1px dashed var(--linea)}
+.cobr .mats .m b{font-weight:600;white-space:nowrap}
+.cobr .sumaRep{display:flex;justify-content:space-between;padding:10px 18px;border-top:1px solid var(--linea);font-size:12.5px;font-weight:700}
+.cobr .avisoOjo{margin:0 18px 10px;padding:8px 10px;border-radius:8px;background:rgba(217,119,6,.12);color:var(--ambar);font-size:12px;font-weight:600}
+
+/* Selector de reportes */
+.cobr .pickDialogo{max-width:640px}
+.cobr .pickLista{max-height:52vh;overflow-y:auto;border:1px solid var(--linea);border-radius:10px;background:var(--sup)}
+.cobr .pickFila{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--linea);font-size:12.5px}
+.cobr .pickFila:last-child{border-bottom:none}
+.cobr .pickFila .d{flex:1;min-width:0}
+.cobr .pickFila .d b{font-size:13px}
+.cobr .pickFila .d .sub{display:block;color:var(--texto-2);font-size:12px;margin-top:2px;line-height:1.35}
+.cobr .pickFila .ac{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.cobr .pickFila .ac input{width:96px;font-family:inherit;font-size:13px;text-align:right;padding:7px 8px;border:1px solid var(--linea);border-radius:8px;background:var(--sup-2);color:var(--texto)}
+.cobr .pickFila .ac input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+.cobr .pickBarra{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--texto-2)}
+.cobr .pickBarra label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.cobr .pickFila .ck{width:18px;height:18px;flex-shrink:0;accent-color:var(--naranja)}
+.cobr .pickVacio{padding:18px;text-align:center;color:var(--texto-3);font-size:12.5px}
+@media (max-width:520px){ .cobr .pickFila{flex-direction:column;align-items:stretch} .cobr .pickFila .ac{justify-content:flex-end} .cobr .repFila{padding-left:18px} }
+
+/* ── Facturas de la cuenta (cobranza-factura-v1) ── */
+.cobr .fcCab{display:flex;align-items:center;gap:10px;padding:14px 18px 8px}
+.cobr .fcCab b{flex:1;font-size:13px;font-weight:800}
+.cobr .fcDoc{margin:8px 14px 0;border:1px solid var(--linea);border-radius:10px;padding:10px 12px}
+.cobr .fcDoc .l1{display:flex;align-items:center;gap:8px}
+.cobr .fcDoc .l1 b{flex:1;font-size:13px}
+.cobr .fcDoc .s{font-size:12px;color:var(--texto-2);margin-top:3px}
+.cobr .fcDoc a,.cobr .fcDoc button.fcLink{color:#2b8aa8;font-weight:700;font-size:12px;text-decoration:none;background:none;border:none;cursor:pointer;padding:0;font-family:inherit}
+.cobr .fcResumen{padding:10px 18px 14px;font-size:12px;color:var(--texto-2);border-top:1px dashed var(--linea);margin-top:10px}
+.cobr .fcVacio{padding:4px 18px 14px;font-size:12.5px;color:var(--texto-2)}
+.cobr .fcFondo{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.cobr .fcFondo .fcPanel{background:var(--sup);color:var(--texto);border-radius:14px;max-width:580px;width:100%;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.45);max-height:calc(100vh - 32px);overflow:auto}
+.cobr .fcFondo .fcPanel h3{margin:0 0 12px;font-size:16px;font-weight:bold}
+.cobr .fcFondo label.fcL{display:block;font-size:11.5px;font-weight:700;margin:12px 0 4px;letter-spacing:.04em;color:var(--texto-2)}
+.cobr .fcFondo input[type=file]{font-family:inherit;font-size:13px;color:var(--texto)}
+.cobr .fcFondo .fcDatos{border:1px solid var(--linea);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:10px}
+.cobr .fcFondo .fcErr{border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:10px;background:rgba(220,38,38,.12);color:#c0392b}
+.cobr .fcFondo .fcAcc{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.cobr .fcUsd{font-size:12.5px;font-weight:700;color:var(--texto-2);margin-top:5px}
+
+/* ── Factura de varias cuentas y pago repartido (cobranza-factura-multi-v1) ── */
+.cobr .rsFila,.cobr .rpFila{display:grid;grid-template-columns:24px 1fr 108px;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--linea);font-size:12.5px}
+.cobr .rpFila{grid-template-columns:1fr 96px 112px}
+.cobr .rsFila small,.cobr .rpFila small{display:block;color:var(--texto-2);font-size:11px}
+.cobr .rsFila input[type=number],.cobr .rpFila input[type=number]{width:100%;text-align:right;font-weight:700;padding:7px 8px;border:1px solid var(--linea);border-radius:8px;background:var(--sup);color:var(--texto);font-family:inherit}
+.cobr .rsCab{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--texto-2);margin:14px 0 4px}
+.cobr .rsTot{display:flex;justify-content:space-between;margin-top:10px;padding:9px 12px;border-radius:9px;font-size:12.5px;font-weight:700}
+.cobr .rsTot.ok{background:rgba(22,163,74,.13);color:#1d7a3a}.cobr .rsTot.mal{background:rgba(220,38,38,.12);color:#c0392b}
+.cobr .rpBox{margin:2px 0 12px;padding:10px 12px;border:1px dashed var(--linea);border-radius:10px}
+.cobr .rpBox label.rpTg{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;cursor:pointer}
+.cobr .rpHead{display:grid;grid-template-columns:1fr 96px 112px;gap:10px;font-size:10.5px;font-weight:700;color:var(--texto-2);margin-top:10px;padding:0 4px}
+.cobr .rpHead span+span{text-align:right}
+
+/* Aviso en la misma pantalla (en lugar de alert) */
+.cobr .cobToast{position:fixed;right:20px;bottom:20px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45;cursor:pointer}
+.cobr .cobToast.mal{border-left-color:var(--rojo)}
