@@ -1,0 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Inventario (React) ═══════
+   Copia de los estilos de public/inventario.html, en el mismo orden. Todo va dentro de .inv para no
+   tocar las demás pantallas de la SPA.
+   Lo que cambia contra producción: el menú lateral es el de la SPA (230 px), por eso --lateral vale 230px
+   y no hay reglas de barra lateral, marca, cajón ni velo. Las reglas que solo aplicaban con el tema del
+   sistema operativo (prefers-color-scheme) no hacen falta: la SPA siempre pone data-tema. */
+
+  .inv{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:230px;
+  }
+  html[data-tema="oscuro"] .inv{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"] .inv{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+
+  .inv,.inv *{box-sizing:border-box;margin:0;padding:0}
+
+  /* ── Zona principal ── */
+  .inv .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .inv .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .inv .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .inv .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .inv .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .inv .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .inv .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .inv .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .inv .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .inv .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .inv .btn:active{transform:translateY(1px)}
+
+  .inv .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Tarjetas ── */
+  .inv .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+
+  /* ── Tablas ── */
+  .inv .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .inv .conDesliz{position:relative}
+  .inv .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  html[data-tema="oscuro"] .inv .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  .inv .conDesliz.hayMas::after{opacity:1}
+  .inv table{width:100%;border-collapse:collapse;font-size:13px}
+  .inv th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  .inv td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  .inv tbody tr{transition:background-color .15s ease}
+  .inv tbody tr:hover{background:var(--sup-2)}
+  .inv tbody tr.clic{cursor:pointer}
+  .inv .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .inv .fuerte{font-weight:700}
+
+  .inv .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .inv .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .inv .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .inv .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .inv .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  html[data-tema="oscuro"] .inv .pill.info{color:#7cc9e3}
+  .inv .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .inv .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .inv .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+  .inv .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
+    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .inv .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
+
+  .inv .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .inv .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:invGira .9s linear infinite}
+  @keyframes invGira{to{transform:rotate(360deg)}}
+  .inv .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  @media (max-width:860px){
+    .inv .cabecera{padding:13px 16px}
+    .inv .lienzo{padding:18px 16px 34px}
+    .inv .titulo{font-size:17px}
+    .inv .acciones .rotulo{display:none}
+  }
+  @media (max-width:900px){ .inv .ocultaChico{display:none} }
+  @media (max-width:560px){ .inv .ocultaMini{display:none} }
+
+  @media (prefers-reduced-motion: reduce){
+    .inv *,.inv *::before,.inv *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Inventario ═══════════════ */
+  /* Dos columnas: lista a la izquierda, ficha del material a la derecha.
+     Abajo de 1080 la ficha se va debajo de la lista en vez de encogerse:
+     una ficha de 200px no se lee. */
+  .inv .conFicha{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  .inv .conFicha > *{min-width:0}
+  @media (max-width:1080px){ .inv .conFicha{grid-template-columns:1fr} }
+
+  .inv .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .inv .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .inv .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .inv .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .inv .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .inv .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .inv .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .inv .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .inv .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  .inv .listaMat{max-height:calc(100vh - 340px);overflow-y:auto;min-height:220px}
+  .inv tbody tr.elegido{background:var(--naranja-suave)}
+  .inv tbody tr.elegido:hover{background:var(--naranja-suave)}
+  .inv .codigo{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:var(--texto-3)}
+  .inv .nombreMat{font-weight:600;line-height:1.3}
+  .inv .bajoCat{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+  /* La ficha se queda a la vista al deslizar la lista: si se fuera hacia
+     arriba habría que subir cada vez para leer lo que se acaba de elegir. */
+  .inv .ficha{position:sticky;top:88px}
+  .inv .fichaTop{padding:18px}
+  .inv .fichaTop .nom{font-weight:800;font-size:15px;line-height:1.35}
+  .inv .fichaTop .meta{font-size:11.5px;color:var(--texto-3);margin-top:4px}
+  .inv .fichaTop .gran{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:16px 0 4px}
+  .inv .fichaTop .gran small{font-size:14px;font-weight:600;color:var(--texto-2);letter-spacing:0}
+  .inv .fichaTop .gran.mal{color:var(--rojo)} .inv .fichaTop .gran.ojo{color:var(--ambar)}
+  .inv .desglose{margin:0;padding:14px 18px;border-top:1px solid var(--linea);
+    display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13px}
+  .inv .desglose dt{color:var(--texto-2)}
+  .inv .desglose dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .inv .desglose dd.apagado{color:var(--texto-3);font-weight:500}
+
+  .inv .movs{border-top:1px solid var(--linea);max-height:340px;overflow-y:auto}
+  .inv .movs .t{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:13px 18px 7px;position:sticky;top:0;background:var(--sup)}
+  .inv .mv{display:flex;gap:11px;align-items:baseline;padding:9px 18px;border-top:1px solid var(--linea);font-size:12.5px}
+  .inv .mv .f{color:var(--texto-3);font-size:11px;width:74px;flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .inv .mv .d{min-width:0;flex:1}
+  .inv .mv .d b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv .mv .d span{color:var(--texto-3);font-size:11px}
+  .inv .mv .q{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .inv .mv .q.mas{color:var(--verde)} .inv .mv .q.menos{color:var(--rojo)} .inv .mv .q.neutro{color:var(--texto-3)}
+
+  .inv .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .inv .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+/* ═══════ SPA: lo que en producción venía de <body> o de la concha ═══════ */
+.inv{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease;
+  display:flex;flex-direction:column;min-height:100vh;min-width:0;text-align:left}
+.inv h2,.inv p{font-family:inherit;letter-spacing:normal;line-height:inherit;color:inherit}
+/* el .btn global de la SPA (theme.css) es inline-flex, con borde y font:inherit; en producción es un botón normal */
+.inv .btn{display:inline-block;line-height:normal;gap:0;text-align:center;text-decoration:none}
+/* las capas no tapan el menú de la SPA */
+.inv .capa{left:var(--lateral)}
+/* Selector de categoría: en producción va con estilo en línea (fondo blanco y borde #d9d9d9, también en
+   modo oscuro). Se deja igual; el reset de margen de .inv * no debe quitarle su margen de abajo. */
+.inv .selCat{margin:0 0 8px}
+.inv .selCat select{width:100%;padding:9px 10px;border:1px solid #d9d9d9;border-radius:8px;font:inherit;background:#fff}
