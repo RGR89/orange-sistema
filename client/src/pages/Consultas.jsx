@@ -1,218 +1,719 @@
-import { useEffect, useMemo, useState } from 'react';
-import { api, getToken } from '../api';
+/* ═══════════ Consultas (React) ═══════════
+   Copia fiel de public/consultas.html con todos sus parches: cuatro pestañas (Reportes de servicio,
+   Órdenes de entrada, Órdenes de salida y Cotizaciones / Proyectos — consultas-cotizaciones-v1), las
+   órdenes AGRUPADAS por folio, buscador sin acentos (String.prototype.sa de predictivo.js), filtros con
+   conteo, ficha a la derecha, exportar a CSV lo que se está viendo, descarga del PDF de la orden y del
+   Excel SAT de la cotización (consultas-excel-sat-v1, solo con permiso de precios), anulación de órdenes
+   (el admin anula; almacén pide anular y el admin autoriza o rechaza) y eliminación de reportes
+   (reportes-eliminar-v1: el admin elimina y restaura; quien no es admin pide eliminar con motivo),
+   con el botón 🛎️ Solicitudes para el admin. Las llamadas al servidor son EXACTAMENTE las de producción.
+   Diferencias a propósito: sin alert/confirm/prompt (avisos y preguntas dentro de la pantalla) y sin
+   botón de tema (lo maneja el menú de la SPA). En producción Consultas no tiene botones que abran otras
+   pantallas, así que no hay ligas a /app/... que cambiar. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, getToken, setToken, urlConToken } from '../api';
+import './Consultas.css';
 
-const fmtMXN = (n) =>
-  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 }).format(Number(n) || 0);
+/* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
+const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const msg = (e) => (e && e.message ? e.message : String(e || 'Error'));
+const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+/* cotizacion-moneda-v2 */
+function fm(v, m) { return m === 'USD' ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'USD' }).format(v) : pesos.format(v); }
+/* Lo que se escribe entra en MAYÚSCULAS, como en producción (gas-shim mayusculas-todo; el buscador no). */
+function up(e) {
+  const t = e.target, v = t.value, u = v.toUpperCase();
+  if (u !== v) { const s = t.selectionStart, en = t.selectionEnd; t.value = u; try { t.setSelectionRange(s, en); } catch { /* sin selección */ } }
+  return u;
+}
+
+/* Los minutos se guardan como minutos y se enseñan como h:mm. */
+function horas(min) {
+  if (min == null) return '';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h + ':' + (m < 10 ? '0' : '') + m;
+}
+function dia(f) {
+  const s = String(f || '').slice(0, 10);
+  const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!p) return s;
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return (+p[3]) + ' ' + MES[(+p[2]) - 1] + ' ' + p[1].slice(2);
+}
+
+const PILL_ROJA = { background: '#fde8e8', color: '#c0392b' };
+const EST_COT = { Autorizada: 'ok', Enviada: 'info', Borrador: 'gris', Rechazada: 'mal', Cancelada: 'mal' };
+const PillCot = ({ e }) => <span className={'pill ' + (EST_COT[e] || 'gris')}>{e || '—'}</span>;
+
+/* ── Definición de cada sección: columnas, filtros y cómo se busca (igual que SECCIONES de producción) ── */
+function secciones(D, st) {
+  const S = {
+    reportes: {
+      lista: () => (st.FILTRO === 'eliminados' ? D.reportesEl : D.reportes),
+      buscar: 'Buscar por folio, cliente, técnico o proyecto…',
+      columnas: () => (<tr><th>Folio</th><th className="ocultaChico">Fecha</th><th>Cliente</th>
+        <th className="ocultaMini">Técnico</th><th className="ocultaMini">Tipo</th>
+        <th className="num">Horas</th><th className="num ocultaChico">Mat.</th></tr>),
+      fila: (r) => (<>
+        <td><span className="folio">{r.folio}</span>
+          {r.conAdicional && <>{' '}<span className="pill ojo">adicional</span></>}
+          {!r.tienePdf && <>{' '}<span className="pill gris">sin PDF</span></>}
+          {!!r.fotos && <>{' '}<span className="pill info">{r.fotos} foto(s)</span></>}
+          {st.FILTRO === 'eliminados' && <>{' '}<span className="pill" style={PILL_ROJA}>ELIMINADO</span></>}
+          <div className="sub2">{r.proyecto || r.estatus || ''}</div></td>
+        <td className="fecha ocultaChico">{dia(r.fecha)}</td>
+        <td>{r.cliente}</td>
+        <td className="ocultaMini">{r.tecnico}</td>
+        <td className="ocultaMini">{r.tipo}</td>
+        <td className="num">{r.minutos != null ? horas(r.minutos) : '—'}</td>
+        <td className="num ocultaChico">{r.materiales || '—'}</td>
+      </>),
+      clave: (r) => r.folio,
+      texto: (r) => [r.folio, r.cliente, r.tecnico, r.tipo, r.proyecto].join(' '),
+      filtros: () => {
+        const a = D.reportes;   /* los conteos son siempre de los reportes vigentes */
+        return [
+          ['todos', 'Todos', a.length],
+          ['instalacion', 'Instalación', a.filter((r) => /instal/i.test(r.tipo)).length],
+          ['servicio', 'Servicio', a.filter((r) => /servic/i.test(r.tipo)).length],
+          ['adicional', 'Con adicional', a.filter((r) => r.conAdicional).length],
+          ['conHoras', 'Con horas', a.filter((r) => r.minutos != null).length],
+          ['sinPdf', 'Sin PDF', a.filter((r) => !r.tienePdf).length],
+        ].concat(st.ES_ADMIN ? [['eliminados', 'Eliminados', D.reportesEl.length]] : []);
+      },
+      pasa: (r, f) => {
+        if (f === 'eliminados') return true;
+        if (f === 'instalacion') return /instal/i.test(r.tipo);
+        if (f === 'servicio') return /servic/i.test(r.tipo);
+        if (f === 'adicional') return !!r.conAdicional;
+        if (f === 'conHoras') return r.minutos != null;
+        if (f === 'sinPdf') return !r.tienePdf;
+        return true;
+      },
+      csv: (a) => [['Folio', 'Fecha', 'Cliente', 'Tecnico', 'Tipo', 'Proyecto', 'Minutos', 'Materiales', 'PDF', 'Fotos']]
+        .concat(a.map((r) => [r.folio, r.fecha, r.cliente, r.tecnico, r.tipo, r.proyecto,
+          r.minutos == null ? '' : r.minutos, r.materiales, r.tienePdf ? 'si' : 'no', r.fotos])),
+    },
+
+    entradas: {
+      lista: () => D.entradas,
+      buscar: 'Buscar por orden, proveedor o quien registró…',
+      columnas: () => (<tr><th>Orden</th><th className="ocultaChico">Fecha</th><th>Proveedor</th>
+        <th className="num">Rengl.</th><th className="num ocultaMini">Piezas</th>
+        <th className="ocultaChico">Registró</th></tr>),
+      fila: (o) => (<>
+        <td><span className="folio">{o.orden}</span>
+          {o.sinCosto > 0 && <>{' '}<span className="pill ojo">{o.sinCosto} sin costo</span></>}
+          {o.anulada && <>{' '}<span className="pill" style={PILL_ROJA}>ANULADA</span></>}</td>
+        <td className="fecha ocultaChico">{dia(o.fecha)}</td>
+        <td>{o.contraparte || '—'}</td>
+        <td className="num">{o.renglones}</td>
+        <td className="num ocultaMini">{o.piezas}</td>
+        <td className="ocultaChico">{o.registro}</td>
+      </>),
+      clave: (o) => o.orden,
+      texto: (o) => [o.orden, o.contraparte, o.registro].join(' '),
+      filtros: (a) => {
+        const f = [['todos', 'Todas', a.length]];
+        /* El filtro de costo solo aparece si el usuario puede ver costos. */
+        if (st.VE_PRECIOS) f.push(['sinCosto', 'Sin costo', a.filter((o) => o.sinCosto > 0).length]);
+        f.push(['varias', 'De 2 o más renglones', a.filter((o) => o.renglones > 1).length]);
+        return f;
+      },
+      pasa: (o, f) => {
+        if (f === 'sinCosto') return o.sinCosto > 0;
+        if (f === 'varias') return o.renglones > 1;
+        return true;
+      },
+      csv: (a) => [['Orden', 'Fecha', 'Proveedor', 'Renglones', 'Piezas', 'SinCosto', 'Registro']]
+        .concat(a.map((o) => [o.orden, o.fecha, o.contraparte, o.renglones, o.piezas, o.sinCosto == null ? '' : o.sinCosto, o.registro])),
+    },
+
+    salidas: {
+      lista: () => D.salidas,
+      buscar: 'Buscar por orden, cliente, proyecto o quien registró…',
+      columnas: () => (<tr><th>Orden</th><th className="ocultaChico">Fecha</th><th>Cliente</th>
+        <th className="ocultaMini">Proyecto</th><th className="num">Rengl.</th>
+        <th className="num ocultaMini">Piezas</th></tr>),
+      fila: (o) => (<>
+        <td><span className="folio">{o.orden}</span>{o.anulada && <>{' '}<span className="pill" style={PILL_ROJA}>ANULADA</span></>}</td>
+        <td className="fecha ocultaChico">{dia(o.fecha)}</td>
+        <td>{o.contraparte || '—'}</td>
+        <td className="ocultaMini">{o.proyecto || '—'}</td>
+        <td className="num">{o.renglones}</td>
+        <td className="num ocultaMini">{o.piezas}</td>
+      </>),
+      clave: (o) => o.orden,
+      texto: (o) => [o.orden, o.contraparte, o.proyecto, o.registro].join(' '),
+      filtros: (a) => [
+        ['todos', 'Todas', a.length],
+        ['conProyecto', 'Ligadas a proyecto', a.filter((o) => !!o.proyecto).length],
+        ['sinProyecto', 'Sin proyecto', a.filter((o) => !o.proyecto).length],
+      ],
+      pasa: (o, f) => {
+        if (f === 'conProyecto') return !!o.proyecto;
+        if (f === 'sinProyecto') return !o.proyecto;
+        return true;
+      },
+      csv: (a) => [['Orden', 'Fecha', 'Cliente', 'Proyecto', 'Renglones', 'Piezas', 'Registro']]
+        .concat(a.map((o) => [o.orden, o.fecha, o.contraparte, o.proyecto, o.renglones, o.piezas, o.registro])),
+    },
+
+    /* consultas-cotizaciones-v1: sección Cotizaciones / Proyectos */
+    cotizaciones: {
+      lista: () => D.cot,
+      buscar: 'Buscar por folio, cliente, descripción o proyecto…',
+      columnas: () => (<tr><th>Cotización</th><th className="ocultaChico">Fecha</th><th>Cliente</th><th className="ocultaMini">Descripción</th>
+        <th className="ocultaMini">Proyecto</th>{st.COT_PRECIOS && <th className="num ocultaChico">Total</th>}</tr>),
+      fila: (c) => (<>
+        <td><span className="folio">{c.id}</span>{' '}<PillCot e={c.estatus} /></td>
+        <td className="fecha ocultaChico">{dia(c.fecha)}</td>
+        <td>{c.cliente || '—'}</td>
+        <td className="ocultaMini">{c.descripcion || '—'}</td>
+        <td className="ocultaMini">{c.idProyecto ? <><span className="folio">{c.idProyecto}</span><div className="sub2">{c.proyecto}</div></> : '—'}</td>
+        {st.COT_PRECIOS && <td className="num ocultaChico">{c.total != null ? fm(c.total, c.moneda) : ''}</td>}
+      </>),
+      clave: (c) => c.id,
+      texto: (c) => [c.id, c.cliente, c.descripcion, c.idProyecto, c.proyecto, c.estatus].join(' '),
+      filtros: (a) => {
+        const n = (f) => a.filter((c) => S.cotizaciones.pasa(c, f)).length;
+        return [['todos', 'Todas', n('todos')], ['Autorizada', 'Autorizadas', n('Autorizada')], ['Enviada', 'Enviadas', n('Enviada')],
+          ['Borrador', 'Borrador', n('Borrador')], ['conProyecto', 'Con proyecto', n('conProyecto')], ['Cancelada', 'Canceladas', n('Cancelada')]];
+      },
+      pasa: (c, f) => {
+        if (f === 'todos') return c.estatus !== 'Cancelada';
+        if (f === 'conProyecto') return !!c.idProyecto && c.estatus !== 'Cancelada';
+        return c.estatus === f;
+      },
+      csv: (a) => [['Cotizacion', 'Fecha', 'Cliente', 'Descripcion', 'Estatus', 'Proyecto', 'Nombre proyecto'].concat(st.COT_PRECIOS ? ['Total'] : [])]
+        .concat(a.map((c) => [c.id, c.fecha, c.cliente, c.descripcion, c.estatus, c.idProyecto, c.proyecto].concat(st.COT_PRECIOS ? [c.total == null ? '' : c.total] : []))),
+    },
+  };
+  return S;
+}
 
 export default function Consultas() {
-  const [data, setData] = useState(null);
-  const [tab, setTab] = useState('reportes'); // 'reportes' | 'entradas' | 'salidas'
-  const [busqueda, setBusqueda] = useState('');
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
+  const TOKEN = getToken();
+  const navigate = useNavigate();
+  const [, setVer] = useState(0);
+  const render = useCallback(() => setVer((v) => v + 1), []);
 
-  const [detalle, setDetalle] = useState(null); // { kind: 'reporte' | 'orden', payload }
-  const [cargandoDet, setCargandoDet] = useState(false);
+  /* Estado de la pantalla: las mismas variables que producción, en un objeto que no cambia de identidad. */
+  const [st] = useState(() => ({
+    D: { reportes: [], reportesEl: [], entradas: [], salidas: [], cot: [] },
+    COT_PRECIOS: false, VE_PRECIOS: false, SEC: 'reportes', FILTRO: 'todos', ELEGIDO: '',
+    ES_ADMIN: false, SOLIC_PEND: 0, ORDEN_ACT: null, REP_ACT: null,
+    q: '', nCot: '0', cargado: false,
+    ficha: { k: 'vacia' },   /* vacia | cargando | error | reporte | orden | cot */
+    satGenerando: false,
+  }));
 
-  async function cargar() {
-    setCargando(true);
-    setError('');
-    try {
-      const r = await api('consultasResumen', getToken());
-      setData(r);
-    } catch (e) {
-      setError(e.message || 'No se pudo cargar Consultas.');
-    } finally {
-      setCargando(false);
+  const [capa, setCapa] = useState('Cargando consultas…');
+  const [falla, setFalla] = useState('');
+  const [expirada, setExpirada] = useState(false);
+  const [solic, setSolic] = useState(null);   /* lista de solicitudes pendientes (admin) */
+  const [aviso, setAviso] = useState(null);
+  const tAviso = useRef(null);
+  const avisa = useCallback((texto, mal = true) => {
+    setAviso({ texto, mal }); clearTimeout(tAviso.current);
+    tAviso.current = setTimeout(() => setAviso(null), 8000);
+  }, []);
+  const srvErr = useCallback((e) => avisa(msg(e)), [avisa]);
+  /* Preguntas (en producción confirm() y prompt()): { titulo, texto, okTxt, peligro, motivo: {etiqueta, obligatorio, falta} } */
+  const [pregunta, setPregunta] = useState(null);
+  const [motivo, setMotivo] = useState('');
+  const [motivoErr, setMotivoErr] = useState('');
+  const preguntar = useCallback((opc) => new Promise((res) => { setMotivo(''); setMotivoErr(''); setPregunta({ ...opc, res }); }), []);
+  function responde(ok) {
+    const p = pregunta; if (!p) return;
+    if (ok && p.motivo && p.motivo.obligatorio && !motivo.trim()) { setMotivoErr(p.motivo.falta || 'Escribe el motivo.'); return; }
+    setPregunta(null);
+    p.res(ok ? (p.motivo ? { motivo } : true) : null);
+  }
+
+  const envRef = useRef(null), wrapRef = useRef(null);
+
+  const S = secciones(st.D, st);
+  const sec = () => S[st.SEC];
+
+  /* ── Lista ── */
+  function visibles() {
+    const s = sec(), q = sa(st.q).trim();
+    return s.lista().filter((r) => {
+      if (!s.pasa(r, st.FILTRO)) return false;
+      if (!q) return true;
+      return sa(s.texto(r)).indexOf(q) >= 0;
+    });
+  }
+
+  /* ── Ficha ── */
+  function elegir(id) {
+    st.ELEGIDO = id;
+    st.ficha = { k: 'cargando' };
+    render();
+    const mal = (e) => { if (st.ELEGIDO !== id) return; st.ficha = { k: 'error', texto: msg(e) }; render(); };
+    if (st.SEC === 'reportes') {
+      api('detalleReporte', TOKEN, id).then((r) => {
+        if (!r || r.folio !== st.ELEGIDO) return;   /* llegó tarde: ya eligieron otro */
+        st.REP_ACT = r; st.ficha = { k: 'reporte', r }; render();
+      }, mal);
+    } else if (st.SEC === 'cotizaciones') {
+      api('detalleCotizacionConsulta', TOKEN, id).then((r) => {
+        if (!r || r.id !== st.ELEGIDO) return;
+        st.ficha = { k: 'cot', r }; render();
+      }, mal);
+    } else {
+      api('detalleOrden', TOKEN, st.SEC, id).then((o) => {
+        if (!o || o.orden !== st.ELEGIDO) return;
+        st.ORDEN_ACT = o; st.ficha = { k: 'orden', o }; render();
+      }, mal);
     }
   }
 
-  useEffect(() => { cargar(); }, []);
-
-  async function verReporte(folio) {
-    setCargandoDet(true);
-    try {
-      const r = await api('detalleReporte', getToken(), folio);
-      setDetalle({ kind: 'reporte', payload: r });
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setCargandoDet(false);
-    }
+  /* ── Pestañas ── */
+  function verSeccion(s) {
+    st.SEC = s; st.FILTRO = 'todos'; st.ELEGIDO = '';
+    st.q = '';
+    st.ficha = { k: 'vacia' };
+    render();
   }
 
-  async function verOrden(tipo, idOrden) {
-    setCargandoDet(true);
-    try {
-      const r = await api('detalleOrden', getToken(), tipo, idOrden);
-      setDetalle({ kind: 'orden', payload: r });
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setCargandoDet(false);
-    }
+  /* ── Carga ── */
+  function cargaCot() {
+    api('consultasCotizaciones', TOKEN).then((r) => {
+      st.D.cot = (r && r.cotizaciones) || []; st.COT_PRECIOS = !!(r && r.vePrecios);
+      st.nCot = String(st.D.cot.filter((c) => c.estatus !== 'Cancelada').length);
+      render();
+    }, () => { st.nCot = '—'; render(); });
+  }
+  function pinta(d) {
+    st.D = { reportes: d.reportes || [], reportesEl: d.reportesEliminados || [], entradas: d.entradas || [], salidas: d.salidas || [], cot: st.D.cot || [] };
+    st.VE_PRECIOS = !!d.vePrecios;
+    st.ES_ADMIN = !!d.esAdmin; st.SOLIC_PEND = d.solicitudesPendientes || 0;
+    st.cargado = true;
+    cargaCot();
+    verSeccion(st.SEC);
+    setCapa('');
+  }
+  function cargar() {
+    setFalla(''); setCapa('Cargando consultas…');
+    api('consultasResumen', TOKEN).then(pinta, (e) => { setCapa(''); setFalla(msg(e)); });
   }
 
-  const filas = useMemo(() => {
-    if (!data) return [];
-    const lista = data[tab] || [];
-    const q = busqueda.trim().toLowerCase();
-    if (!q) return lista;
-    return lista.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
-  }, [data, tab, busqueda]);
+  useEffect(() => {
+    if (!TOKEN) { setCapa(''); setExpirada(true); return undefined; }
+    api('getSesion', TOKEN).then((res) => {
+      if (!res || res.error || !res.usuario) { setCapa(''); setExpirada(true); return; }
+      cargar();
+    }, () => { setCapa(''); setExpirada(true); });
+    return () => clearTimeout(tAviso.current);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (cargando) return <div style={{ padding: 24, color: 'var(--texto-2)' }}>Cargando consultas…</div>;
+  /* El degradado del borde derecho avisa que la tabla sigue (avisaDesliz) */
+  useEffect(() => {
+    const e = envRef.current, w = wrapRef.current; if (!e || !w) return undefined;
+    const hay = () => e.classList.toggle('hayMas', w.scrollWidth - w.clientWidth - w.scrollLeft > 4);
+    w.addEventListener('scroll', hay); window.addEventListener('resize', hay); hay();
+    return () => { w.removeEventListener('scroll', hay); window.removeEventListener('resize', hay); };
+  });
+
+  /* ── Exportar lo que se está viendo ── */
+  function exportar() {
+    const filas = sec().csv(visibles());
+    const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    /* El BOM va porque sin él Excel en Windows abre los acentos como ├í. */
+    const csv = '﻿' + filas.map((f) => f.map(cel).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'consultas-' + st.SEC + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+
+  /* consultas-excel-sat-v1 */
+  function bajaSat(id) {
+    st.satGenerando = true; render();
+    api('excelCotizacionConsulta', TOKEN, id).then((r) => { st.satGenerando = false; render(); window.location.href = r.url; },
+      (e) => { st.satGenerando = false; render(); avisa('No se pudo generar: ' + msg(e)); });
+  }
+
+  /* ── Acciones de anulación ── */
+  function recargarYReabrir(orden) {
+    const reabrir = orden || st.ELEGIDO;
+    const s = st.SEC;
+    api('consultasResumen', TOKEN).then((d) => {
+      pinta(d);
+      if (reabrir && s !== 'reportes') { st.SEC = s; st.ELEGIDO = reabrir; verSeccion(s); elegir(reabrir); }
+    }, () => cargar());
+  }
+  async function anularActual() {
+    const o = st.ORDEN_ACT; if (!o) return;
+    const r = await preguntar({ titulo: '¿Anular la orden ' + o.orden + '?', texto: 'Sus materiales dejarán de contar en el inventario.',
+      okTxt: 'Anular orden', peligro: true, motivo: { etiqueta: 'Motivo de la anulación (opcional)' } });
+    if (!r) return;
+    api('anularOrden', TOKEN, o.tipo, o.orden, r.motivo || '').then((x) => {
+      if (x.negativos && x.negativos.length) {
+        avisa('Orden anulada. Aviso: ' + x.negativos.length + ' material(es) quedaron en negativo:\n' +
+          x.negativos.map((n) => '· ' + n.nombre + ' (' + n.stock + ')').join('\n'), false);
+      }
+      recargarYReabrir(o.orden);
+    }, srvErr);
+  }
+  async function solicitarActual() {
+    const o = st.ORDEN_ACT; if (!o) return;
+    const r = await preguntar({ titulo: 'Solicitar anulación de ' + o.orden, texto: '¿Por qué quieres anular la orden ' + o.orden + '? Se enviará al administrador.',
+      okTxt: 'Enviar solicitud', motivo: { etiqueta: 'Motivo' } });
+    if (!r) return;
+    api('anularOrden', TOKEN, o.tipo, o.orden, r.motivo || '').then((x) => {
+      avisa(x.yaExistia ? 'Ya había una solicitud pendiente para esta orden.' : 'Solicitud enviada. Un administrador la revisará.', false);
+      recargarYReabrir(o.orden);
+    }, srvErr);
+  }
+  async function resolver(idSolicitud, aprobar) {
+    const ok = await preguntar(aprobar
+      ? { titulo: '¿Autorizar la anulación?', texto: 'Los materiales dejarán de contar en el inventario.', okTxt: 'Autorizar', peligro: true }
+      : { titulo: '¿Rechazar esta solicitud de anulación?', texto: '', okTxt: 'Rechazar' });
+    if (!ok) return;
+    api('resolverAnulacion', TOKEN, idSolicitud, aprobar).then((r) => {
+      setSolic(null);
+      recargarYReabrir(r.orden || (st.ORDEN_ACT ? st.ORDEN_ACT.orden : ''));
+    }, srvErr);
+  }
+
+  /* ── Eliminar reportes (reportes-eliminar-v1) ── */
+  function recargaRep(folio) {
+    api('consultasResumen', TOKEN).then((d) => {
+      pinta(d); verSeccion('reportes');
+      if (folio) { st.ELEGIDO = folio; elegir(folio); }
+    }, () => cargar());
+  }
+  async function eliminarRepActual() {
+    const r = st.REP_ACT; if (!r) return;
+    const x = await preguntar({ titulo: '¿Eliminar el reporte ' + r.folio + '?', texto: 'Dejará de contar en proyectos y materiales. No se borra: podrás restaurarlo.',
+      okTxt: 'Eliminar reporte', peligro: true, motivo: { etiqueta: 'Motivo de la eliminación (opcional)' } });
+    if (!x) return;
+    api('eliminarReporte', TOKEN, r.folio, x.motivo).then(() => recargaRep(r.folio), srvErr);
+  }
+  async function solicitarRepActual() {
+    const r = st.REP_ACT; if (!r) return;
+    const x = await preguntar({ titulo: 'Solicitar eliminación de ' + r.folio, texto: '¿Por qué quieres eliminar el reporte ' + r.folio + '? Se enviará al administrador.',
+      okTxt: 'Enviar solicitud', motivo: { etiqueta: 'Motivo', obligatorio: true, falta: 'Escribe el motivo para pedir la eliminación.' } });
+    if (!x) return;
+    api('eliminarReporte', TOKEN, r.folio, x.motivo).then((y) => {
+      avisa(y && y.yaExistia ? 'Ya había una solicitud pendiente para este reporte.' : 'Solicitud enviada. Un administrador la revisará.', false);
+      recargaRep(r.folio);
+    }, srvErr);
+  }
+  async function restaurarRepActual() {
+    const r = st.REP_ACT; if (!r) return;
+    const ok = await preguntar({ titulo: '¿Restaurar el reporte ' + r.folio + '?', texto: 'Volverá a contar en proyectos y materiales.', okTxt: 'Restaurar' });
+    if (!ok) return;
+    api('restaurarReporte', TOKEN, r.folio).then(() => recargaRep(r.folio), srvErr);
+  }
+  async function resolverRep(idSolicitud, aprobar) {
+    const ok = await preguntar(aprobar
+      ? { titulo: '¿Autorizar la eliminación del reporte?', texto: 'Dejará de contar en proyectos y materiales (podrás restaurarlo).', okTxt: 'Autorizar', peligro: true }
+      : { titulo: '¿Rechazar esta solicitud de eliminación?', texto: '', okTxt: 'Rechazar' });
+    if (!ok) return;
+    api('resolverAnulacion', TOKEN, idSolicitud, aprobar).then((x) => {
+      setSolic(null); recargaRep((x && x.folio) || (st.REP_ACT ? st.REP_ACT.folio : ''));
+    }, srvErr);
+  }
+
+  /* ── Solicitudes pendientes (admin) ── */
+  function verSolicitudes() {
+    api('solicitudesAnulacion', TOKEN).then((l) => setSolic(l || []), srvErr);
+  }
+
+  /* ═══════ Fichas ═══════ */
+  function fichaReporte(r) {
+    const sp = r.solicitudPendiente;
+    return (<>
+      <div className="fichaTop">
+        <div className="nom">{r.folio} · {r.tipo || 'Servicio'}</div>
+        <div className="meta">{dia(r.fecha)} · {r.cliente}{r.proyecto ? <><br />{r.proyecto}</> : null}</div>
+        {r.minutos != null && <>
+          <div className="gran">{r.horaInicio} <small>→ {r.horaFin}</small></div>
+          <div className="meta">{horas(r.minutos)} en sitio</div>
+        </>}
+        <div className="etiquetas">
+          {r.urlPdf ? <span className="pill ok">con PDF</span> : <span className="pill gris">sin PDF</span>}
+          {r.estatus ? <span className="pill info">{r.estatus}</span> : null}
+        </div>
+      </div>
+      <dl className="desglose">
+        <dt>Técnico</dt><dd>{r.tecnico}</dd>
+        {r.fechaInstalacion ? <><dt>Fecha de instalación</dt><dd>{dia(r.fechaInstalacion)}</dd></> : null}
+        <dt>Dirección</dt>{r.direccion ? <dd>{r.direccion}</dd> : <dd className="apagado">sin capturar</dd>}
+        <dt>Fotos</dt>{r.fotos.length ? <dd>{r.fotos.length}</dd> : <dd className="apagado">ninguna</dd>}
+      </dl>
+      {r.materiales.length ? <>
+        <div className="subtitulo">Material usado · {r.materiales.length}</div>
+        <div className="listaReng">
+          {r.materiales.map((m, i) => (
+            <div className="reng" key={i}><div className="d"><b>{m.material}</b><span>{m.id}</span>{' '}
+              {m.adicional > 0 ? <span className="pill ojo">adicional {m.adicional}</span> : null}</div>
+              <div className="q">{m.cantidad}<em>{m.unidad}</em></div></div>))}
+        </div>
+      </> : <>
+        <div className="subtitulo">Material usado</div>
+        <div className="parrafo" style={{ borderTop: 'none', color: 'var(--texto-3)' }}>Sin material capturado.</div>
+      </>}
+      {r.descripcion ? <><div className="subtitulo">Descripción del trabajo</div>
+        <div className="parrafo" style={{ borderTop: 'none' }}>{r.descripcion}</div></> : null}
+      {r.fotos.length ? <><div className="subtitulo">Fotos</div><div className="fotos">
+        {r.fotos.map((f, i) => <a key={i} href={urlConToken(f)} target="_blank" rel="noopener noreferrer">
+          <img src={urlConToken(f)} alt={'Foto del reporte ' + r.folio} loading="lazy" /></a>)}
+      </div></> : (r.ligaFotosVieja ? <div className="accionesFicha">
+        <a className="btn sec" href={r.ligaFotosVieja} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', display: 'inline-block' }}>Fotos en Drive</a></div> : null)}
+      {r.urlPdf ? <div className="accionesFicha">
+        <a className="btn pri" href={urlConToken(r.urlPdf)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', display: 'inline-block' }}>Abrir PDF</a></div> : null}
+      {r.eliminado ? <>
+        <div className="subtitulo">Eliminación</div>
+        <div className="parrafo" style={{ borderTop: 'none', color: '#c0392b' }}><b>Reporte eliminado</b>
+          {r.eliminadoPor ? ' · solicitó ' + r.eliminadoPor : ''}{r.eliminadoFecha ? ' · ' + dia(r.eliminadoFecha) : ''}
+          {r.motivoEliminacion ? <><br />Motivo: {r.motivoEliminacion}</> : null}
+          <br /><span style={{ color: 'var(--texto-3)' }}>No cuenta en proyectos ni en materiales. El PDF y las fotos se conservan.</span></div>
+        {r.esAdmin ? <div className="accionesFicha"><button type="button" className="btn sec" onClick={restaurarRepActual}>Restaurar reporte</button></div> : null}
+      </> : sp ? <>
+        <div className="subtitulo">Solicitud de eliminación</div>
+        <div className="parrafo" style={{ borderTop: 'none' }}>Solicitada por <b>{sp.quien}</b>
+          {sp.fecha ? ' · ' + dia(sp.fecha) : ''}{sp.motivo ? <><br />Motivo: {sp.motivo}</> : null}</div>
+        {r.esAdmin ? <div className="accionesFicha">
+          <button type="button" className="btn pri" onClick={() => resolverRep(sp.id, true)}>Autorizar eliminación</button>
+          <button type="button" className="btn sec" onClick={() => resolverRep(sp.id, false)}>Rechazar</button></div> : null}
+      </> : r.puedeEliminar ? <div className="accionesFicha">
+        {r.esAdmin
+          ? <button type="button" className="btn sec" style={{ color: '#c0392b' }} onClick={eliminarRepActual}>Eliminar reporte</button>
+          : <button type="button" className="btn sec" onClick={solicitarRepActual}>Solicitar eliminación</button>}
+      </div> : null}
+    </>);
+  }
+
+  function fichaOrden(o) {
+    const sp = o.solicitudPendiente;
+    return (<>
+      <div className="fichaTop">
+        <div className="nom">{o.orden}</div>
+        <div className="meta">{dia(o.fecha)} · {o.contraparte || '—'}</div>
+        <div className="gran">{o.renglones.length} <small>renglón(es)</small></div>
+        {o.anulada ? <div className="etiquetas"><span className="pill" style={PILL_ROJA}>ANULADA</span></div>
+          : (sp ? <div className="etiquetas"><span className="pill" style={{ background: '#fff4e0', color: '#b9770e' }}>Anulación solicitada</span></div> : null)}
+      </div>
+      <div className="accionesFicha"><a className="btn sec" href={urlConToken('/descargar/orden/' + o.tipo + '/' + encodeURIComponent(o.orden))} target="_blank" rel="noopener noreferrer">⬇ Descargar PDF</a></div>
+      <dl className="desglose">
+        <dt>{o.etiquetaContraparte}</dt><dd>{o.contraparte || '—'}</dd>
+        <dt>Registró</dt><dd>{o.registro || '—'}</dd>
+        {o.proyecto ? <><dt>Proyecto</dt><dd>{o.proyecto}</dd></> : null}
+        {o.total != null ? <><dt>Total</dt><dd>{pesos.format(o.total)}</dd></> : null}
+      </dl>
+      <div className="subtitulo">Materiales</div>
+      <div className="listaReng">
+        {o.renglones.map((m, i) => (
+          <div className="reng" key={i}><div className="d"><b>{m.material}</b><span>{m.id}</span>{' '}
+            {(m.costo != null && m.costo > 0) ? <span>{pesos.format(m.costo)} c/u</span> : (m.costo === 0 ? <span className="pill ojo">sin costo</span> : null)}</div>
+            <div className="q">{m.cantidad}<em>{m.unidad}</em></div></div>))}
+      </div>
+      {o.notas ? <><div className="subtitulo">Notas</div><div className="parrafo" style={{ borderTop: 'none' }}>{o.notas}</div></> : null}
+      {o.anulada ? <>
+        <div className="subtitulo">Anulación</div>
+        <div className="parrafo" style={{ borderTop: 'none', color: '#c0392b' }}><b>Orden anulada</b>
+          {o.anuladaPor ? ' por ' + o.anuladaPor : ''}{o.anuladaFecha ? ' · ' + dia(o.anuladaFecha) : ''}
+          {o.motivoAnulacion ? <><br />Motivo: {o.motivoAnulacion}</> : null}</div>
+      </> : sp ? <>
+        <div className="subtitulo">Solicitud de anulación</div>
+        <div className="parrafo" style={{ borderTop: 'none' }}>Solicitada por <b>{sp.quien}</b>
+          {sp.fecha ? ' · ' + dia(sp.fecha) : ''}{sp.motivo ? <><br />Motivo: {sp.motivo}</> : null}</div>
+        {o.esAdmin ? <div className="accionesFicha">
+          <button type="button" className="btn pri" onClick={() => resolver(sp.id, true)}>Autorizar anulación</button>
+          <button type="button" className="btn sec" onClick={() => resolver(sp.id, false)}>Rechazar</button></div> : null}
+      </> : o.puedeAnular ? <div className="accionesFicha">
+        {o.esAdmin
+          ? <button type="button" className="btn sec" onClick={anularActual}>Anular orden</button>
+          : <button type="button" className="btn sec" onClick={solicitarActual}>Solicitar anulación</button>}
+      </div> : null}
+    </>);
+  }
+
+  function fichaCot(r) {
+    const p = r.proyecto;
+    return (<>
+      <div className="fichaTop"><div className="nom">{r.id}</div>
+        <div className="meta">{dia(r.fecha)} · {r.cliente || '—'}</div>
+        {r.total != null ? <div className="gran">{fm(r.total, r.moneda)} <small>total con IVA</small></div> : null}
+        <div className="etiquetas"><PillCot e={r.estatus} /></div></div>
+      <dl className="desglose">
+        <dt>Descripción</dt><dd>{r.descripcion || '—'}</dd>
+        {r.atencion ? <><dt>Atención</dt><dd>{r.atencion}</dd></> : null}
+        {r.ciudad ? <><dt>Ciudad</dt><dd>{r.ciudad}</dd></> : null}
+      </dl>
+      {p ? <>
+        <div className="subtitulo">Proyecto</div>
+        <dl className="desglose">
+          <dt>Folio</dt><dd><span className="folio">{p.id}</span> {p.nombre}</dd>
+          <dt>Estatus</dt><dd>{p.estatus || '—'}</dd>
+          {p.responsable ? <><dt>Responsable</dt><dd>{p.responsable}</dd></> : null}
+          {p.fechaInicio ? <><dt>Inicio</dt><dd>{dia(p.fechaInicio)}{p.fechaFin ? ' → ' + dia(p.fechaFin) : ''}</dd></> : null}
+          <dt>Cotizaciones</dt><dd>{p.cotizaciones.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<span className="folio">{c.id}</span></span>)}</dd>
+          <dt>Reportes</dt><dd>{p.reportes}{p.minutos != null ? ' · ' + horas(p.minutos) + ' h' : ''}</dd>
+        </dl>
+      </> : <>
+        <div className="subtitulo">Proyecto</div>
+        <div className="parrafo" style={{ borderTop: 'none' }}>Esta cotización todavía no tiene proyecto (se crea al autorizarla).</div>
+      </>}
+      {/* consultas-sin-partidas-v1 · consultas-excel-sat-v1 */}
+      {r.vePrecios ? <div className="accionesFicha"><button type="button" className="btn sec" disabled={st.satGenerando} onClick={() => bajaSat(r.id)}>
+        {st.satGenerando ? 'Generando…' : '⬇ Descargar Excel'}</button></div> : null}
+    </>);
+  }
+
+  function ficha() {
+    const f = st.ficha;
+    if (f.k === 'cargando') return <div className="sinElegir">Cargando…</div>;
+    if (f.k === 'error') return <div className="sinElegir"><span className="ic">⚠️</span>{f.texto}</div>;
+    if (f.k === 'reporte') return fichaReporte(f.r);
+    if (f.k === 'orden') return fichaOrden(f.o);
+    if (f.k === 'cot') return fichaCot(f.r);
+    const q = st.SEC === 'reportes' ? 'un reporte' : (st.SEC === 'cotizaciones' ? 'una cotización' : 'una orden');
+    return <div className="sinElegir"><span className="ic">◧</span>Elige {q} de la lista para ver el detalle.</div>;
+  }
+
+  /* ═══════ Pantalla ═══════ */
+  const s = sec();
+  const arr = st.cargado ? visibles() : [];
+  const total = s.lista().length;
+  const nombre = st.SEC === 'reportes' ? 'reportes' : (st.SEC === 'cotizaciones' ? 'cotizaciones' : 'órdenes');
+  const bajada = !st.cargado ? 'Cargando…' : (arr.length === total ? total + ' ' + nombre : arr.length + ' de ' + total + ' ' + nombre);
+  const PESTANAS = [
+    ['reportes', 'Reportes de servicio', st.D.reportes.length],
+    ['entradas', 'Órdenes de entrada', st.D.entradas.length],
+    ['salidas', 'Órdenes de salida', st.D.salidas.length],
+    ['cotizaciones', 'Cotizaciones / Proyectos', st.nCot],
+  ];
 
   return (
-    <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 1250 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 20 }}>Consultas</h2>
-          <div style={{ fontSize: 13, color: 'var(--texto-2)' }}>
-            {(data?.reportes?.length || 0)} reportes · {(data?.entradas?.length || 0)} entradas · {(data?.salidas?.length || 0)} salidas
+    <div className="cons">
+      <div className="principal">
+        <header className="cabecera">
+          <div>
+            <div className="titulo">Consultas</div>
+            <div className="bajada">{bajada}</div>
           </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className={`btn${tab === 'reportes' ? ' btn-primario' : ''}`} onClick={() => { setTab('reportes'); setDetalle(null); }}>
-            Reportes
-          </button>
-          <button type="button" className={`btn${tab === 'entradas' ? ' btn-primario' : ''}`} onClick={() => { setTab('entradas'); setDetalle(null); }}>
-            Entradas (OE)
-          </button>
-          <button type="button" className={`btn${tab === 'salidas' ? ' btn-primario' : ''}`} onClick={() => { setTab('salidas'); setDetalle(null); }}>
-            Salidas (OS)
-          </button>
-          <button type="button" className="btn" onClick={cargar}>Actualizar</button>
-        </div>
-      </div>
-
-      {error && <div className="card" style={{ borderColor: 'var(--peligro)', color: 'var(--peligro)', padding: 12 }}>{error}</div>}
-
-      <input
-        className="input"
-        placeholder="Buscar por folio, cliente, técnico, proveedor o proyecto…"
-        value={busqueda}
-        onChange={(e) => setBusqueda(e.target.value)}
-      />
-
-      <div style={{ display: 'grid', gridTemplateColumns: detalle ? '1.25fr 1fr' : '1fr', gap: 16, alignItems: 'start' }}>
-        <div className="card">
-          <div style={{ overflowX: 'auto' }}>
-            {tab === 'reportes' ? (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                    <th style={{ padding: 8 }}>Folio</th>
-                    <th style={{ padding: 8 }}>Fecha</th>
-                    <th style={{ padding: 8 }}>Cliente</th>
-                    <th style={{ padding: 8 }}>Técnico</th>
-                    <th style={{ padding: 8, textAlign: 'right' }}>Detalle</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filas.map((r) => (
-                    <tr key={r.folio} style={{ borderBottom: '1px solid var(--linea)' }}>
-                      <td style={{ padding: 8, fontWeight: 600, whiteSpace: 'nowrap' }}>{r.folio}</td>
-                      <td style={{ padding: 8, whiteSpace: 'nowrap', color: 'var(--texto-2)' }}>{r.fecha}</td>
-                      <td style={{ padding: 8 }}>{r.cliente}</td>
-                      <td style={{ padding: 8 }}>{r.tecnico}</td>
-                      <td style={{ padding: 8, textAlign: 'right' }}>
-                        <button type="button" className="btn" style={{ padding: '4px 9px', fontSize: 12 }} onClick={() => verReporte(r.folio)}>
-                          Ver
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                    <th style={{ padding: 8 }}>Orden</th>
-                    <th style={{ padding: 8 }}>Fecha</th>
-                    <th style={{ padding: 8 }}>{tab === 'entradas' ? 'Proveedor' : 'Cliente'}</th>
-                    <th style={{ padding: 8, textAlign: 'right' }}>Piezas</th>
-                    <th style={{ padding: 8 }}>Estado</th>
-                    <th style={{ padding: 8, textAlign: 'right' }}>Detalle</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filas.map((o) => (
-                    <tr key={o.orden} style={{ borderBottom: '1px solid var(--linea)' }}>
-                      <td style={{ padding: 8, fontWeight: 600, whiteSpace: 'nowrap' }}>{o.orden}</td>
-                      <td style={{ padding: 8, whiteSpace: 'nowrap', color: 'var(--texto-2)' }}>{o.fecha}</td>
-                      <td style={{ padding: 8 }}>{o.contraparte}</td>
-                      <td style={{ padding: 8, textAlign: 'right', whiteSpace: 'nowrap' }}>{o.piezas} ({o.renglones})</td>
-                      <td style={{ padding: 8, color: o.anulada ? 'var(--peligro)' : 'var(--texto-2)', fontWeight: o.anulada ? 700 : 400 }}>
-                        {o.anulada ? 'Anulada' : 'Activa'}
-                      </td>
-                      <td style={{ padding: 8, textAlign: 'right' }}>
-                        <button type="button" className="btn" style={{ padding: '4px 9px', fontSize: 12 }} onClick={() => verOrden(tab, o.orden)}>
-                          Ver
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          <div className="acciones">
+            <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
+            {st.ES_ADMIN && st.SOLIC_PEND > 0 &&
+              <button type="button" className="btn sec" title={st.SOLIC_PEND + ' solicitud(es) pendiente(s)'} onClick={verSolicitudes}>🛎️<span className="rotulo"> Solicitudes ({st.SOLIC_PEND})</span></button>}
+            <button type="button" className="btn sec" onClick={exportar}>⇩<span className="rotulo"> Exportar</span></button>
           </div>
+        </header>
+
+        <div className="pestanas" role="tablist">
+          {PESTANAS.map(([k, t, n]) => (
+            <button key={k} type="button" className="pestana" role="tab" aria-selected={st.SEC === k} onClick={() => verSeccion(k)}>
+              {t}<span className="n">{n}</span></button>))}
         </div>
 
-        {detalle && (
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 15 }}>
-                {detalle.kind === 'reporte' ? `Reporte ${detalle.payload?.folio || ''}` : `Orden ${detalle.payload?.orden || ''}`}
-              </h3>
-              <button type="button" className="btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => setDetalle(null)}>Cerrar</button>
+        <main className="lienzo">
+          <div className="conFicha">
+            <div className="tarjeta" style={{ marginBottom: 0 }}>
+              <div className="buscador">
+                <span className="lupa">⌕</span>
+                <input id="q" type="text" autoComplete="off" placeholder={s.buscar} value={st.q}
+                  onChange={(e) => { st.q = e.target.value; render(); }} />
+              </div>
+              <div className="filtros">
+                {s.filtros(s.lista()).map((d) => (
+                  <button key={d[0]} type="button" className="filtro" aria-pressed={st.FILTRO === d[0]}
+                    onClick={() => { st.FILTRO = d[0]; render(); }}>{d[1]}<span className="n">{d[2]}</span></button>))}
+              </div>
+              <div className="listaDoc conDesliz" ref={envRef}>
+                <div className="tablaWrap" ref={wrapRef}>
+                  <table>
+                    <thead>{s.columnas()}</thead>
+                    <tbody>
+                      {!arr.length
+                        ? <tr><td colSpan={7}><div className="vacio"><b>Nada coincide</b>Prueba con otra palabra o quita el filtro.</div></td></tr>
+                        : arr.map((r) => {
+                          const id = s.clave(r);
+                          return <tr key={id} className={'clic' + (id === st.ELEGIDO ? ' elegido' : '')} data-id={id} onClick={() => elegir(id)}>{s.fila(r)}</tr>;
+                        })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
 
-            {cargandoDet ? (
-              <div style={{ color: 'var(--texto-2)' }}>Cargando detalle…</div>
-            ) : detalle.kind === 'reporte' ? (
-              <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div><strong>Cliente:</strong> {detalle.payload?.cliente}</div>
-                <div><strong>Técnico:</strong> {detalle.payload?.tecnico} · <strong>Fecha:</strong> {detalle.payload?.fecha}</div>
-                {detalle.payload?.trabajo && <div><strong>Trabajo:</strong> {detalle.payload.trabajo}</div>}
-                {detalle.payload?.materiales?.length > 0 && (
-                  <div>
-                    <strong>Materiales:</strong>
-                    <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                      {detalle.payload.materiales.map((m, i) => (
-                        <li key={i}>{m.descripcion || m.idMaterial} — {m.cantidad} {m.unidad}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div style={{ fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div><strong>{detalle.payload?.etiquetaContraparte}:</strong> {detalle.payload?.contraparte}</div>
-                <div><strong>Fecha:</strong> {detalle.payload?.fecha} · <strong>Registró:</strong> {detalle.payload?.registro}</div>
-                {detalle.payload?.total != null && <div><strong>Total:</strong> {fmtMXN(detalle.payload.total)}</div>}
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
-                  <thead>
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--linea)', color: 'var(--texto-2)' }}>
-                      <th style={{ padding: 6 }}>Material</th>
-                      <th style={{ padding: 6, textAlign: 'right' }}>Cant.</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(detalle.payload?.renglones || []).map((r, i) => (
-                      <tr key={i} style={{ borderBottom: '1px solid var(--linea)' }}>
-                        <td style={{ padding: 6 }}>{r.material}</td>
-                        <td style={{ padding: 6, textAlign: 'right', whiteSpace: 'nowrap' }}>{r.cantidad} {r.unidad}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <div className="tarjeta ficha" style={{ marginBottom: 0 }}>{ficha()}</div>
           </div>
-        )}
+        </main>
       </div>
+
+      {(capa || falla || expirada) && (
+        <div className="capa">
+          {expirada ? <>
+            <p style={{ fontWeight: 800, color: 'var(--texto)' }}>Tu sesión terminó</p>
+            <p>Inicia sesión de nuevo para continuar.</p>
+            <button type="button" className="btn pri" onClick={() => { setToken(''); window.location.href = '/app/'; }}>Iniciar sesión</button>
+          </> : falla ? <>
+            <p style={{ fontWeight: 800, color: 'var(--texto)' }}>No se pudo cargar</p>
+            <p>{falla}</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="btn sec" onClick={cargar}>Reintentar</button>
+              {/sin acceso|no tienes acceso|no tienes permiso/i.test(falla) && <button type="button" className="btn pri" onClick={() => navigate('/')}>Volver al tablero</button>}
+            </div>
+          </> : <><div className="giro" /><p>{capa}</p></>}
+        </div>
+      )}
+
+      {solic && (
+        <div className="ovSolic" onClick={(e) => { if (e.target === e.currentTarget) setSolic(null); }}>
+          <div className="caja">
+            <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--linea)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <b style={{ fontSize: 15 }}>Solicitudes de anulación y eliminación</b>
+              <button type="button" className="btn sec" onClick={() => setSolic(null)}>Cerrar</button>
+            </div>
+            <div style={{ padding: '12px 18px' }}>
+              {!solic.length ? <p style={{ color: 'var(--texto-3)' }}>No hay solicitudes pendientes.</p>
+                : solic.map((x) => {
+                  const fn = x.tipo === 'reportes' ? resolverRep : resolver;
+                  return (
+                    <div key={x.id} style={{ border: '1px solid var(--linea)', borderRadius: 10, padding: 12, marginBottom: 10 }}>
+                      <div><b>{x.orden}</b> · {x.tipo === 'reportes' ? 'Reporte' : (x.tipo === 'entradas' ? 'Entrada' : 'Salida')}
+                        {' · '}{x.renglones}{x.tipo === 'reportes' ? ' material(es)' : ' renglón(es)'}</div>
+                      <div style={{ fontSize: 12, color: 'var(--texto-3)', margin: '4px 0' }}>Solicitó {x.solicita}
+                        {x.fecha ? ' · ' + dia(x.fecha) : ''}{x.motivo ? <><br />Motivo: {x.motivo}</> : null}</div>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        <button type="button" className="btn pri" onClick={() => fn(x.id, true)}>Autorizar</button>
+                        <button type="button" className="btn sec" onClick={() => fn(x.id, false)}>Rechazar</button>
+                      </div>
+                    </div>);
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pregunta && (
+        <div className="preg" onClick={(e) => { if (e.target === e.currentTarget) responde(false); }}>
+          <div className="pregCaja" role="dialog" aria-modal="true" onKeyDown={(e) => { if (e.key === 'Escape') responde(false); }}>
+            <div className="pt">{pregunta.titulo}</div>
+            {pregunta.texto ? <div className="px">{pregunta.texto}</div> : null}
+            {pregunta.motivo ? <div>
+              <label htmlFor="consMotivo">{pregunta.motivo.etiqueta}</label>
+              <textarea id="consMotivo" autoFocus value={motivo} onChange={(e) => { setMotivo(up(e)); setMotivoErr(''); }} />
+              {motivoErr ? <div className="err">{motivoErr}</div> : null}
+            </div> : null}
+            <div className="pb">
+              <button type="button" className="btn sec" onClick={() => responde(false)}>Cancelar</button>
+              <button type="button" className={'btn ' + (pregunta.peligro ? 'peligro' : 'pri')} autoFocus={!pregunta.motivo}
+                onClick={() => responde(true)}>{pregunta.okTxt || 'Aceptar'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {aviso && <div className={'consAviso' + (aviso.mal ? ' mal' : '')} role="alert" onClick={() => setAviso(null)}>{aviso.texto}</div>}
     </div>
   );
 }

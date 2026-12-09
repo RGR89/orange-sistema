@@ -1,0 +1,217 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ═══════ Consultas (React) ═══════
+   Copia de los estilos de public/consultas.html, en el mismo orden. Todo va dentro de .cons para no
+   tocar las demás pantallas de la SPA.
+   Lo que cambia contra producción: el menú lateral es el de la SPA (230 px), por eso --lateral vale 230px
+   y no hay reglas de barra lateral, marca, cajón ni velo. Las reglas que solo aplicaban con el tema del
+   sistema operativo (prefers-color-scheme) no hacen falta: la SPA siempre pone data-tema. */
+
+  .cons{
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+    --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+    --s1:0 1px 2px rgba(16,19,22,.05);
+    --s2:0 4px 12px rgba(16,19,22,.07);
+    --s3:0 12px 32px rgba(16,19,22,.10);
+    --curva:cubic-bezier(.34,1.26,.64,1);
+    --lateral:230px;
+  }
+  html[data-tema="oscuro"] .cons{
+      --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
+      --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
+      --naranja-suave:#2a1d10;
+      --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
+  }
+  html[data-tema="claro"] .cons{
+      --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
+      --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
+      --naranja-suave:#FFF6EC;
+      --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
+  }
+
+  .cons,.cons *{box-sizing:border-box;margin:0;padding:0}
+
+  /* ── Zona principal ── */
+  .cons .principal{flex:1; min-width:0; display:flex; flex-direction:column}
+  .cons .cabecera{background:var(--sup); border-bottom:1px solid var(--linea);
+    padding:16px 26px; display:flex; align-items:center; gap:14px;
+    position:sticky; top:0; z-index:20}
+  .cons .titulo{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+  .cons .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
+  .cons .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+  .cons .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
+    border-radius:9px;cursor:pointer;
+    transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
+  .cons .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
+  .cons .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .cons .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
+  .cons .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
+  .cons .btn:active{transform:translateY(1px)}
+
+  .cons .lienzo{padding:24px 26px 40px; flex:1}
+
+  /* ── Tarjetas ── */
+  .cons .tarjeta{background:var(--sup);border:1px solid var(--linea);border-radius:13px;
+    box-shadow:var(--s1);overflow:hidden;margin-bottom:18px}
+  .cons .tarjeta > h2{font-size:14.5px;font-weight:800;padding:16px 18px 0}
+  .cons .tarjeta > .sub{font-size:12px;color:var(--texto-2);padding:2px 18px 14px}
+  .cons .cuerpo{padding:0 18px 18px}
+
+  /* ── Tablas ── */
+  .cons .tablaWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;position:relative}
+  .cons .conDesliz{position:relative}
+  .cons .conDesliz::after{content:'';position:absolute;top:0;right:0;bottom:0;width:34px;pointer-events:none;
+    background:linear-gradient(to left,var(--sup),rgba(255,255,255,0));opacity:0;transition:opacity .2s ease}
+  html[data-tema="oscuro"] .cons .conDesliz::after{background:linear-gradient(to left,var(--sup),rgba(22,27,34,0))}
+  .cons .conDesliz.hayMas::after{opacity:1}
+  .cons table{width:100%;border-collapse:collapse;font-size:13px}
+  .cons th{background:var(--sup-2);padding:9px 13px;text-align:left;font-weight:700;font-size:10.5px;
+    color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;
+    border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);white-space:nowrap}
+  .cons td{padding:11px 13px;border-bottom:1px solid var(--linea);vertical-align:middle}
+  .cons tbody tr{transition:background-color .15s ease}
+  .cons tbody tr:hover{background:var(--sup-2)}
+  .cons tbody tr.clic{cursor:pointer}
+  .cons .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cons .fuerte{font-weight:700}
+
+  .cons .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  .cons .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
+  .cons .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
+  .cons .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .cons .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
+  html[data-tema="oscuro"] .cons .pill.info{color:#7cc9e3}
+  .cons .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
+
+  /* ── Vacío y carga ── */
+  .cons .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
+  .cons .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
+
+  .cons .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+  .cons .giro{width:34px;height:34px;border:3.5px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+    border-radius:50%;animation:consGira .9s linear infinite}
+  @keyframes consGira{to{transform:rotate(360deg)}}
+  .cons .capa p{color:var(--texto-2);font-weight:600;font-size:13.5px}
+
+  @media (max-width:860px){
+    .cons .cabecera{padding:13px 16px}
+    .cons .lienzo{padding:18px 16px 34px}
+    .cons .titulo{font-size:17px}
+    .cons .acciones .rotulo{display:none}
+  }
+  @media (max-width:900px){ .cons .ocultaChico{display:none} }
+  @media (max-width:560px){ .cons .ocultaMini{display:none} }
+
+  @media (prefers-reduced-motion: reduce){
+    .cons *,.cons *::before,.cons *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+
+  /* ═══════════════ Consultas ═══════════════ */
+  .cons .pestanas{display:flex;gap:2px;padding:0 26px;background:var(--sup);
+    border-bottom:1px solid var(--linea);overflow-x:auto;position:sticky;top:71px;z-index:19}
+  .cons .pestana{font-family:inherit;font-size:13.5px;font-weight:600;padding:12px 16px;border:none;
+    background:none;color:var(--texto-2);cursor:pointer;border-bottom:2px solid transparent;
+    margin-bottom:-1px;white-space:nowrap;flex:none;transition:color .18s ease}
+  .cons .pestana:hover{color:var(--texto)}
+  .cons .pestana[aria-selected="true"]{color:var(--naranja-d);border-bottom-color:var(--naranja)}
+  html[data-tema="oscuro"] .cons .pestana[aria-selected="true"]{color:#ffa94d}
+  .cons .pestana .n{font-weight:500;opacity:.65;margin-left:6px}
+  @media (max-width:860px){ .cons .pestanas{padding:0 16px;top:64px} }
+
+  .cons .conFicha{display:grid;grid-template-columns:1fr 372px;gap:18px;align-items:start}
+  .cons .conFicha > *{min-width:0}
+  @media (max-width:1120px){ .cons .conFicha{grid-template-columns:1fr} }
+
+  .cons .buscador{position:relative;padding:14px 18px;border-bottom:1px solid var(--linea)}
+  .cons .buscador input{width:100%;font-family:inherit;font-size:14px;color:var(--texto);
+    padding:11px 14px 11px 38px;border:1px solid var(--linea);border-radius:10px;background:var(--sup-2)}
+  .cons .buscador input:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+  .cons .buscador .lupa{position:absolute;left:31px;top:50%;transform:translateY(-50%);
+    color:var(--texto-3);font-size:14px;pointer-events:none}
+
+  .cons .filtros{display:flex;gap:7px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--linea)}
+  .cons .filtro{font-family:inherit;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:999px;
+    border:1px solid var(--linea);background:var(--sup);color:var(--texto-2);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+  .cons .filtro:hover{border-color:var(--texto-3);color:var(--texto)}
+  .cons .filtro[aria-pressed="true"]{background:var(--texto);border-color:var(--texto);color:var(--sup)}
+  .cons .filtro .n{opacity:.6;margin-left:5px;font-weight:500}
+
+  .cons .listaDoc{max-height:calc(100vh - 330px);overflow-y:auto;min-height:220px}
+  .cons tbody tr.elegido{background:var(--naranja-suave)}
+  .cons tbody tr.elegido:hover{background:var(--naranja-suave)}
+  .cons .folio{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;font-weight:600}
+  .cons td.fecha{white-space:nowrap}
+  .cons .sub2{font-size:11px;color:var(--texto-3);margin-top:2px}
+
+  .cons .ficha{position:sticky;top:130px}
+  .cons .fichaTop{padding:18px}
+  .cons .fichaTop .nom{font-weight:800;font-size:15.5px;line-height:1.3}
+  .cons .fichaTop .meta{font-size:11.5px;color:var(--texto-3);margin-top:4px;line-height:1.5}
+  .cons .fichaTop .etiquetas{margin-top:11px;display:flex;gap:6px;flex-wrap:wrap}
+  .cons .fichaTop .gran{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:14px 0 2px}
+  .cons .fichaTop .gran small{font-size:13px;font-weight:600;color:var(--texto-2);letter-spacing:0}
+
+  .cons .desglose{margin:0;padding:14px 18px;border-top:1px solid var(--linea);
+    display:grid;grid-template-columns:auto 1fr;gap:9px 14px;font-size:13px}
+  .cons .desglose dt{color:var(--texto-2)}
+  .cons .desglose dd{margin:0;text-align:right;font-weight:600;word-break:break-word}
+  .cons .desglose dd.apagado{color:var(--texto-3);font-weight:500}
+
+  .cons .subtitulo{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;
+    letter-spacing:.05em;padding:14px 18px 8px;border-top:1px solid var(--linea)}
+  .cons .reng{display:flex;gap:11px;align-items:baseline;padding:9px 18px;
+    border-top:1px solid var(--linea);font-size:12.5px}
+  .cons .reng .d{min-width:0;flex:1}
+  .cons .reng .d b{display:block;font-weight:600;line-height:1.35}
+  .cons .reng .d span{color:var(--texto-3);font-size:11px}
+  .cons .reng .q{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .cons .reng .q em{display:block;font-style:normal;font-weight:500;font-size:11px;color:var(--texto-3)}
+  .cons .listaReng{max-height:330px;overflow-y:auto}
+
+  .cons .parrafo{padding:12px 18px;font-size:12.5px;line-height:1.65;color:var(--texto-2);
+    border-top:1px solid var(--linea);white-space:pre-wrap}
+  .cons .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 18px;
+    border-top:1px solid var(--linea)}
+  .cons .fotos a{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--linea)}
+  .cons .fotos img{width:100%;height:100%;object-fit:cover;display:block}
+  .cons .accionesFicha{padding:14px 18px;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
+
+  .cons .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
+  .cons .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
+
+/* ═══════ SPA: lo que en producción venía de <body> o de la concha ═══════ */
+.cons{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);
+  font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background-color .25s ease,color .25s ease;
+  display:flex;flex-direction:column;min-height:100vh;min-width:0;text-align:left}
+.cons h2,.cons p{font-family:inherit;letter-spacing:normal;line-height:inherit;color:inherit}
+/* el .btn global de la SPA (theme.css) es inline-flex, con borde y font:inherit; en producción es un botón normal */
+.cons .btn{display:inline-block;line-height:normal;gap:0;text-align:center;text-decoration:none}
+.cons .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+/* las capas no tapan el menú de la SPA */
+.cons .capa{left:var(--lateral)}
+
+/* Ventana de solicitudes pendientes (en producción se armaba con estilos en línea) */
+.cons .ovSolic{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.cons .ovSolic .caja{background:var(--sup);border-radius:14px;max-width:520px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+
+/* Preguntas que en producción eran confirm()/prompt(): ventana dentro de la pantalla */
+.cons .preg{position:fixed;inset:0;left:var(--lateral);background:rgba(14,18,24,.55);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
+.cons .pregCaja{background:var(--sup);border-radius:14px;padding:22px 24px;box-shadow:var(--s3);max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px}
+.cons .pregCaja .pt{font-weight:800;font-size:15px}
+.cons .pregCaja .px{font-size:13px;color:var(--texto-2);white-space:pre-line}
+.cons .pregCaja label{display:block;font-size:10px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.cons .pregCaja textarea{width:100%;min-height:76px;resize:vertical;font-family:inherit;font-size:13px;color:var(--texto);
+  padding:9px 11px;border:1px solid var(--linea);border-radius:9px;background:var(--sup-2)}
+.cons .pregCaja textarea:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
+.cons .pregCaja .err{font-size:12px;color:var(--rojo);font-weight:600}
+.cons .pregCaja .pb{display:flex;gap:8px;justify-content:flex-end}
+.cons .btn.peligro{background:var(--rojo);color:#fff}
+
+/* Avisos que en producción eran alert(): recuadro abajo a la derecha, como en las demás pantallas de la SPA */
+.cons .consAviso{position:fixed;right:20px;bottom:24px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45;cursor:pointer;white-space:pre-line}
+.cons .consAviso.mal{border-left-color:var(--rojo)}
