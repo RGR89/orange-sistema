@@ -86,10 +86,21 @@ app.use(express.json({ limit: '15mb' }));
  * El menú anterior de tarjetas no se borra: queda en ?p=menu por si hace
  * falta volver a él mientras las demás pantallas se rehacen. */
 const RUTAS = { login: 'login', inicio: 'tablero', tablero: 'tablero', menu: 'inicio', reportes: 'reportes', almacen: 'almacen', inventario: 'inventario', clientes: 'clientes', personal: 'personal', proveedores: 'proveedores', consultas: 'consultas', cotizacion: 'cotizacion', proyectos: 'proyectos', calendario: 'calendario', cobranza: 'cobranza', polizas: 'polizas', avisos: 'avisos', test_ios: 'test_ios' };
-app.get('/', (req, res) => {
-  const p = RUTAS[req.query.p] || 'login';
-  res.sendFile(path.join(__dirname, 'public', p + '.html'));
+/* spa-raiz-v1: la raíz ya no sirve las pantallas viejas; todos entran a la SPA
+   en /app/. Las ligas viejas /?p=xxx caen en su pantalla equivalente de la SPA
+   (los demás parámetros se conservan). no-store para que ni el navegador ni la
+   PWA guarden la respuesta vieja. RUTAS se queda por si hay que volver atrás. */
+const SPA_DE_P = { cotizacion: 'cotizaciones', reportes: 'reportes', almacen: 'almacen', inventario: 'inventario', clientes: 'clientes', personal: 'personal', proveedores: 'proveedores', consultas: 'consultas', proyectos: 'proyectos', calendario: 'calendario', cobranza: 'cobranza', polizas: 'polizas', avisos: 'avisos' };
+app.get(['/', '/index.html'], (req, res) => {
+  const q = new URLSearchParams(req.query);
+  const destino = SPA_DE_P[q.get('p')] || '';
+  q.delete('p');
+  const resto = q.toString();
+  res.set('Cache-Control', 'no-store');
+  res.redirect(302, '/app/' + destino + (resto ? '?' + resto : ''));
 });
+/* spa-raiz-v1: el SW y el manifiesto siempre se revalidan, para que la PWA instalada tome los cambios */
+app.get(['/sw.js', '/manifest.webmanifest'], (req, res, next) => { res.set('Cache-Control', 'no-cache'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 /* fase4-react-v1: SPA en /app conviviendo con el frontend actual */
 app.get(['/app', '/app/*'], (req, res) => {

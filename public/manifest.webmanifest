@@ -3,7 +3,7 @@
   "short_name": "Orange",
   "description": "Sistema de gestión Orange Domotics",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FCF9E3",
