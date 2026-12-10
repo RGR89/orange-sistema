@@ -1,7 +1,9 @@
 /* ═══════════ Levantamientos (React) — levantamientos-v1 ═══════════
    Módulo nuevo: prospectos y visitas de obra, con su carpeta en el NAS.
-   - Lista a la izquierda (buscador sin acentos, filtros por estatus con conteo y por persona) y ficha a la derecha;
-     en celular, una u otra con botón para volver. ?id=LEV-001 abre la ficha.
+   - levantamientos-pantalla-v2: mismo acomodo que Cotizaciones. Lista = tarjeta a ancho completo (buscador sin acentos,
+     pastillas de estatus con conteo, responsable/vendedor y tabla); el expediente y el alta ocupan toda la pantalla con
+     «← Volver». ?id=LEV-001 abre el expediente. En el renglón: Descartar / Reactivar con confirmación en la tabla
+     (el servidor no borra levantamientos).
    - Ficha: datos generales, estatus y responsable en un clic, notas técnicas, requerimientos, bitácora y el gestor de la
      subcarpeta Levantamiento del NAS: subir (arrastrar o botón, varios a la vez), galería con vista ampliada, visor de PDF
      dentro de la app y descarga directa de DWG/DXF y lo demás.
@@ -40,6 +42,23 @@ const PILL = { 'Nuevo': 'nuevo', 'En levantamiento': 'campo', 'En ingeniería': 
 const Estatus = ({ e }) => <span className={'pill ' + (PILL[e] || 'gris')}>{e || 'Nuevo'}</span>;
 const ICONO_BIT = { alta: '✚', nota: '✎', estatus: '⇄', asignado: '👤', archivo: '📎', nas: '🗂', cotizacion: '🧾', proyecto: '🏗', datos: '✎' };
 const PEST_ARCH = [['todo', 'Todo'], ['imagen', 'Fotos'], ['pdf', 'PDF'], ['plano', 'Planos'], ['otro', 'Otros']];
+/* Íconos de línea (los mismos trazos que Cotizaciones) */
+const I = {
+  atras: <path d="M15 18l-6-6 6-6" />,
+  mas: <path d="M12 5v14M5 12h14" />,
+  borra: <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />,
+  resta: <path d="M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5" />,
+  guardar: <><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M7 3v5h8V3M7 21v-7h10v7" /></>,
+  lapiz: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />,
+  doc: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M9 13h6M9 17h4" /></>,
+  copia: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>,
+  refrescar: <path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" />,
+  bajar: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  subir: <path d="M12 16V5M7 10l5-5 5 5M5 20h14" />,
+  ojo: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+};
+const Svg = ({ n }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>;
 const esOtro = (a) => !['imagen', 'pdf', 'plano'].includes(a.tipo);
 const FORM_VACIO = { idCliente: '', cliente: '', obra: '', direccion: '', ciudad: '', contacto: '', telefono: '', correo: '', asignadoA: '', fechaVisita: '', horaVisita: '', requerimientos: '', notas: '' };
 
@@ -65,6 +84,7 @@ export default function Levantamientos() {
   const [borrar, setBorrar] = useState('');       /* nombre del archivo a confirmar */
   const [nota, setNota] = useState('');
   const [nasElegir, setNasElegir] = useState(null); /* opciones de carpeta del cliente */
+  const [fila, setFila] = useState(null);         /* { id, accion:'descartar'|'reactivar', enviando, err } en la lista */
   const selRef = useRef(null); selRef.current = sel;
   const inputArch = useRef(null);
   const tToast = useRef(null);
@@ -82,12 +102,13 @@ export default function Levantamientos() {
     return r;
   }, [TOKEN]);
 
+  const arriba = () => { try { window.scrollTo(0, 0); } catch { /* sin ventana */ } };
   const ponUrl = (id) => {
     try { window.history.replaceState(null, '', window.location.pathname + (id ? '?id=' + encodeURIComponent(id) : '')); } catch { /* sin historial */ }
   };
   const abrir = useCallback(async (id, opc = {}) => {
     setSel(id); ponUrl(id); setBorrar(''); setNota(''); setNasElegir(null);
-    if (!opc.mismo) { setF(null); setPestArch('todo'); }
+    if (!opc.mismo) { setF(null); setPestArch('todo'); setForm(null); setFila(null); setSubidas([]); arriba(); }
     setFichaCargando(true);
     try {
       const r = await api('levDetalle', TOKEN, id);
@@ -149,7 +170,11 @@ export default function Levantamientos() {
 
   /* ── alta y edición ── */
   function nuevo() {
+    setSel(null); setF(null); ponUrl(''); setFila(null); arriba();
     setForm({ modo: 'alta', d: { ...FORM_VACIO }, err: '', guardando: false });
+  }
+  function volverLista() {
+    setSel(null); setF(null); setForm(null); setNasElegir(null); setBorrar(''); setSubidas([]); ponUrl(''); arriba();
   }
   function editar() {
     const l = F.lev;
@@ -298,94 +323,75 @@ export default function Levantamientos() {
     else navigate('/cotizaciones?lev=' + encodeURIComponent(F.lev.id));
   }
 
+  /* ── lista: descartar / reactivar desde el renglón (confirmación dentro de la tabla) ── */
+  async function filaConfirma() {
+    const f = fila; if (!f || f.enviando) return;
+    setFila({ ...f, enviando: true, err: '' });
+    const nuevoEst = f.accion === 'descartar' ? 'Descartado' : 'Nuevo';
+    try {
+      const r = await api('levCambiarEstatus', TOKEN, f.id, nuevoEst);
+      alDetalle(r); setFila(null);
+      avisa(<><b>{f.id}</b> {f.accion === 'descartar' ? 'descartado. Sus archivos se quedan en el NAS.' : 'reactivado como Nuevo.'}</>);
+    } catch (x) { setFila((y) => (y ? { ...y, enviando: false, err: msg(x) } : y)); }
+  }
+
   /* ═══════════ pantalla ═══════════ */
   const puedeEditar = !!(D && D.nivel >= 2);
-  const conFicha = !!sel;
+  const modo = form && form.modo === 'alta' ? 'alta' : sel ? 'ficha' : 'lista';
+  const Fl = F && F.lev && F.lev.id === sel ? F : null;
+  const P = (Fl && Fl.puede) || {};
+  const nLev = LEVS.length;
+  let titulo = 'Levantamientos', bajada = D ? nLev + (nLev === 1 ? ' levantamiento' : ' levantamientos') : 'Prospectos y visitas de obra';
+  if (modo === 'alta') { titulo = 'Nuevo levantamiento'; bajada = 'Al darlo de alta se crea su carpeta en el NAS'; }
+  else if (modo === 'ficha') { titulo = 'Levantamiento ' + sel; bajada = Fl ? [Fl.lev.obra, Fl.lev.cliente].filter(Boolean).join(' · ') : 'Abriendo…'; }
 
   return (
     <div className="lev">
       <header className="cabecera">
         <BotonMenu />
+        {modo !== 'lista' && (
+          <button className="cpVolver" type="button" title="Ver todos los levantamientos" onClick={volverLista}><Svg n="atras" /><span className="rotulo">Volver</span></button>
+        )}
         <div style={{ minWidth: 0 }}>
-          <div className="titulo">Levantamientos</div>
-          <div className="bajada">Prospectos y visitas de obra · planos, fotos y PDFs en la carpeta del NAS</div>
+          <div className="titulo">{titulo}</div>
+          <div className="bajada">{bajada}</div>
         </div>
         <div className="acciones">
-          {puedeEditar && <button type="button" className="btn pri" onClick={nuevo} title="Nuevo levantamiento" aria-label="Nuevo levantamiento">＋<span className="rotulo"> Nuevo levantamiento</span></button>}
+          {modo === 'lista' && puedeEditar && (
+            <button type="button" className="btn pri" onClick={nuevo} title="Nuevo levantamiento" aria-label="Nuevo levantamiento"><Svg n="mas" /><span className="rotulo">Nuevo levantamiento</span></button>
+          )}
+          {modo === 'alta' && (
+            <button type="button" className="btn pri" onClick={guardarForm} disabled={form.guardando}><Svg n="guardar" /><span className="rotulo">{form.guardando ? 'Guardando…' : 'Dar de alta'}</span></button>
+          )}
+          {modo === 'ficha' && Fl && !form && (
+            <>
+              {P.editar && <button type="button" className="btn sec" onClick={editar} title="Editar datos"><Svg n="lapiz" /><span className="rotulo">Editar datos</span></button>}
+            </>
+          )}
+          {modo === 'ficha' && form && (
+            <button type="button" className="btn pri" onClick={guardarForm} disabled={form.guardando}><Svg n="guardar" /><span className="rotulo">{form.guardando ? 'Guardando…' : 'Guardar'}</span></button>
+          )}
         </div>
       </header>
 
       <main className="lienzo">
         {errCarga && <div className="tarjeta"><div className="vacio"><span className="ic">🔒</span><b>No se pudo abrir Levantamientos</b>{errCarga}</div></div>}
-        {D && (
-          <div className={'maestro' + (conFicha ? ' conFicha' : '')}>
-            {/* ── Lista ── */}
-            <div className="colLista">
-              <div className="tarjeta">
-                <div className="buscador">
-                  <span className="lupa">🔍</span>
-                  <input type="search" placeholder="Buscar folio, obra, cliente, contacto…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
-                </div>
-                <div className="filtros" role="group" aria-label="Estatus">
-                  <button type="button" className="filtro" aria-pressed={!fEst} onClick={() => setFEst('')}>Todos<span className="n">{base.length}</span></button>
-                  {D.estatus.map((e) => (
-                    <button type="button" key={e} className="filtro" aria-pressed={fEst === e} onClick={() => setFEst(fEst === e ? '' : e)}>{e}<span className="n">{conteo[e] || 0}</span></button>
-                  ))}
-                </div>
-                <div className="filaSel">
-                  <label htmlFor="levPer">Persona</label>
-                  <select id="levPer" value={fPer} onChange={(e) => setFPer(e.target.value)}>
-                    <option value="">Todos los responsables y vendedores</option>
-                    <option value="__mios">Míos (asignados o dados de alta por mí)</option>
-                    <option value="__sin">Sin responsable asignado</option>
-                    {personasFiltro.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                  </select>
-                </div>
-                <div className="items">
-                  {!lista.length && (
-                    <div className="vacio"><span className="ic">📐</span>
-                      {LEVS.length ? <><b>Sin resultados</b>Prueba con otra búsqueda o quita los filtros.</> : <><b>Aún no hay levantamientos</b>{puedeEditar ? 'Da de alta el primero con «Nuevo levantamiento».' : 'Cuando te asignen uno aparecerá aquí.'}</>}
-                    </div>
-                  )}
-                  {lista.map((l) => (
-                    <button type="button" key={l.id} className={'item' + (sel === l.id ? ' sel' : '')} onClick={() => abrir(l.id)}>
-                      <div className="l1"><span className="folio">{l.id}</span><span className="crece" /><Estatus e={l.estatus} /></div>
-                      <div className="obra">{l.obra}</div>
-                      <div className="cli">{l.cliente}{l.esProspecto && <> · <span className="pill pros">Prospecto</span></>}</div>
-                      <div className="l3">
-                        <span>👤 {l.asignadoNombre || 'Sin responsable'}</span>
-                        {l.fechaVisita && <span>📅 {dia(l.fechaVisita)}{l.horaVisita ? ' ' + l.horaVisita : ''}</span>}
-                        {l.cotizacionId && <span>🧾 {l.cotizacionId}</span>}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Ficha ── */}
-            <div className="colFicha">
-              {!sel && (
-                <div className="tarjeta"><div className="vacio" style={{ padding: '60px 20px' }}><span className="ic">👈</span><b>Elige un levantamiento</b>Su ficha, archivos del NAS y bitácora aparecen aquí.</div></div>
-              )}
-              {sel && !F && (
-                <div className="tarjeta"><div className="vacio" style={{ padding: '60px 20px' }}>{fichaCargando ? <><div className="giro" style={{ margin: '0 auto 10px' }} />Abriendo {sel}…</> : <><b>No se pudo abrir {sel}</b></>}</div></div>
-              )}
-              {F && F.lev.id === sel && Ficha()}
-            </div>
-          </div>
+        {D && modo === 'lista' && PanelLista()}
+        {D && modo === 'alta' && <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={volverLista} />}
+        {D && modo === 'ficha' && (
+          form ? <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={() => setForm(null)} />
+            : Fl ? Ficha()
+              : <div className="tarjeta"><div className="vacio" style={{ padding: '60px 20px' }}>{fichaCargando ? <><div className="giro" style={{ margin: '0 auto 10px' }} />Abriendo {sel}…</> : <><b>No se pudo abrir {sel}</b>Regresa a la lista con «Volver».</>}</div></div>
         )}
       </main>
 
-      {form && <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} />}
       {pregunta && (
         <div className="levVelo arriba" onClick={(e) => { if (e.target === e.currentTarget) setPregunta(null); }}>
           <div className="ventana chica" role="dialog" aria-modal="true">
-            <div className="vCab"><h3>Confirmar</h3></div>
-            <div className="vCuerpo" style={{ fontSize: 13.5 }}>{pregunta.texto}</div>
+            <div className="vCuerpo" style={{ fontSize: 13.5, fontWeight: 600 }}>{pregunta.texto}</div>
             <div className="vPie">
-              <button type="button" className="btn" onClick={() => setPregunta(null)}>Cancelar</button>
-              <button type="button" className={'btn ' + (pregunta.peligro ? 'peligro lleno' : 'pri')} onClick={() => { const a = pregunta.accion; setPregunta(null); a(); }}>{pregunta.si || 'Aceptar'}</button>
+              <button type="button" className="btn sec" onClick={() => setPregunta(null)}>Cancelar</button>
+              <button type="button" className={'btn ' + (pregunta.peligro ? 'peligro' : 'pri')} autoFocus onClick={() => { const a = pregunta.accion; setPregunta(null); a(); }}>{pregunta.si || 'Aceptar'}</button>
             </div>
           </div>
         </div>
@@ -397,34 +403,103 @@ export default function Levantamientos() {
   );
 
   /* ═══════════ piezas (funciones internas: ven el estado del componente) ═══════════ */
+  function PanelLista() {
+    return (
+      <section className="cpLista">
+        <div className="cpCaja">
+          <div className="cpFiltros">
+            <input className="lq" type="text" autoComplete="off" placeholder="Buscar por folio, cliente, obra o contacto…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
+            <div className="chipsL" role="group" aria-label="Estatus">
+              <button type="button" className={!fEst ? 'on' : ''} onClick={() => setFEst('')}>Todos<i>{base.length}</i></button>
+              {D.estatus.map((e) => (
+                <button type="button" key={e} className={fEst === e ? 'on' : ''} onClick={() => setFEst(fEst === e ? '' : e)}>{e}<i>{conteo[e] || 0}</i></button>
+              ))}
+              <span className="sepL" />
+              <select className="selPer" value={fPer} onChange={(e) => setFPer(e.target.value)} aria-label="Responsable o vendedor" title="Responsable o vendedor">
+                <option value="">Todos los responsables</option>
+                <option value="__mios">Míos</option>
+                <option value="__sin">Sin responsable</option>
+                {personasFiltro.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="lcuerpo">
+            {!lista.length ? (
+              <div className="vacio">
+                {LEVS.length ? 'Nada coincide con la búsqueda o los filtros.' : (puedeEditar ? 'Todavía no hay levantamientos. Da de alta el primero con «Nuevo levantamiento».' : 'Todavía no hay levantamientos. Cuando te asignen uno aparecerá aquí.')}
+              </div>
+            ) : (
+              <table className="cpTabla">
+                <thead><tr><th>Folio</th><th className="cpOcC">Cliente</th><th>Obra / proyecto</th><th className="cpOcM">Responsable</th><th className="cpOcM">Fecha</th><th>Estatus</th><th className="cpOcM">Cotización</th><th></th></tr></thead>
+                <tbody>
+                  {lista.map((l) => {
+                    const filas = [
+                      <tr key={l.id} className="f" onClick={() => abrir(l.id)}>
+                        <td><b>{l.id}</b></td>
+                        <td className="cpCli cpOcC">{l.cliente}{l.esProspecto && <> <span className="pill pros">Prospecto</span></>}</td>
+                        <td className="cpObra" title={l.obra}>{l.obra}<div className="soloCel">{l.cliente}{l.esProspecto && <> <span className="pill pros">Prospecto</span></>}</div></td>
+                        <td className="cpOcM">{l.asignadoNombre || <span className="tenue">Sin asignar</span>}</td>
+                        <td className="cpFecha cpOcM">{l.fechaVisita
+                          ? <>{dia(l.fechaVisita)}{l.horaVisita ? ' · ' + l.horaVisita : ''}<div className="tenue chico">visita</div></>
+                          : <>{dia(l.fechaAlta)}<div className="tenue chico">alta</div></>}</td>
+                        <td><Estatus e={l.estatus} /></td>
+                        <td className="cpOcM">{l.cotizacionId
+                          ? (D.puedeCotizar
+                            ? <button type="button" className="cpCot" title={'Abrir ' + l.cotizacionId} onClick={(e) => { e.stopPropagation(); navigate('/cotizaciones?id=' + encodeURIComponent(l.cotizacionId)); }}><Svg n="doc" />{l.cotizacionId}</button>
+                            : <span className="cpCot quieto"><Svg n="doc" />{l.cotizacionId}</span>)
+                          : <span className="tenue">—</span>}</td>
+                        <td className="cpAcc">
+                          {puedeEditar && (l.estatus === 'Descartado'
+                            ? <button className="cpIc" type="button" title="Reactivar" aria-label={'Reactivar ' + l.id} onClick={(e) => { e.stopPropagation(); setFila({ id: l.id, accion: 'reactivar' }); }}><Svg n="resta" /></button>
+                            : <button className="cpIc rojo" type="button" title="Descartar" aria-label={'Descartar ' + l.id} onClick={(e) => { e.stopPropagation(); setFila({ id: l.id, accion: 'descartar' }); }}><Svg n="borra" /></button>)}
+                        </td>
+                      </tr>,
+                    ];
+                    if (fila && fila.id === l.id) {
+                      const des = fila.accion === 'descartar';
+                      filas.push(
+                        <tr key={l.id + '-conf'} className="cpElim"><td colSpan={8}>
+                          <div className="cpElimC">
+                            <span className="crece"><b>{des ? `¿Descartar ${l.id}?` : `¿Reactivar ${l.id}?`}</b> {des ? 'Pasa a Descartado: deja de contar como pendiente, sus archivos se quedan en el NAS y se puede reactivar después.' : 'Regresa a estatus Nuevo.'}
+                              {fila.err && <span className="err"> {fila.err}</span>}</span>
+                            <button className={'btn mini ' + (des ? 'peligro' : 'pri')} type="button" disabled={fila.enviando} onClick={filaConfirma}>{des ? 'Sí, descartar' : 'Sí, reactivar'}</button>
+                            <button className="btn sec mini" type="button" disabled={fila.enviando} onClick={() => setFila(null)}>No</button>
+                          </div>
+                        </td></tr>,
+                      );
+                    }
+                    return filas;
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   function Ficha() {
-    const l = F.lev, P = F.puede || {};
-    const nas = F.nas || {};
+    const l = Fl.lev;
+    const nas = Fl.nas || {};
     const pasos = D.estatus;
     return (
-      <>
-        <section className="tarjeta">
-          <div className="fichaCab">
-            <button type="button" className="btn chico soloChico" onClick={() => { setSel(null); setF(null); ponUrl(''); }}>← Lista</button>
+      <div className="levExp">
+        <section className="tarjeta expGen">
+          <div className="expCab">
             <div className="crece">
               <div className="meta"><span className="folio">{l.id}</span><Estatus e={l.estatus} />{l.esProspecto && <span className="pill pros">Prospecto</span>}</div>
               <div className="nom">{l.obra}</div>
               <div className="meta">{l.cliente}{l.idCliente ? ' · ' + l.idCliente : ''}</div>
             </div>
-            <div className="acc">
-              {P.editar && <button type="button" className="btn" onClick={editar}>✎<span className="rotulo"> Editar datos</span></button>}
-              {l.cotizacionId
-                ? (D.puedeCotizar ? <button type="button" className="btn pri" onClick={generarCotizacion}>🧾 Abrir {l.cotizacionId}</button> : <span className="pill ok">{l.cotizacionId}</span>)
-                : P.cotizar && <button type="button" className="btn pri" onClick={generarCotizacion} title="Abre el cotizador con los datos de este levantamiento">🧾 Generar cotización</button>}
-            </div>
           </div>
-          {(F.cotizacion || F.proyecto) && (
+          {(Fl.cotizacion || Fl.proyecto) && (
             <div className="ligaCot">
-              {F.cotizacion && <span>🧾 Cotización <b>{F.cotizacion.id}</b> · <span className={'pill ' + (F.cotizacion.estatus === 'Autorizada' ? 'ok' : 'gris')}>{F.cotizacion.estatus}</span></span>}
-              {F.proyecto && <span>🏗️ Proyecto <b>{F.proyecto.id}</b> · {F.proyecto.estatus}</span>}
+              {Fl.cotizacion && <span>🧾 Cotización <b>{Fl.cotizacion.id}</b> <span className={'pill ' + (Fl.cotizacion.estatus === 'Autorizada' ? 'ok' : 'info')}>{Fl.cotizacion.estatus}</span></span>}
+              {Fl.proyecto && <span>🏗️ Proyecto <b>{Fl.proyecto.id}</b> · {Fl.proyecto.estatus}</span>}
               <span className="crece" />
-              {F.cotizacion && D.puedeCotizar && <button type="button" className="btn chico" onClick={() => navigate('/cotizaciones?id=' + encodeURIComponent(F.cotizacion.id))}>Ver cotización</button>}
-              {F.proyecto && <button type="button" className="btn chico" onClick={() => navigate('/proyectos?id=' + encodeURIComponent(F.proyecto.id))}>Ver proyecto</button>}
+              {Fl.cotizacion && D.puedeCotizar && <button type="button" className="btn sec mini" onClick={() => navigate('/cotizaciones?id=' + encodeURIComponent(Fl.cotizacion.id))}>Ver cotización</button>}
+              {Fl.proyecto && <button type="button" className="btn sec mini" onClick={() => navigate('/proyectos?id=' + encodeURIComponent(Fl.proyecto.id))}>Ver proyecto</button>}
             </div>
           )}
           <div className="rapido">
@@ -445,6 +520,13 @@ export default function Levantamientos() {
                 </select>
               ) : <div style={{ fontWeight: 600, fontSize: 13.5, padding: '6px 0' }}>{l.asignadoNombre || 'Sin asignar'}</div>}
             </div>
+            <div className="campo cotCampo">
+              <span className="etq">Cotización</span>
+              {l.cotizacionId
+                ? (D.puedeCotizar ? <button type="button" className="btn sec" onClick={generarCotizacion}><Svg n="doc" />Abrir {l.cotizacionId}</button> : <div style={{ fontWeight: 700, padding: '6px 0' }}>{l.cotizacionId}</div>)
+                : P.cotizar ? <button type="button" className="btn pri" onClick={generarCotizacion}><Svg n="doc" />Generar cotización</button>
+                  : <div className="tenue" style={{ padding: '6px 0' }}>Sin cotización</div>}
+            </div>
           </div>
           <div className="datos">
             {Dato('Contacto', l.contacto, '', false)}
@@ -461,83 +543,86 @@ export default function Levantamientos() {
           </div>
         </section>
 
-        <section className="tarjeta">
-          <div className="tarjCab"><h2>🗂️ Archivos del levantamiento</h2><span className="crece" />
-            {nas.existe && <button type="button" className="btnIc" title="Volver a leer la carpeta" onClick={() => abrir(l.id, { mismo: true })}>⟳</button>}
-          </div>
-          <div className="sub">Planos, fotos, PDFs y DWG en la subcarpeta <b>{nas.sub || 'Levantamiento'}</b> del NAS.</div>
-          {!nas.montado && <div className="aviso mal">⚠️ <div>El NAS no está disponible en este momento. Los archivos se verán cuando vuelva.</div></div>}
-          {nas.montado && !l.rutaNas && !nasElegir && (
-            <div className="aviso">🗂️ <div style={{ flex: 1 }}>Este levantamiento aún no tiene carpeta en el NAS.{P.editar ? ' Elige la carpeta del cliente para crearla.' : ' Pide a Ventas que la cree.'}
-              {P.editar && <div style={{ marginTop: 8 }}><button type="button" className="btn pri chico" onClick={abrirElegir}>Crear carpeta en el NAS</button></div>}</div></div>
-          )}
-          {nas.montado && l.rutaNas && !nas.existe && <div className="aviso mal">⚠️ <div>No encuentro la carpeta <b>{l.rutaNas}</b> en el NAS (¿la movieron o renombraron?).</div></div>}
-          {nasElegir && ElegirCarpeta()}
-          {F.errorNas && <div className="aviso mal">⚠️ <div>{F.errorNas}</div></div>}
-          {nas.existe && (
-            <>
-              <div className="ruta"><span>{nas.rutaWin}\{nas.sub}</span><button type="button" className="btnIc" title="Copiar ruta" onClick={() => copiaRuta(nas.rutaWin + '\\' + nas.sub)}>⧉</button></div>
-              {P.subir && (
-                <div className={'zona' + (encima ? ' encima' : '')} role="button" tabIndex={0}
-                  onClick={() => inputArch.current && inputArch.current.click()}
-                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && inputArch.current) { e.preventDefault(); inputArch.current.click(); } }}
-                  onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
-                  onDrop={(e) => { e.preventDefault(); setEncima(false); subir(e.dataTransfer.files); }}>
-                  <span className="ic">⬆️</span><b>Arrastra aquí fotos, PDFs, planos DWG/DXF o Excel</b><br />o toca para elegirlos (varios a la vez)
-                  <input ref={inputArch} type="file" multiple hidden onChange={(e) => { subir(e.target.files); e.target.value = ''; }} />
-                </div>
-              )}
-              {!!subidas.length && (
-                <div className="subidas">
-                  {subidas.map((s, i) => (
-                    <div key={i} className={'subida' + (s.err ? ' mal' : '')}>
-                      <span className="n" title={s.nombre}>{s.ok ? '✓ ' : s.err ? '✕ ' : ''}{s.final || s.nombre}</span>
-                      <span className="ayuda">{s.err || tam(s.tam)}</span>
-                      <span className="barra"><i style={{ width: (s.err ? 100 : s.pct) + '%' }} /></span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="pestArch" role="tablist">
-                {PEST_ARCH.map(([k, t]) => <button type="button" role="tab" key={k} className="pestana" aria-selected={pestArch === k} onClick={() => setPestArch(k)}>{t}<span className="n">{cuentaArch[k]}</span></button>)}
-              </div>
-              {!visibles.length && <div className="vacio">{archivos.length ? 'No hay archivos de este tipo.' : 'La carpeta está vacía.'}</div>}
-              {(pestArch === 'imagen' || pestArch === 'todo') && visibles.some((a) => a.tipo === 'imagen') && (
-                <div className="galeria">
-                  {visibles.filter((a) => a.tipo === 'imagen').map((a) => (
-                    a.enLinea
-                      ? <button type="button" key={a.nombre} className="foto" onClick={() => abrirArchivo(a)} title={a.nombre}><img src={urlVer(a)} alt={a.nombre} loading="lazy" /><span className="pie">{a.nombre}</span></button>
-                      : <a key={a.nombre} className="foto sinVista" href={urlBajar(a)} title={'Descargar ' + a.nombre}><span className="ext imagen">{a.ext}</span><span className="pie">{a.nombre}</span></a>
-                  ))}
-                </div>
-              )}
-              <ul className="archivos">
-                {(pestArch === 'todo' ? visibles.filter((a) => a.tipo !== 'imagen') : visibles).map((a) => FilaArchivo(a))}
-              </ul>
-            </>
-          )}
-        </section>
-
-        <section className="tarjeta">
-          <div className="tarjCab"><h2>📝 Bitácora del levantamiento</h2></div>
-          {P.anotar && (
-            <div className="anotar">
-              <textarea placeholder="Anota lo que se vio en campo, acuerdos con el cliente, pendientes…" value={nota} onChange={(e) => setNota(up(e))}
-                onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) anota(); }} />
-              <button type="button" className="btn pri" disabled={!nota.trim()} onClick={anota}>Anotar</button>
+        <div className="expCols">
+          <section className="tarjeta expArch">
+            <div className="tarjCab"><h2>🗂️ Archivos del levantamiento</h2><span className="crece" />
+              {nas.existe && <button type="button" className="btnIc" title="Volver a leer la carpeta" onClick={() => abrir(l.id, { mismo: true })}><Svg n="refrescar" /></button>}
             </div>
-          )}
-          <ul className="bitacora">
-            {!F.bitacora.length && <li className="ayuda">Sin movimientos.</li>}
-            {F.bitacora.map((b) => (
-              <li key={b.id}>
-                <span className={'pt' + (b.tipo === 'nota' ? ' nota' : '')}>{ICONO_BIT[b.tipo] || '•'}</span>
-                <div><div className="tx">{b.texto}</div><div className="qn">{b.quien || '—'} · {diaHora(b.fecha)}</div></div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </>
+            <div className="sub">Planos, fotos, PDFs y DWG en la subcarpeta <b>{nas.sub || 'Levantamiento'}</b> del NAS.</div>
+            {!nas.montado && <div className="aviso mal">⚠️ <div>El NAS no está disponible en este momento. Los archivos se verán cuando vuelva.</div></div>}
+            {nas.montado && !l.rutaNas && !nasElegir && (
+              <div className="aviso">🗂️ <div style={{ flex: 1 }}>Este levantamiento aún no tiene carpeta en el NAS.{P.editar ? ' Elige la carpeta del cliente para crearla.' : ' Pide a Ventas que la cree.'}
+                {P.editar && <div style={{ marginTop: 8 }}><button type="button" className="btn pri mini" onClick={abrirElegir}>Crear carpeta en el NAS</button></div>}</div></div>
+            )}
+            {nas.montado && l.rutaNas && !nas.existe && <div className="aviso mal">⚠️ <div>No encuentro la carpeta <b>{l.rutaNas}</b> en el NAS (¿la movieron o renombraron?).</div></div>}
+            {nasElegir && ElegirCarpeta()}
+            {Fl.errorNas && <div className="aviso mal">⚠️ <div>{Fl.errorNas}</div></div>}
+            {nas.existe && (
+              <>
+                <div className="ruta"><span>{nas.rutaWin}\{nas.sub}</span><button type="button" className="btnIc" title="Copiar ruta" onClick={() => copiaRuta(nas.rutaWin + '\\' + nas.sub)}><Svg n="copia" /></button></div>
+                {P.subir && (
+                  <div className={'zona' + (encima ? ' encima' : '')} role="button" tabIndex={0}
+                    onClick={() => inputArch.current && inputArch.current.click()}
+                    onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && inputArch.current) { e.preventDefault(); inputArch.current.click(); } }}
+                    onDragOver={(e) => { e.preventDefault(); setEncima(true); }} onDragLeave={() => setEncima(false)}
+                    onDrop={(e) => { e.preventDefault(); setEncima(false); subir(e.dataTransfer.files); }}>
+                    <span className="ic"><Svg n="subir" /></span><b>Arrastra aquí fotos, PDFs, planos DWG/DXF o Excel</b><br />o haz clic para elegirlos (varios a la vez)
+                    <input ref={inputArch} type="file" multiple hidden onChange={(e) => { subir(e.target.files); e.target.value = ''; }} />
+                  </div>
+                )}
+                {!!subidas.length && (
+                  <div className="subidas">
+                    {subidas.map((s, i) => (
+                      <div key={i} className={'subida' + (s.err ? ' mal' : '')}>
+                        <span className="n" title={s.nombre}>{s.ok ? '✓ ' : s.err ? '✕ ' : ''}{s.final || s.nombre}</span>
+                        <span className="ayuda">{s.err || tam(s.tam)}</span>
+                        <span className="barra"><i style={{ width: (s.err ? 100 : s.pct) + '%' }} /></span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="pestArch" role="tablist">
+                  {PEST_ARCH.map(([k, t]) => <button type="button" role="tab" key={k} className="pestana" aria-selected={pestArch === k} onClick={() => setPestArch(k)}>{t}<span className="n">{cuentaArch[k]}</span></button>)}
+                </div>
+                {!visibles.length && <div className="vacio">{archivos.length ? 'No hay archivos de este tipo.' : 'La carpeta está vacía.'}</div>}
+                {(pestArch === 'imagen' || pestArch === 'todo') && visibles.some((a) => a.tipo === 'imagen') && (
+                  <div className="galeria">
+                    {visibles.filter((a) => a.tipo === 'imagen').map((a) => (
+                      a.enLinea
+                        ? <button type="button" key={a.nombre} className="foto" onClick={() => abrirArchivo(a)} title={a.nombre}><img src={urlVer(a)} alt={a.nombre} loading="lazy" /><span className="pie">{a.nombre}</span></button>
+                        : <a key={a.nombre} className="foto sinVista" href={urlBajar(a)} title={'Descargar ' + a.nombre}><span className="ext imagen">{a.ext}</span><span className="pie">{a.nombre}</span></a>
+                    ))}
+                  </div>
+                )}
+                <ul className="archivos">
+                  {(pestArch === 'todo' ? visibles.filter((a) => a.tipo !== 'imagen') : visibles).map((a) => FilaArchivo(a))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section className="tarjeta expBit">
+            <div className="tarjCab"><h2>📝 Bitácora y notas técnicas</h2></div>
+            <div className="sub">Lo que se vio en campo, acuerdos y cambios del levantamiento.</div>
+            {P.anotar && (
+              <div className="anotar">
+                <textarea placeholder="Anota lo que se vio en campo, acuerdos con el cliente, pendientes…" value={nota} onChange={(e) => setNota(up(e))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) anota(); }} />
+                <button type="button" className="btn pri" disabled={!nota.trim()} onClick={anota}>Anotar</button>
+              </div>
+            )}
+            <ul className="bitacora">
+              {!Fl.bitacora.length && <li className="ayuda">Sin movimientos.</li>}
+              {Fl.bitacora.map((b) => (
+                <li key={b.id}>
+                  <span className={'pt' + (b.tipo === 'nota' ? ' nota' : '')}>{ICONO_BIT[b.tipo] || '•'}</span>
+                  <div><div className="tx">{b.texto}</div><div className="qn">{b.quien || '—'} · {diaHora(b.fecha)}</div></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
     );
   }
 
@@ -554,8 +639,8 @@ export default function Levantamientos() {
     if (borrar === a.nombre) {
       return (
         <li className="confirmaFila" key={a.nombre}><span className="crece">¿Borrar <b>{a.nombre}</b> de la carpeta del NAS? No se puede deshacer.</span>
-          <button type="button" className="btn chico" onClick={() => setBorrar('')}>Cancelar</button>
-          <button type="button" className="btn chico peligro lleno" onClick={() => borraArchivo(a.nombre)}>Borrar</button>
+          <button type="button" className="btn mini peligro" onClick={() => borraArchivo(a.nombre)}>Sí, borrar</button>
+          <button type="button" className="btn sec mini" onClick={() => setBorrar('')}>No</button>
         </li>
       );
     }
@@ -568,9 +653,9 @@ export default function Levantamientos() {
           <div className="det">{tam(a.tamano)}<span className="ocultaMini"> · {fechaMs(a.fechaMs)}</span>{a.tipo === 'plano' ? ' · plano' : ''}</div>
         </div>
         <div className="ops">
-          {ver && <button type="button" className="btnIc" title={a.tipo === 'pdf' ? 'Ver PDF' : 'Ver foto'} onClick={() => abrirArchivo(a)}>👁</button>}
-          <a className="btnIc" href={urlBajar(a)} title="Descargar" download>⬇</a>
-          {P.borrar && <button type="button" className="btnIc rojo" title="Borrar del NAS" onClick={() => setBorrar(a.nombre)}>🗑</button>}
+          {ver && <button type="button" className="btnIc" title={a.tipo === 'pdf' ? 'Ver PDF' : 'Ver foto'} onClick={() => abrirArchivo(a)} aria-label="Ver"><Svg n="ojo" /></button>}
+          <a className="btnIc" href={urlBajar(a)} title="Descargar" aria-label="Descargar" download><Svg n="bajar" /></a>
+          {P.borrar && <button type="button" className="btnIc rojo" title="Borrar del NAS" aria-label="Borrar" onClick={() => setBorrar(a.nombre)}><Svg n="borra" /></button>}
         </div>
       </li>
     );
@@ -605,7 +690,7 @@ export default function Levantamientos() {
         </div>
         {E.err && <div className="aviso mal">{E.err}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', margin: '0 18px 16px' }}>
-          <button type="button" className="btn" onClick={() => setNasElegir(null)}>Después</button>
+          <button type="button" className="btn sec" onClick={() => setNasElegir(null)}>Después</button>
           <button type="button" className="btn pri" disabled={E.creando} onClick={crearCarpeta}>{E.creando ? 'Creando…' : 'Crear carpeta'}</button>
         </div>
       </div>
@@ -621,10 +706,10 @@ export default function Levantamientos() {
         <div className="vBarra">
           <span className="n">{a.nombre}</span>
           {varias && <span className="cuenta">{visor.i + 1} / {visor.lista.length}</span>}
-          <a className="btn chico" href={urlVer(a)} target="_blank" rel="noreferrer">Abrir aparte</a>
-          <a className="btn chico" href={urlBajar(a)} download>⬇<span className="rotulo"> Descargar</span></a>
-          {F && F.puede && F.puede.borrar && <button type="button" className="btn chico" title="Borrar del NAS" onClick={() => setPregunta({ texto: `¿Borrar ${a.nombre} de la carpeta del NAS? No se puede deshacer.`, si: 'Borrar', peligro: true, accion: () => { setVisor(null); borraArchivo(a.nombre); } })}>🗑</button>}
-          <button type="button" className="btn chico" onClick={() => setVisor(null)}>✕<span className="rotulo"> Cerrar</span></button>
+          <a className="btn sec mini" href={urlVer(a)} target="_blank" rel="noreferrer">Abrir aparte</a>
+          <a className="btn sec mini" href={urlBajar(a)} download><Svg n="bajar" /><span className="rotulo">Descargar</span></a>
+          {F && F.puede && F.puede.borrar && <button type="button" className="btn sec mini" aria-label="Borrar" title="Borrar del NAS" onClick={() => setPregunta({ texto: `¿Borrar ${a.nombre} de la carpeta del NAS? No se puede deshacer.`, si: 'Borrar', peligro: true, accion: () => { setVisor(null); borraArchivo(a.nombre); } })}><Svg n="borra" /></button>}
+          <button type="button" className="btn sec mini" onClick={() => setVisor(null)}><Svg n="cerrar" /><span className="rotulo">Cerrar</span></button>
         </div>
         <div className="vCuerpo" onClick={(e) => { if (e.target === e.currentTarget) setVisor(null); }}>
           {visor.pdf ? <iframe title={a.nombre} src={urlVer(a)} /> : <img src={urlVer(a)} alt={a.nombre} />}
@@ -637,8 +722,8 @@ export default function Levantamientos() {
 
 }
 
-/* Formulario de alta / edición: componente aparte para que escribir no redibuje la ficha. */
-function FormLev({ form, setForm, D, guardar }) {
+/* Formulario de alta / edición a pantalla completa: componente aparte para que escribir no redibuje la ficha. */
+function FormLev({ form, setForm, D, guardar, cancelar }) {
   const [cliQ, setCliQ] = useState(false);
   const [act, setAct] = useState(0);
   const d = form.d;
@@ -653,65 +738,63 @@ function FormLev({ form, setForm, D, guardar }) {
   }
   const alta = form.modo === 'alta';
   return (
-    <div className="levVelo" onMouseDown={(e) => { if (e.target === e.currentTarget && !form.guardando) setForm(null); }}>
-      <div className="ventana" role="dialog" aria-modal="true" aria-labelledby="levFormT">
-        <div className="vCab"><h3 id="levFormT">{alta ? 'Nuevo levantamiento' : 'Editar ' + (d.obra || 'levantamiento')}</h3>
-          <button type="button" className="btnIc" aria-label="Cerrar" onClick={() => setForm(null)}>✕</button></div>
-        <div className="vCuerpo">
-          {form.err && <div className="err">{form.err}</div>}
-          <div className="rejilla">
-            <div className="campo ancho predic">
-              <label htmlFor="levCli">Cliente o prospecto *</label>
-              <input id="levCli" type="text" autoComplete="off" value={d.cliente} placeholder="Busca en el catálogo o escribe el nombre del prospecto"
-                onChange={(e) => { pon({ cliente: up(e), idCliente: '' }); setCliQ(true); setAct(0); }}
-                onFocus={() => setCliQ(true)} onBlur={() => setTimeout(() => setCliQ(false), 150)}
-                onKeyDown={(e) => {
-                  if (!cliQ || !coinciden.length) return;
-                  if (e.key === 'ArrowDown') { e.preventDefault(); setAct((a) => Math.min(a + 1, coinciden.length - 1)); }
-                  else if (e.key === 'ArrowUp') { e.preventDefault(); setAct((a) => Math.max(a - 1, 0)); }
-                  else if (e.key === 'Enter') { e.preventDefault(); elige(coinciden[act]); }
-                }} />
-              {cliQ && !!coinciden.length && (
-                <div className="predicRes">
-                  {coinciden.map((c, i) => <button type="button" key={c.id} className={i === act ? 'act' : ''} onMouseDown={(e) => { e.preventDefault(); elige(c); }}>{c.nombre}<div className="sub2">{c.id}{c.contacto ? ' · ' + c.contacto : ''}</div></button>)}
-                </div>
-              )}
-              <div className="cliElegido">
-                {d.idCliente ? <><span className="pill ok">Catálogo</span> {d.idCliente}</> : d.cliente.trim() ? <><span className="pill pros">Prospecto</span> No está en el catálogo: se guarda como prospecto (al cotizar se da de alta como cliente).</> : null}
+    <section className="tarjeta levForm">
+      <h2>{alta ? 'Datos del levantamiento' : 'Editar datos'}</h2>
+      <div className="sub">{alta ? 'Cliente del catálogo o prospecto nuevo, la obra y lo que se va a revisar en campo. Al guardar se crea la carpeta de la obra en el NAS.' : 'Los cambios quedan en la bitácora.'}</div>
+      <div className="cuerpo">
+        {form.err && <div className="err">{form.err}</div>}
+        <div className="rejilla">
+          <div className="campo c2 predic">
+            <label htmlFor="levCli">Cliente o prospecto *</label>
+            <input id="levCli" type="text" autoComplete="off" value={d.cliente} placeholder="Busca en el catálogo o escribe el nombre del prospecto" autoFocus={alta}
+              onChange={(e) => { pon({ cliente: up(e), idCliente: '' }); setCliQ(true); setAct(0); }}
+              onFocus={() => setCliQ(true)} onBlur={() => setTimeout(() => setCliQ(false), 150)}
+              onKeyDown={(e) => {
+                if (!cliQ || !coinciden.length) return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); setAct((a) => Math.min(a + 1, coinciden.length - 1)); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setAct((a) => Math.max(a - 1, 0)); }
+                else if (e.key === 'Enter') { e.preventDefault(); elige(coinciden[act]); }
+              }} />
+            {cliQ && !!coinciden.length && (
+              <div className="predicRes">
+                {coinciden.map((c, i) => <button type="button" key={c.id} className={i === act ? 'act' : ''} onMouseDown={(e) => { e.preventDefault(); elige(c); }}>{c.nombre}<div className="sub2">{c.id}{c.contacto ? ' · ' + c.contacto : ''}</div></button>)}
               </div>
-            </div>
-            <div className="campo ancho"><label htmlFor="levObra">Proyecto / obra *</label>
-              <input id="levObra" type="text" value={d.obra} placeholder="Ej. CCTV Y CONTROL DE ACCESO CASA LOMAS" onChange={(e) => pon({ obra: up(e) })} />
-              {alta && <span className="ayuda">Así se llamará la carpeta de la obra en el NAS (con su consecutivo).</span>}</div>
-            <div className="campo ancho"><label htmlFor="levDir">Dirección / ubicación</label>
-              <input id="levDir" type="text" value={d.direccion} onChange={(e) => pon({ direccion: up(e) })} /></div>
-            <div className="campo"><label htmlFor="levCiu">Ciudad</label><input id="levCiu" type="text" value={d.ciudad} onChange={(e) => pon({ ciudad: up(e) })} /></div>
-            <div className="campo"><label htmlFor="levCon">Contacto</label><input id="levCon" type="text" value={d.contacto} onChange={(e) => pon({ contacto: up(e) })} /></div>
-            <div className="campo"><label htmlFor="levTel">Teléfono</label><input id="levTel" type="tel" value={d.telefono} onChange={(e) => pon({ telefono: e.target.value })} /></div>
-            <div className="campo"><label htmlFor="levCor">Correo</label><input id="levCor" type="email" value={d.correo} onChange={(e) => pon({ correo: e.target.value.trim().toLowerCase() })} /></div>
-            {alta && (
-              <div className="campo"><label htmlFor="levAsigA">Responsable</label>
-                <select id="levAsigA" value={d.asignadoA} onChange={(e) => pon({ asignadoA: e.target.value })}>
-                  <option value="">Sin asignar</option>
-                  {D.personal.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.rol ? ' · ' + p.rol : ''}</option>)}
-                </select></div>
             )}
-            <div className="campo"><label htmlFor="levFec">Fecha de visita</label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input id="levFec" type="date" value={d.fechaVisita} onChange={(e) => pon({ fechaVisita: e.target.value })} />
-                <input type="time" aria-label="Hora de visita" value={d.horaVisita} onChange={(e) => pon({ horaVisita: e.target.value })} style={{ maxWidth: 120 }} />
-              </div></div>
-            <div className="campo ancho"><label htmlFor="levReq">Requerimientos</label>
-              <textarea id="levReq" value={d.requerimientos} placeholder="Qué pide el cliente: sistemas, cantidades, alcances…" onChange={(e) => pon({ requerimientos: up(e) })} /></div>
-            <div className="campo ancho"><label htmlFor="levNot">Notas técnicas</label>
-              <textarea id="levNot" value={d.notas} placeholder="Canalizaciones, alturas, energía, rack, red existente…" onChange={(e) => pon({ notas: up(e) })} /></div>
+            <div className="cliElegido">
+              {d.idCliente ? <><span className="pill ok">Catálogo</span> {d.idCliente}</> : d.cliente.trim() ? <><span className="pill pros">Prospecto</span> No está en el catálogo: se guarda como prospecto (al cotizar se da de alta como cliente).</> : null}
+            </div>
           </div>
-        </div>
-        <div className="vPie">
-          <button type="button" className="btn" onClick={() => setForm(null)} disabled={form.guardando}>Cancelar</button>
-          <button type="button" className="btn pri" onClick={guardar} disabled={form.guardando}>{form.guardando ? 'Guardando…' : alta ? 'Dar de alta y crear carpeta' : 'Guardar cambios'}</button>
+          <div className="campo c2"><label htmlFor="levObra">Proyecto / obra *</label>
+            <input id="levObra" type="text" value={d.obra} placeholder="Ej. CCTV Y CONTROL DE ACCESO CASA LOMAS" onChange={(e) => pon({ obra: up(e) })} />
+            {alta && <span className="ayuda">Así se llamará la carpeta de la obra en el NAS (con su consecutivo).</span>}</div>
+          <div className="campo c2"><label htmlFor="levDir">Dirección / ubicación</label>
+            <input id="levDir" type="text" value={d.direccion} onChange={(e) => pon({ direccion: up(e) })} /></div>
+          <div className="campo"><label htmlFor="levCiu">Ciudad</label><input id="levCiu" type="text" value={d.ciudad} onChange={(e) => pon({ ciudad: up(e) })} /></div>
+          <div className="campo"><label htmlFor="levCon">Contacto</label><input id="levCon" type="text" value={d.contacto} onChange={(e) => pon({ contacto: up(e) })} /></div>
+          <div className="campo"><label htmlFor="levTel">Teléfono</label><input id="levTel" type="tel" value={d.telefono} onChange={(e) => pon({ telefono: e.target.value })} /></div>
+          <div className="campo"><label htmlFor="levCor">Correo</label><input id="levCor" type="email" value={d.correo} onChange={(e) => pon({ correo: e.target.value.trim().toLowerCase() })} /></div>
+          {alta && (
+            <div className="campo"><label htmlFor="levAsigA">Responsable</label>
+              <select id="levAsigA" value={d.asignadoA} onChange={(e) => pon({ asignadoA: e.target.value })}>
+                <option value="">Sin asignar</option>
+                {D.personal.map((p) => <option key={p.id} value={p.id}>{p.nombre}{p.rol ? ' · ' + p.rol : ''}</option>)}
+              </select></div>
+          )}
+          <div className="campo"><label htmlFor="levFec">Fecha de visita</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input id="levFec" type="date" value={d.fechaVisita} onChange={(e) => pon({ fechaVisita: e.target.value })} />
+              <input type="time" aria-label="Hora de visita" value={d.horaVisita} onChange={(e) => pon({ horaVisita: e.target.value })} style={{ maxWidth: 120 }} />
+            </div></div>
+          <div className="campo c2"><label htmlFor="levReq">Requerimientos</label>
+            <textarea id="levReq" value={d.requerimientos} placeholder="Qué pide el cliente: sistemas, cantidades, alcances…" onChange={(e) => pon({ requerimientos: up(e) })} /></div>
+          <div className="campo c2"><label htmlFor="levNot">Notas técnicas</label>
+            <textarea id="levNot" value={d.notas} placeholder="Canalizaciones, alturas, energía, rack, red existente…" onChange={(e) => pon({ notas: up(e) })} /></div>
         </div>
       </div>
-    </div>
+      <div className="formPie">
+        <button type="button" className="btn sec" onClick={cancelar} disabled={form.guardando}>Cancelar</button>
+        <button type="button" className="btn pri" onClick={guardar} disabled={form.guardando}>{form.guardando ? 'Guardando…' : alta ? 'Dar de alta y crear carpeta' : 'Guardar cambios'}</button>
+      </div>
+    </section>
   );
 }
