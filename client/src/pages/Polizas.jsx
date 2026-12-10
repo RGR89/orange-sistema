@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Polizas.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const emsg = (e) => (e && e.message ? e.message : String(e || 'Error'));
@@ -682,7 +682,6 @@ export default function Polizas() {
             <BotonMenu />
             <div><div className="titulo">Pólizas</div><div className="bajada" id="bajada">{bajada}</div></div>
             <div className="acciones">
-              <BotonTema />
               <button type="button" className="btn sec" onClick={cargarLista}>↻<span className="rotulo"> Actualizar</span></button>
               {st.ES_ADMIN && <button type="button" className="btn pri" id="btnNueva" onClick={() => abrirForm(null)}>＋<span className="rotulo"> Nueva póliza</span></button>}
             </div>

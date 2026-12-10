@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import logoEC from '../assets/cobranza-logo.png';
 import './Cobranza.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 /* ── Formato (mismas reglas que cobranza.html) ── */
 const n2 = (n) => Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -995,7 +995,6 @@ export default function Cobranza() {
           <div className="bajada">{enDetalle && c ? c.concepto || '' : listo ? conSaldo + ' cuenta(s) con saldo por cobrar' : 'Cargando…'}</div>
         </div>
         <div className="acciones">
-          <BotonTema />
           <button className="btn sec" type="button" onClick={() => recarga(ELEGIDO)}>↻<span className="rotulo"> Actualizar</span></button>
           {!enDetalle && <button className="btn pri" type="button" onClick={abreServicio}>+<span className="rotulo"> Nuevo servicio</span></button>}
           {enDetalle && <button className="btn sec cbSoloDet" type="button" onClick={() => pon('edo')}><IcoEdo /><span className="rotulo">Estado de cuenta</span></button>}

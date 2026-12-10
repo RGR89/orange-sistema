@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Inventario.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -241,7 +241,6 @@ export default function Inventario() {
             <div className="bajada">{bajada}</div>
           </div>
           <div className="acciones">
-            <BotonTema />
             <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
             <button type="button" className="btn sec" onClick={exportar}>⇩<span className="rotulo"> Exportar</span></button>
           </div>

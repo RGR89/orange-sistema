@@ -17,7 +17,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Almacen.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 const fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
@@ -748,7 +748,6 @@ export default function Almacen() {
             <BotonMenu />
             <div><div className="titulo">Almacén</div><div className="bajada">{esEnt ? 'Nueva orden de entrada' : (modo === 'devolucion' ? 'Devolución al almacén (lo que sobró de una obra)' : 'Nueva orden de salida')}</div></div>
             <div className="acciones">
-              <BotonTema className="btn2 sec" />
               <button className="btn2 sec" type="button" onClick={escanearMovimiento}>📷<span className="rotulo"> Escanear</span></button>
               <button className="btn2 sec" type="button" onClick={abrirCatalogo}>🏷️<span className="rotulo"> Productos</span></button>
             </div>

@@ -437,8 +437,9 @@ export default function Calendario({ monitor: monitorProp = false, onSalir, onTe
               </div>
             </div>
             <button type="button" className="btn pri" onClick={() => abrirNuevo()}>+ Nuevo evento</button>
-            <button type="button" className="btn sec" id="btnTemaMon" onClick={cambiaTema} title="Cambiar entre claro y oscuro">{osc ? '☀️' : '🌙'}</button>
-            <button type="button" className="btn sec" id="btnSalirMon" onClick={salir}>Salir</button>
+            {/* Solo en modo Monitor (ahí no hay menú lateral); fuera de él el tema se cambia desde el menú */}
+            {MONITOR && <button type="button" className="btn sec" id="btnTemaMon" onClick={cambiaTema} title="Cambiar entre claro y oscuro">{osc ? '☀️' : '🌙'}</button>}
+            {MONITOR && <button type="button" className="btn sec" id="btnSalirMon" onClick={salir}>Salir</button>}
           </header>
 
           <main className="lienzo" style={{ padding: 20 }}>

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, urlConToken } from '../api';
 import './Levantamientos.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const msg = (e) => (e && e.message ? e.message : String(e || 'Error'));
@@ -311,7 +311,6 @@ export default function Levantamientos() {
           <div className="bajada">Prospectos y visitas de obra · planos, fotos y PDFs en la carpeta del NAS</div>
         </div>
         <div className="acciones">
-          <BotonTema />
           {puedeEditar && <button type="button" className="btn pri" onClick={nuevo} title="Nuevo levantamiento" aria-label="Nuevo levantamiento">＋<span className="rotulo"> Nuevo levantamiento</span></button>}
         </div>
       </header>

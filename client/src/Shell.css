@@ -61,7 +61,13 @@ html[data-tema="oscuro"] .odLat .nav.on{color:#ffa94d}
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0}
 .odLat .quien .n{font-size:12.5px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .odLat .quien .r{font-size:10.5px;color:var(--texto-3)}
-.odLat .salir{margin-top:8px;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
+/* tema-menu-v1: el único botón de claro/oscuro de la SPA (fuera del Calendario en modo Monitor) */
+.odLat .pieBot{display:flex;gap:6px;margin-top:8px}
+.odLat .tema{flex:0 0 38px;padding:0;border:1px solid var(--linea);background:var(--sup);border-radius:8px;
+  font-family:inherit;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background-color .18s ease,border-color .18s ease}
+.odLat .tema:hover{background:var(--sup-2);border-color:var(--texto-3)}
+.odLat .salir{flex:1;min-width:0;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
   color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
   transition:background-color .18s ease,border-color .18s ease}
 .odLat .salir:hover{background:var(--sup-2);border-color:var(--texto-3);color:var(--texto)}
@@ -96,6 +102,8 @@ html[data-tema="oscuro"] .odLat .nav.on{color:#ffa94d}
   .odApp.latPleg .odLat .nav:hover{transform:none}
   .odApp.latPleg .odLat .quien{padding:6px;justify-content:center;background:none}
   .odApp.latPleg .odLat .quien > :not(.avatar){display:none}
+  .odApp.latPleg .odLat .pieBot{flex-direction:column}
+  .odApp.latPleg .odLat .tema{flex:none;padding:7px 0}
   .odApp.latPleg .odLat .salir{font-size:0;padding:7px 0}
   .odApp.latPleg .odLat .salir::before{content:"\23FB";font-size:14px}
 }

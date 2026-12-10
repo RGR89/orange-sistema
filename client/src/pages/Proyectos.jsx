@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Proyectos.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 /* ── utilidades (mismas reglas que proyectos.html) ── */
 const PESOS0 = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
@@ -1545,7 +1545,6 @@ export default function Proyectos() {
             <div className="bajada">{!listaLista ? 'Cargando…' : nVis === total ? total + ' proyecto' + (total !== 1 ? 's' : '') : nVis + ' de ' + total + ' proyectos'}</div>
           </div>
           <div className="acciones">
-            <BotonTema />
             <button className="btn sec" type="button" onClick={() => cargarLista(false)}>↻<span className="rotulo"> Actualizar</span></button>
           </div>
         </header>

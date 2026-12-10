@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Consultas.css';
-import { BotonMenu, BotonTema } from '../shell';
+import { BotonMenu } from '../shell';
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -603,7 +603,6 @@ export default function Consultas() {
             <div className="bajada">{bajada}</div>
           </div>
           <div className="acciones">
-            <BotonTema />
             <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
             {st.ES_ADMIN && st.SOLIC_PEND > 0 &&
               <button type="button" className="btn sec" title={st.SOLIC_PEND + ' solicitud(es) pendiente(s)'} onClick={verSolicitudes}>🛎️<span className="rotulo"> Solicitudes ({st.SOLIC_PEND})</span></button>}

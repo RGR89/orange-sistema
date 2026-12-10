@@ -2,7 +2,7 @@
    las pantallas public/*.html y los parches de gas-shim.js). Estilos aislados en Shell.css y pages/Login.css.
    - Módulos sin acceso: desaparecen del menú (y el título de sección que se queda vacío). menu-oculto-v1.
    - Computadora: menú en íconos que se abre al pasar el ratón (menu-auto-v2). Celular (≤860 px): cajón con ☰ y velo.
-   - El ☰ y el 🌙/☀️ van en la cabecera de cada pantalla (BotonMenu / BotonTema de ./shell), como en producción.
+   - El ☰ va en la cabecera de cada pantalla (BotonMenu de ./shell). El 🌙/☀️ va SOLO aquí, en el pie del menú (tema-menu-v1).
    - Usuario monitor (accesos.calendario === 'solo'): solo el Calendario a pantalla completa, sin menú. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
@@ -122,7 +122,8 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
 
   const inicial = (usuario.nombre || '?').trim().charAt(0).toUpperCase();
   const abrirMenu = useCallback(() => setAbierto(true), []);
-  const ctx = useMemo(() => ({ abrirMenu, tema, cambiaTema }), [abrirMenu, tema, cambiaTema]);
+  const ctx = useMemo(() => ({ abrirMenu }), [abrirMenu]);
+  const oscuro = tema === 'oscuro';
 
   return (
     <div className={'odApp' + (plegado ? ' latPleg' : '')}>
@@ -150,7 +151,11 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
               <div className="r">{usuario.rol || ''}</div>
             </div>
           </div>
-          <button type="button" className="salir" onClick={salir}>Cerrar sesión</button>
+          <div className="pieBot">
+            <button type="button" className="tema" onClick={cambiaTema} title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>{oscuro ? '☀️' : '🌙'}</button>
+            <button type="button" className="salir" onClick={salir}>Cerrar sesión</button>
+          </div>
         </div>
       </aside>
       <ShellCtx.Provider value={ctx}>
@@ -217,7 +222,7 @@ export default function App() {
     return (
       <BrowserRouter basename="/app">
         <FranjaPruebas />
-        <ShellCtx.Provider value={{ abrirMenu: () => {}, tema, cambiaTema }}>
+        <ShellCtx.Provider value={{ abrirMenu: () => {} }}>
           <Routes>
             <Route path="/calendario" element={<Calendario monitor onSalir={salir} onTema={ponTema} />} />
             <Route path="*" element={<Navigate to="/calendario" replace />} />

@@ -184,7 +184,6 @@ html[data-tema="oscuro"] .cotz .monL.usd{color:#7cc9e3}
 .cotz .cabecera .acciones .btn.sec:hover:not(:disabled){background:rgba(249,132,25,.10);border-color:rgba(249,132,25,.40);color:var(--naranja-d)}
 .cotz .cabecera .acciones .btn.sec:active:not(:disabled),.cotz .cabecera .acciones .btn.sec.abierto{background:var(--naranja);border-color:var(--naranja);color:#fff}
 .cotz .cabecera .acciones .btn.bfant{background:transparent;border-color:transparent;color:var(--texto-2)}
-.cotz .cabecera .acciones .btn.btnTema{width:38px;padding:0;justify-content:center}
 .cotz .cabecera .acciones .btn.pri:hover:not(:disabled){background:var(--naranja-d)}
 .cotz .cabecera .acciones .btn.pri:active:not(:disabled){background:#c45f06;box-shadow:none}
 .cotz .cbDesc{position:relative}
