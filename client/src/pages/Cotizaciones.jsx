@@ -6,6 +6,7 @@
    Diferencia a propósito: no usa alert/confirm/prompt del navegador. Los avisos salen
    en un recuadro de la misma pantalla y las preguntas en una ventana dentro de ella. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Cotizaciones.css';
 import { BotonMenu, BotonTema } from '../shell';
@@ -87,6 +88,7 @@ function Num({ value, onVal, ...props }) {
 }
 
 export default function Cotizaciones() {
+  const navigate = useNavigate();   /* levantamientos-v1: liga de vuelta al levantamiento */
   const TOKEN = getToken();
 
   /* ── sesión y catálogos ── */
@@ -157,6 +159,9 @@ export default function Cotizaciones() {
 
   /* ── NAS ── */
   const [nas, setNas] = useState(null);
+  /* levantamientos-v1: cotización que nace de un levantamiento (?lev=LEV-001). Se liga al guardarla por primera vez. */
+  const [levLiga, setLevLiga] = useState(null);
+  const levRef = useRef(null); levRef.current = levLiga;
 
   /* ═══════════ arranque ═══════════ */
   useEffect(() => {
@@ -183,6 +188,12 @@ export default function Cotizaciones() {
         if (qid) {
           try { window.history.replaceState(null, '', window.location.pathname); } catch { /* sin historial */ }
           abrirCot(qid, { forzar: true, def });
+          return;
+        }
+        const qlev = new URLSearchParams(window.location.search).get('lev');   /* levantamientos-v1 */
+        if (qlev) {
+          try { window.history.replaceState(null, '', window.location.pathname); } catch { /* sin historial */ }
+          desdeLevantamiento(qlev, def, res.clientes || []);
           return;
         }
         let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { /* borrador dañado */ }
@@ -397,6 +408,7 @@ export default function Cotizaciones() {
   /* ═══════════ editor ═══════════ */
   async function nuevaCot() {
     if (hayCambios && !(await confirmar('Hay cambios sin guardar. ¿Descartarlos y empezar una cotización nueva?', { si: 'Descartar' }))) return;
+    setLevLiga(null);
     const n = { ...DOC_VACIO, cond: { ...COND_DEF } };
     setDoc(n); marcaGuardado(n); setQBlk({}); aplicaEstatus(null, null); setEstExtra(null); setBorrador(null);
     setModo('editor'); setTab('res'); window.scrollTo(0, 0);
@@ -404,6 +416,7 @@ export default function Cotizaciones() {
   async function abrirCot(id, opc = {}) {
     if (!opc.forzar && hayCambios && !(await confirmar(`Hay cambios sin guardar. ¿Descartarlos y abrir ${id}?`, { si: 'Descartar y abrir' }))) return;
     setCapa(`Abriendo ${id}…`);
+    if (!opc.lev) setLevLiga(null);
     try {
       const r = await api('getCotizacion', TOKEN, id);
       const def = opc.def || COND_DEF;
@@ -422,6 +435,22 @@ export default function Cotizaciones() {
       aplicaEstatus(n.estatus, n.cotId);
       setModo('editor'); setTab('res'); setCapa(''); window.scrollTo(0, 0);
     } catch (e) { setCapa(''); avisa(msgDe(e), true); }
+  }
+  /* levantamientos-v1: llena una cotización nueva con cliente, atención, ciudad y obra del levantamiento.
+     Si el levantamiento ya tiene cotización, abre esa. */
+  async function desdeLevantamiento(idLev, def, clientes) {
+    setCapa(`Abriendo ${idLev}…`);
+    try {
+      const r = await api('levParaCotizacion', TOKEN, idLev);
+      if (r.cotizacionId) { setCapa(''); setLevLiga({ id: r.id }); abrirCot(r.cotizacionId, { forzar: true, def, lev: true }); return; }
+      const cat = r.idCliente ? (clientes || []).find((c) => c.id === r.idCliente) : null;
+      const n = { ...DOC_VACIO, cond: { ...(def || COND_DEF) },
+        cliSel: r.idCliente ? { id: r.idCliente, nombre: (cat && cat.nombre) || r.cliente } : null, cli: (cat && cat.nombre) || r.cliente || '',
+        atencion: r.atencion || '', ciudad: r.ciudad || '', desc: r.descripcion || '' };
+      setDoc(n); setSaved(huella({ ...DOC_VACIO, cond: { ...(def || COND_DEF) } })); setQBlk({}); aplicaEstatus(null, null); setEstExtra(null); setBorrador(null);
+      setLevLiga({ id: r.id });
+      setModo('editor'); setTab('res'); setCapa(''); window.scrollTo(0, 0);
+    } catch (e) { setCapa(''); avisa(msgDe(e), true); abrirLista(adminRef.current); }
   }
   function recuperaBorrador() {
     const d = borrador; if (!d) return;
@@ -553,13 +582,14 @@ export default function Cotizaciones() {
       id: d.cotId, idCliente: d.cliSel ? d.cliSel.id : '', cliente: nombre, clienteNuevo: !d.cliSel,
       atencion: d.atencion, ciudad: d.ciudad, correo: '', descripcion: d.desc.trim(), notas: d.notas, generar: !!generar,
       condiciones: Object.keys(d.cond).length ? d.cond : undefined,
+      idLevantamiento: (!d.cotId && levRef.current) ? levRef.current.id : undefined,   /* levantamientos-v1 */
       bloques: d.bloques.map((b) => ({ nombre: b.nombre, partidas: b.partidas.map((p) => ({ idMaterial: p.idMaterial || '', marca: p.marca, modelo: p.modelo,
         descripcion: p.descripcion, unidad: normUni(p.unidad), cantidad: p.cantidad, precio: p.precio, costo: p.costo, claveSat: p.claveSat })) })),
     };
     setCapa('Guardando…');
     try {
       const r = await api('crearCotizacion', TOKEN, datos);
-      setCapa(`${r.id || r.folio} guardada`);
+      setCapa(`${r.id || r.folio} guardada${r.idLevantamiento ? ' y ligada a ' + r.idLevantamiento : ''}`);
       const n = { ...docRef.current, cotId: r.id || null, estatus: r.estatus || null };
       setDoc(n); docRef.current = n; marcaGuardado(n); aplicaEstatus(n.estatus, n.cotId);
       if (typeof despues === 'function') { try { despues(r); } catch (e) { console.error(e); } }
@@ -1089,6 +1119,12 @@ export default function Cotizaciones() {
   function panelEditor() {
     return (
       <>
+        {levLiga && (
+          <div className="avisoManual" style={{ marginBottom: 14 }}>
+            <span>📐 {doc.cotId ? <>Ligada al levantamiento <b>{levLiga.id}</b>.</> : <>Viene del levantamiento <b>{levLiga.id}</b>: al guardarla queda ligada y el levantamiento pasa a Cotizado. Al autorizarla, el proyecto usa la carpeta del levantamiento en el NAS.</>}</span>
+            <button className="btn sec" type="button" style={{ marginLeft: 'auto', padding: '5px 10px', fontSize: 12 }} onClick={() => navigate('/levantamientos?id=' + encodeURIComponent(levLiga.id))}>Ver levantamiento</button>
+          </div>
+        )}
         <div className="tarjeta">
           <h2>Cliente y proyecto</h2>
           <div className="sub">Folio <b>{folioTxt}</b>{hayCambios && <span className="sinGuardar">● Sin guardar</span>}</div>

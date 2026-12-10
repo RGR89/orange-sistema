@@ -45,6 +45,7 @@ const CONVENCIONES = {
   solicitud:    { tabla: 'solicitudes_anulacion', col: 'id',    prefijo: 'SOL-', ancho: 4 },
   cuentaCobro:  { tabla: 'cobranza',            col: 'id',       prefijo: 'COB-', ancho: 3 },
   pagoCobro:    { tabla: 'cobranza_pagos',      col: 'id',       prefijo: 'PAG-', ancho: 4 },
+  levantamiento: { tabla: 'levantamientos',     col: 'id',       prefijo: 'LEV-', ancho: 3 },   /* levantamientos-v1 */
 };
 
 function existeTabla(nombre) {
@@ -146,6 +147,10 @@ function crearIndices() {
   CREATE INDEX IF NOT EXISTS ix_cobot_cuenta      ON cobranza_ot(id_cobranza);
   CREATE INDEX IF NOT EXISTS ix_cobrep_cuenta     ON cobranza_reportes(id_cobranza);
   CREATE INDEX IF NOT EXISTS ix_cobranza_proy     ON cobranza(id_proyecto);
+  CREATE INDEX IF NOT EXISTS ix_lev_estatus       ON levantamientos(estatus);
+  CREATE INDEX IF NOT EXISTS ix_lev_asignado      ON levantamientos(asignado_a);
+  CREATE INDEX IF NOT EXISTS ix_lev_cotizacion    ON levantamientos(cotizacion_id);
+  CREATE INDEX IF NOT EXISTS ix_levbit_lev        ON levantamiento_bitacora(id_levantamiento);
     `);
   } catch (e) {
     console.log('Aviso: no se pudieron crear algunos índices: ' + e.message);
@@ -293,6 +298,24 @@ function init() {
 
   CREATE TABLE IF NOT EXISTS sesiones(token TEXT PRIMARY KEY, id_personal TEXT, expira INTEGER);
 
+  /* ---- Levantamientos (levantamientos-v1) ----
+     Prospecto o cliente del catálogo + obra a visitar. Flujo de estatus:
+     Nuevo → En levantamiento → En ingeniería → Cotizado (o Descartado).
+     ruta_nas = carpeta de la obra en el NAS, relativa a "01 Orange Domotics Operaciones" (como proyectos.carpeta_nas);
+     adentro vive la subcarpeta Levantamiento con planos, fotos y PDFs. Al autorizar la cotización ligada,
+     el proyecto hereda esa misma carpeta. */
+  CREATE TABLE IF NOT EXISTS levantamientos(
+    id TEXT PRIMARY KEY, id_cliente TEXT, cliente TEXT, es_prospecto INTEGER DEFAULT 0,
+    obra TEXT, direccion TEXT, ciudad TEXT, contacto TEXT, telefono TEXT, correo TEXT,
+    estatus TEXT DEFAULT 'Nuevo', creado_por TEXT, asignado_a TEXT,
+    fecha_visita TEXT, hora_visita TEXT, notas TEXT, requerimientos TEXT,
+    ruta_nas TEXT, carpeta_cliente TEXT, cotizacion_id TEXT, id_proyecto TEXT,
+    fecha_alta TEXT, actualizado TEXT);
+
+  /* Bitácora del levantamiento: notas de campo y cambios (estatus, responsable, archivos). Solo se agrega. */
+  CREATE TABLE IF NOT EXISTS levantamiento_bitacora(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, id_levantamiento TEXT, fecha TEXT, id_personal TEXT, tipo TEXT, texto TEXT);
+
   `);
 }
 
@@ -329,6 +352,8 @@ const COLUMNAS_ESPERADAS = {
   reporte_materiales: [['adicional', 'REAL']],
   ordenes_trabajo: [['origen', "TEXT DEFAULT 'servicio'"], ['id_proyecto', 'TEXT'], ['folio_anterior', 'TEXT']],
   cotizaciones: [['condiciones', 'TEXT']],
+  /* levantamientos-v1: la tabla nace completa en init(); la lista sirve para las columnas que se agreguen después */
+  levantamientos: [['ciudad', 'TEXT'], ['hora_visita', 'TEXT'], ['carpeta_cliente', 'TEXT'], ['id_proyecto', 'TEXT'], ['actualizado', 'TEXT']],
 };
 
 /* Lee los id_orden de un CSV de anulados para recuperar folios que ya no

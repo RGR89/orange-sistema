@@ -25,6 +25,7 @@ import Cobranza from './pages/Cobranza';
 import Reportes from './pages/Reportes';
 import Proyectos from './pages/Proyectos';
 import Cotizaciones from './pages/Cotizaciones';
+import Levantamientos from './pages/Levantamientos';
 
 const ES_PRUEBAS = location.hostname === '192.168.88.81';
 
@@ -37,6 +38,7 @@ const MENU = [
     ['proyectos', '/proyectos', '🏗️', 'Proyectos', 'Proyectos'],
   ]],
   ['Operaciones', [
+    ['levantamientos', '/levantamientos', '📐', 'Levantamientos', 'Levantamientos'],   /* levantamientos-v1 */
     ['almacen', '/almacen', '📦', 'Almacén', 'Almacén'],
     ['inventario', '/inventario', '📊', 'Inventario', 'Inventario'],
     ['reportes', '/reportes', '📝', 'Reportes', 'Reporte de servicio'],
@@ -235,6 +237,7 @@ export default function App() {
           <Route path="/calendario" element={<Calendario />} />
           <Route path="/reportes" element={<Reportes />} />
           <Route path="/proyectos" element={<Proyectos />} />
+          <Route path="/levantamientos" element={<Levantamientos />} />
           <Route path="/almacen" element={<Almacen />} />
           <Route path="/inventario" element={<Inventario />} />
           <Route path="/consultas" element={<Consultas />} />

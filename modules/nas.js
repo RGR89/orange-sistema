@@ -172,6 +172,14 @@ module.exports = function cargar(ctx) {
     const nombreCli = (cli && cli.nombre) || p.cliente || '';
     const guardada = cli && cli.carpeta_nas;
     if (guardada && await storage.existeArchivo(_nasK(guardada))) return _nasCrea(token, p, cots, guardada, null, u);
+    const { todas, opciones } = _nasOpcionesCliente(nombreCli);   /* levantamientos-v1: la búsqueda de carpetas parecidas vive en su función */
+    return {
+      estado: 'elegir', proyecto: p.id, cotizaciones: cots.map(c => c.id), cliente: nombreCli,
+      nombreNuevo: _nasTitulo(nombreCli), descripcion: _nasDescripcion(p, cots), opciones, todas, rutaWinBase: NAS_WIN
+    };
+  };
+  /* Carpetas de cliente del NAS que se parecen al nombre (máx. 4) y la lista completa. */
+  function _nasOpcionesCliente(nombreCli) {
     const todas = _nasDirs('nas');
     const objetivo = _nasNorm(nombreCli), tk = objetivo.split(' ').filter(x => x.length > 1);
     const opciones = todas.map(n => {
@@ -186,11 +194,8 @@ module.exports = function cargar(ctx) {
       return { nombre: n, sc };
     }).filter(o => o.sc >= 0.34 && !/^00(\s|\.|-|_|$)/.test(o.nombre)).sort((a, b) => b.sc - a.sc).slice(0, 4)
       .map(o => { const d = _nasDestinoCliente(o.nombre); return { nombre: o.nombre, parecido: Math.round(o.sc * 100), tieneProyectos: d.tieneProyectos, ultimo: d.ultimo }; });
-    return {
-      estado: 'elegir', proyecto: p.id, cotizaciones: cots.map(c => c.id), cliente: nombreCli,
-      nombreNuevo: _nasTitulo(nombreCli), descripcion: _nasDescripcion(p, cots), opciones, todas, rutaWinBase: NAS_WIN
-    };
-  };
+    return { todas, opciones };
+  }
   /* Vista previa del destino para una carpeta de cliente (existente o nueva). */
   api.nasDestino = (token, carpetaCliente) => {
     exigir(token); _nasExige();
@@ -305,4 +310,8 @@ module.exports = function cargar(ctx) {
     return Object.assign(_nasEstado(db.prepare('SELECT * FROM proyectos WHERE id=?').get(p.id)), { hechos, fallas });
   };
   /* /proyecto-carpeta-nas-mandar-v1 */
+
+  /* levantamientos-v1: ayudas del NAS para modules/levantamientos.js (misma convención de carpetas que los proyectos). */
+  Object.assign(ctx, { _nas: { NAS_SUBS, NAS_WIN, _nasK, _nasRel, _nasMontado, _nasExige, _nasLimpio, _nasTitulo, _nasDirs,
+    _nasDestinoCliente, _nasConsec, _nasRutaWin, _nasOpcionesCliente } });
 };

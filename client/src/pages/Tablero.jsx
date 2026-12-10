@@ -25,7 +25,7 @@ const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MX
 const msg = (e) => (e && e.message ? e.message : String(e == null ? '' : e));
 
 /* Orden del menú de producción (gas-shim.js, menu-oculto-v1) y su ruta en la SPA. */
-const ORDEN = ['tablero', 'calendario', 'cotizacion', 'proyectos', 'almacen', 'inventario', 'reportes', 'consultas', 'cobranza', 'polizas', 'clientes', 'proveedores', 'personal', 'avisos'];
+const ORDEN = ['tablero', 'calendario', 'cotizacion', 'proyectos', 'levantamientos', 'almacen', 'inventario', 'reportes', 'consultas', 'cobranza', 'polizas', 'clientes', 'proveedores', 'personal', 'avisos'];
 const RUTA = { cotizacion: '/cotizaciones' };
 const rutaDe = (k) => RUTA[k] || '/' + k;
 

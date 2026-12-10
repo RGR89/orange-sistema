@@ -80,6 +80,7 @@ module.exports = function cargar(ctx) {
   const PERM_MODULOS = [
     { clave: 'tablero', nombre: 'Tablero', icono: '▦', ayuda: 'Pantalla de inicio. Si queda en Sin acceso, entra directo a su primer módulo', grupo: 'Principal' },
     { clave: 'calendario', nombre: 'Calendario', icono: '📅', ayuda: 'Sin acceso lo quita del menú (el perfil Monitor solo ve su calendario)', grupo: 'Principal' },
+    { clave: 'levantamientos', nombre: 'Levantamientos', icono: '📐', ayuda: 'Prospectos y visitas de obra con su carpeta en el NAS. Con Ver, quien está asignado sube archivos y anota en la bitácora', grupo: 'Operación' },   /* levantamientos-v1 */
     { clave: 'cotizacion', nombre: 'Cotizaciones', icono: '🧾', ayuda: '', grupo: 'Operación' },
     { clave: 'proyectos', nombre: 'Proyectos', icono: '🏗️', ayuda: 'Incluye la pestaña Administrativo (facturas)', grupo: 'Operación' },
     { clave: 'reportes', nombre: 'Reportes', icono: '📝', ayuda: 'Reportes de técnico', grupo: 'Operación' },
@@ -103,13 +104,13 @@ module.exports = function cargar(ctx) {
   ];
   /* 2 = Editar, 1 = Ver, 0 = Sin acceso  (copia exacta de la maqueta aprobada el 18/11/2026) */
   const PERM_PERFILES = {
-    'Administrador': { m: { tablero: 2, calendario: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 2, inventario: 2, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 2, avisos: 2 }, e: ['autorizar', 'facturas', 'cuentas', 'cerrar', 'costos', 'usuarios'] },
-    'Administración': { m: { tablero: 2, calendario: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 1, inventario: 1, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 0, avisos: 0 }, e: ['cerrar', 'costos'] },
-    'Cobranza': { m: { tablero: 2, calendario: 1, cotizacion: 1, proyectos: 1, reportes: 1, almacen: 0, inventario: 0, consultas: 1, cobranza: 2, polizas: 2, clientes: 1, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
-    'Ventas': { m: { tablero: 2, calendario: 2, cotizacion: 2, proyectos: 1, reportes: 0, almacen: 0, inventario: 1, consultas: 1, cobranza: 0, polizas: 0, clientes: 2, proveedores: 0, personal: 0, avisos: 0 }, e: ['costos'] },
-    'Almacén': { m: { tablero: 2, calendario: 1, cotizacion: 0, proyectos: 1, reportes: 0, almacen: 2, inventario: 2, consultas: 1, cobranza: 0, polizas: 0, clientes: 0, proveedores: 2, personal: 0, avisos: 0 }, e: ['costos'] },
-    'Técnico': { m: { tablero: 1, calendario: 1, cotizacion: 0, proyectos: 0, reportes: 2, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
-    'Monitor': { m: { tablero: 0, calendario: 1, cotizacion: 0, proyectos: 0, reportes: 0, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] }
+    'Administrador': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 2, inventario: 2, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 2, avisos: 2 }, e: ['autorizar', 'facturas', 'cuentas', 'cerrar', 'costos', 'usuarios'] },
+    'Administración': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 1, inventario: 1, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 0, avisos: 0 }, e: ['cerrar', 'costos'] },
+    'Cobranza': { m: { tablero: 2, calendario: 1, levantamientos: 1, cotizacion: 1, proyectos: 1, reportes: 1, almacen: 0, inventario: 0, consultas: 1, cobranza: 2, polizas: 2, clientes: 1, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
+    'Ventas': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 1, reportes: 0, almacen: 0, inventario: 1, consultas: 1, cobranza: 0, polizas: 0, clientes: 2, proveedores: 0, personal: 0, avisos: 0 }, e: ['costos'] },
+    'Almacén': { m: { tablero: 2, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 1, reportes: 0, almacen: 2, inventario: 2, consultas: 1, cobranza: 0, polizas: 0, clientes: 0, proveedores: 2, personal: 0, avisos: 0 }, e: ['costos'] },
+    'Técnico': { m: { tablero: 1, calendario: 1, levantamientos: 1, cotizacion: 0, proyectos: 0, reportes: 2, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
+    'Monitor': { m: { tablero: 0, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 0, reportes: 0, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] }
   };
   /* las 12 claves de accesos que existían antes de la Fase 1 */
   const PERM_LEGADO = ['tablero', 'cotizacion', 'proyectos', 'almacen', 'inventario', 'reportes', 'consultas', 'clientes', 'proveedores', 'personal', 'calendario', 'cobranza'];
@@ -213,6 +214,7 @@ module.exports = function cargar(ctx) {
     const admin = r.nivel === 'Administrador total' && !!acc.personal;
     m.personal = admin ? 2 : 0;
     m.avisos = admin ? 2 : 0;
+    m.levantamientos = admin ? 2 : (acc.cotizacion ? 2 : 0);   /* levantamientos-v1: va con Cotizaciones */
     const e = admin ? PERM_ESP_CLAVES.slice() : [].concat(acc.proyectos ? ['cerrar'] : [], (acc.cotizacion || acc.almacen) ? ['costos'] : []);
     return { m, e };
   }
@@ -260,6 +262,29 @@ module.exports = function cargar(ctx) {
       console.log('[permisos-fase1] migré ' + filas.length + ' persona(s) al modelo nuevo de permisos:');
       bitacora.forEach(l => console.log('[permisos-fase1]   ' + l));
     } catch (e) { console.error('[permisos-fase1] migración cancelada (no se cambió nada):', e.message); }
+  })();
+
+  /* levantamientos-v1: a quien ya tiene permisos_v2 sin la clave "levantamientos" se le agrega una sola vez:
+     con perfil conocido, el valor de su perfil (así sigue siendo ese perfil); Personalizado, lo mismo que tiene en
+     Cotizaciones (Ver o Editar) y, si no tiene Cotizaciones pero sí captura reportes (técnico), Ver. Todo o nada. */
+  (function _permAgregaLevantamientos() {
+    try {
+      const filas = db.prepare('SELECT id, permisos_v2 FROM personal WHERE permisos_v2 IS NOT NULL ORDER BY id').all();
+      const bit = [];
+      db.transaction(() => {
+        filas.forEach(r => {
+          const q = _permLee(r.permisos_v2);
+          if (!q || !q.m || q.m.levantamientos !== undefined) return;
+          let v;
+          if (q.perfil && q.perfil !== 'Personalizado' && _permHayPerfil(q.perfil)) v = PERM_PERFILES[q.perfil].m.levantamientos;
+          else { const c = Number(q.m.cotizacion) || 0; v = c >= 1 ? c : ((Number(q.m.reportes) || 0) >= 2 ? 1 : 0); }
+          if (Array.isArray(q.e) && q.e.includes('usuarios')) v = 2;
+          const n = _permEscribe(r.id, { m: Object.assign({}, q.m, { levantamientos: v }), e: Array.isArray(q.e) ? q.e : [] });
+          bit.push(r.id + ': ' + ['Sin acceso', 'Ver', 'Editar'][v] + ' (perfil ' + n.perfil + ')');
+        });
+      })();
+      if (bit.length) console.log('[levantamientos] permiso agregado a ' + bit.length + ' persona(s): ' + bit.join(' · '));
+    } catch (e) { console.error('[levantamientos] no pude agregar el permiso (no se cambió nada):', e.message); }
   })();
 
   /* Catálogo para la pantalla (módulos, especiales y perfiles). */

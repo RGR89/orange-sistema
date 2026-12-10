@@ -10,7 +10,7 @@ module.exports = function cargar(ctx) {
   const { api, _permAls, RUTAS, _usrEsAdmin, _usrExigeAdmin, PERM_MODULOS, PERM_ESPECIALES, PERM_CLAVES,
     _permDeriva, _permLee } = ctx;
   Object.assign(ctx, { _permSinMapa, _permRutaDescarga, _permRevisaDescarga, _permPaginaDoc, _dsCookie,
-    _dsAbsoluta });   /* funciones (declaradas abajo) */
+    _dsAbsoluta, _permRevisaSubida });   /* funciones (declaradas abajo) */
 
   /* ═══ permisos-fase2-v1: Fase 2 de Permisos — candado en el servidor por módulo y acción (aplicar-permisos-fase2.js) ═══
      Cada api.* que llama una pantalla hereda los módulos de esas pantallas (PERM_FN). Leer pide Ver (1) en alguno de
@@ -193,7 +193,20 @@ module.exports = function cargar(ctx) {
     avisosActivarGrupo: { m: ['avisos'], a: 'editar' },
     avisosEliminarGrupo: { m: ['avisos'], a: 'editar' },
     avisosMarcarTipo: { m: ['avisos'], a: 'editar' },
-    avisosReintentar: { m: ['avisos'], a: 'editar' }
+    avisosReintentar: { m: ['avisos'], a: 'editar' },
+    /* ── Levantamientos (levantamientos-v1) ── levNota pide Ver: el módulo revisa que sea el asignado o quien tiene Editar */
+    levListar: { m: ['levantamientos'], a: 'ver' },
+    levDetalle: { m: ['levantamientos'], a: 'ver' },
+    levArchivos: { m: ['levantamientos'], a: 'ver' },
+    levNota: { m: ['levantamientos'], a: 'ver' },
+    levCrear: { m: ['levantamientos'], a: 'editar' },
+    levActualizar: { m: ['levantamientos'], a: 'editar' },
+    levCambiarEstatus: { m: ['levantamientos'], a: 'editar' },
+    levAsignar: { m: ['levantamientos'], a: 'editar' },
+    levEliminarArchivo: { m: ['levantamientos'], a: 'editar' },
+    levNasOpciones: { m: ['levantamientos'], a: 'editar' },
+    levCrearCarpeta: { m: ['levantamientos'], a: 'editar' },
+    levParaCotizacion: { m: ['cotizacion'], a: 'editar' }
   };
   /* Nunca se revisan aquí (mantienen su guardia): sesión, contraseña propia, Fase 1 de Personal y las de este candado. */
   const PERM_FN_FUERA = new Set(['iniciarSesion', 'getSesion', 'cerrarSesion', 'establecerContrasena', 'permisosCatalogo', 'guardarPermisos', 'permisosCandadoEstado', 'permisosCandadoModo']);
@@ -331,6 +344,18 @@ module.exports = function cargar(ctx) {
     avisosEliminarGrupo: 'Borrar un grupo de avisos',
     avisosMarcarTipo: 'Cambiar los tipos de aviso de un grupo',
     avisosReintentar: 'Reintentar avisos fallidos',
+    levListar: 'Ver la lista de levantamientos',
+    levDetalle: 'Abrir un levantamiento',
+    levArchivos: 'Ver los archivos de un levantamiento en el NAS',
+    levNota: 'Anotar en la bitácora de un levantamiento',
+    levCrear: 'Dar de alta un levantamiento',
+    levActualizar: 'Guardar cambios de un levantamiento',
+    levCambiarEstatus: 'Cambiar el estatus de un levantamiento',
+    levAsignar: 'Asignar el responsable de un levantamiento',
+    levEliminarArchivo: 'Borrar un archivo del levantamiento en el NAS',
+    levNasOpciones: 'Ver qué carpeta del NAS le toca a un levantamiento',
+    levCrearCarpeta: 'Crear la carpeta del levantamiento en el NAS',
+    levParaCotizacion: 'Llenar una cotización con los datos de un levantamiento',
     polizaReportes: 'Ver los reportes de una póliza',
     polizaMarcarReporte: 'Marcar un reporte como cubierto por póliza',
     polizaMarcarMes: 'Marcar los reportes de un mes',
@@ -362,12 +387,15 @@ module.exports = function cargar(ctx) {
     '/descargar/cotizacion': 'Descargar cotización',
     '/descargar/cotizacion-sat': 'Descargar Excel SAT de cotización',
     '/descargar/reporte-mensual': 'Descargar reporte mensual',
-    '/pdfs': 'Abrir un PDF guardado'
+    '/pdfs': 'Abrir un PDF guardado',
+    '/descargar/levantamiento': 'Ver o descargar un archivo de levantamiento',
+    '/subir/levantamiento': 'Subir un archivo al levantamiento'
   };
 
   /* Descargas: ruta -> módulo que se pide en Ver. /pdfs se resuelve por el folio del archivo. */
   const PERM_DESCARGAS = [
     { re: /^\/descargar\/orden\//, fn: '/descargar/orden', m: ['almacen', 'consultas', 'proyectos'] },
+    { re: /^\/descargar\/levantamiento\//, fn: '/descargar/levantamiento', m: ['levantamientos'] },   /* levantamientos-v1 */
     { re: /^\/descargar\/reporte-mensual\//, fn: '/descargar/reporte-mensual', m: ['polizas'] },
     { re: /^\/descargar\/reporte\//, fn: '/descargar/reporte', m: ['reportes', 'consultas', 'proyectos'] },
     { re: /^\/descargar\/estado-cuenta\//, fn: '/descargar/estado-cuenta', m: ['cobranza'] },
@@ -491,6 +519,18 @@ module.exports = function cargar(ctx) {
       _permAnota(u, ruta.fn, ruta.m, ev.falta, pantalla, cfg.modo);
       return cfg.modo === 'bloqueo' ? ev.msg : '';
     } catch (e) { console.error('[permisos-fase2] descarga:', e.message); return ''; }
+  }
+  /* levantamientos-v1: la subida de archivos (POST /subir/levantamiento) no pasa por /api: misma revisión que una función
+     con Ver o Editar (accion), pero el modo sigue siendo el del Candado (registro solo anota). Devuelve '' si pasa; el mensaje si se bloquea. */
+  function _permRevisaSubida(u, fn, mods, accion, pantalla) {
+    try {
+      const ev = _permEvalua(u, { m: mods, a: accion === 'ver' ? 'ver' : 'editar' });
+      if (ev.ok) return '';
+      const cfg = _permModo();
+      if (ev.sinV2) { _permAnota(u, fn, mods, 'sin_v2', pantalla, cfg.modo); return ''; }
+      _permAnota(u, fn, mods, ev.falta, pantalla, cfg.modo);
+      return cfg.modo === 'bloqueo' ? ev.msg : '';
+    } catch (e) { console.error('[permisos-fase2] subida:', e.message); return ''; }
   }
   /* Página mínima para las descargas: 'sesion' (reintenta con od_token o pide iniciar sesión) o 'permiso' (403). */
   function _permPaginaDoc(tipo, msg) {
