@@ -271,6 +271,7 @@ export default function Reportes() {
       hIni: '', hFin: '', fInst: '', desc: '', sbAuto: 'Lo que se pudo, ya viene llenado',
       matItems: [], mat: '', matTxt: '', qty: '1',
       hint: '🎙️ Toca el micrófono y habla; el texto se escribe solo.', grabando: false, micOff: false,
+      vozEstado: '', vozVivo: '', vozSoporte: true, vozError: '',
       generando: false,
   }));
 
@@ -293,7 +294,9 @@ export default function Reportes() {
   const matInRef = useRef(null);
   const scanner = useRef(null);
   const reqProy = useRef(0);
-  const voz = useRef({ mediaRec: null, chunks: [], stream: null, timer: null, seg: 0 });
+  /* ultimoAudio = { blob, mime, borradorTexto }: se conserva hasta que el servidor responde bien */
+  const voz = useRef({ mediaRec: null, chunks: [], stream: null, timer: null, seg: 0,
+    rec: null, recActivo: false, recReinicios: 0, previas: '', ultimoAudio: null });
   const pedido = useRef(null);
 
   /* ═══════ Sesión y carga ═══════ */
@@ -315,6 +318,8 @@ export default function Reportes() {
       vivo = false;
       const sc = scanner.current; scanner.current = null; if (sc) { try { sc.stop().catch(() => {}); } catch { /* nada */ } }
       const v = voz.current; clearInterval(v.timer);
+      detieneVivo(v);
+      if (v.mediaRec && v.mediaRec.state === 'recording') { v.mediaRec.onstop = null; try { v.mediaRec.stop(); } catch { /* ya detenido */ } }
       if (v.stream) v.stream.getTracks().forEach((t) => t.stop());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -527,52 +532,168 @@ export default function Reportes() {
   }
   function quitarFoto(i) { s.fotos.splice(i, 1); render(); }
 
-  /* ═══════ Dictado por voz (se graba y la IA lo redacta) ═══════ */
-  function toggleVoz() {
-    const v = voz.current;
-    if (v.mediaRec && v.mediaRec.state === 'recording') { clearInterval(v.timer); v.mediaRec.stop(); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { s.hint = '⚠️ Tu navegador no soporta grabación de audio.'; render(); return; }
-    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then((stream) => {
-      v.stream = stream; v.chunks = []; v.seg = 0;
-      const tipos = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
-      let mime = '';
-      for (let t = 0; t < tipos.length; t++) { try { if (window.MediaRecorder.isTypeSupported(tipos[t])) { mime = tipos[t]; break; } } catch { /* sigue */ } }
-      try { v.mediaRec = mime ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 12000 }) : new window.MediaRecorder(stream, { audioBitsPerSecond: 12000 }); }
-      catch { v.mediaRec = new window.MediaRecorder(stream); }
-      if (!mime) mime = v.mediaRec.mimeType || 'audio/mp4';
-      v.mediaRec.ondataavailable = (e) => { if (e.data.size > 0) v.chunks.push(e.data); };
-      v.mediaRec.onstart = () => {
-        s.grabando = true; render();
-        v.timer = setInterval(() => {
-          v.seg++;
-          const m = Math.floor(v.seg / 60), sec = v.seg % 60;
-          s.hint = '🔴 Grabando ' + m + ':' + (sec < 10 ? '0' : '') + sec + ' — toca para detener.'; render();
-        }, 1000);
+  /* ═══════ Dictado por voz (ia-voz-contexto-v1) ═══════
+     MediaRecorder graba el audio (lo que manda). En paralelo, si el navegador lo tiene, SpeechRecognition
+     pinta un borrador en vivo en gris y cursiva debajo de "Qué se hizo". Al detener, el audio + borrador +
+     contexto de la visita van a /ia/transcribir-reporte (Gemini, con Groq de respaldo). Si falla la red o la
+     IA, el audio se queda en memoria y aparece "Reintentar": el técnico no tiene que volver a hablar. */
+  function textoVivo(v) { return (v.previas + ' ' + (v.sesion || '')).replace(/\s+/g, ' ').trim(); }
+  function iniciaVivo(v) {
+    v.previas = ''; v.sesion = ''; v.recReinicios = 0; v.rec = null; v.recActivo = false;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { s.vozSoporte = false; return; }
+    try {
+      const rec = new SR();
+      rec.lang = 'es-MX'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = (e) => {
+        /* Se arma con TODOS los resultados de esta sesión (finales + el que va en curso) */
+        let t = '';
+        for (let i = 0; i < e.results.length; i++) t += ' ' + e.results[i][0].transcript;
+        v.sesion = t;
+        if (v.recActivo) { s.vozVivo = textoVivo(v); render(); }
       };
-      v.mediaRec.onstop = () => {
-        s.grabando = false; clearInterval(v.timer);
-        v.stream.getTracks().forEach((t) => t.stop());
-        procesarVozGroq(new Blob(v.chunks, { type: mime }), mime);
+      rec.onerror = (e) => {
+        const err = e && e.error;
+        if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture' || err === 'language-not-supported') {
+          v.recActivo = false; if (!s.vozVivo) { s.vozSoporte = false; render(); }
+        }
       };
-      v.mediaRec.start();
-    }).catch((e) => { s.hint = '⚠️ No se pudo acceder al micrófono: ' + msg(e); render(); });
+      /* Chrome corta el reconocimiento tras silencios: si se sigue grabando, se reanuda */
+      rec.onend = () => {
+        v.previas = textoVivo(v); v.sesion = '';
+        if (v.recActivo && v.mediaRec && v.mediaRec.state === 'recording' && v.recReinicios < 40) {
+          v.recReinicios++;
+          try { rec.start(); } catch { v.recActivo = false; }
+        }
+      };
+      v.rec = rec; v.recActivo = true;
+      rec.start();
+    } catch { v.rec = null; v.recActivo = false; s.vozSoporte = false; }
   }
-  function procesarVozGroq(blob, mime) {
-    s.hint = '⬆️ Subiendo audio…'; s.micOff = true; render();
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = String(reader.result).split(',')[1] || '';
-      s.hint = '🧠 Transcribiendo con IA…'; render();
-      fetch('/ia/transcribir-reporte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, mime }) })
-        .then((r) => r.json())
-        .then((res) => {
-          s.micOff = false;
-          if (res.error) { s.hint = '⚠️ ' + res.error; render(); return; }
-          if (res.descripcion) s.desc = (s.desc.trim() ? s.desc.trim() + '\n' : '') + res.descripcion;
-          s.hint = '✅ Listo. Revisa el texto antes de guardar.'; render();
-        }).catch((e) => { s.micOff = false; s.hint = '⚠️ Error: ' + msg(e); render(); });
+  function detieneVivo(v) {
+    v.recActivo = false;
+    if (v.rec) { try { v.rec.stop(); } catch { /* ya detenido */ } }
+  }
+
+  async function toggleVoz() {
+    const v = voz.current;
+    if (v.mediaRec && v.mediaRec.state === 'recording') {
+      clearInterval(v.timer); detieneVivo(v);
+      try { v.mediaRec.requestData(); } catch { /* no hace falta */ }
+      v.mediaRec.stop();
+      return;
+    }
+    if (v.ultimoAudio && !(await preguntar({ titulo: 'Dictado sin procesar', texto: 'Hay un dictado que todavía no se pudo procesar.\n\n¿Descartarlo y grabar uno nuevo?', okTxt: 'Grabar uno nuevo' }))) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { s.hint = '⚠️ Tu navegador no soporta grabación de audio.'; render(); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); }
+    catch (e) { s.hint = '⚠️ No se pudo acceder al micrófono: ' + msg(e); render(); return; }
+    v.ultimoAudio = null;
+    v.stream = stream; v.chunks = []; v.seg = 0;
+    const tipos = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+    let mime = '';
+    for (let t = 0; t < tipos.length; t++) { try { if (window.MediaRecorder.isTypeSupported(tipos[t])) { mime = tipos[t]; break; } } catch { /* sigue */ } }
+    try { v.mediaRec = mime ? new window.MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 24000 }) : new window.MediaRecorder(stream, { audioBitsPerSecond: 24000 }); }
+    catch { v.mediaRec = new window.MediaRecorder(stream); }
+    if (!mime) mime = v.mediaRec.mimeType || 'audio/mp4';
+    const mr = v.mediaRec;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size > 0) v.chunks.push(e.data); };
+    mr.onstart = () => {
+      s.grabando = true; s.vozEstado = 'grabando'; s.vozVivo = ''; s.vozError = ''; s.vozSoporte = true;
+      s.hint = '🔴 Grabando 0:00 — toca ⏹ para detener.'; render();
+      v.timer = setInterval(() => {
+        v.seg++;
+        const m = Math.floor(v.seg / 60), sec = v.seg % 60;
+        s.hint = '🔴 Grabando ' + m + ':' + (sec < 10 ? '0' : '') + sec + ' — toca ⏹ para detener.'; render();
+      }, 1000);
+      try { iniciaVivo(v); } catch { s.vozSoporte = false; }
+      render();
     };
-    reader.readAsDataURL(blob);
+    mr.onstop = () => {
+      s.grabando = false; clearInterval(v.timer); detieneVivo(v);
+      if (v.stream) v.stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(v.chunks, { type: mime });
+      s.vozEstado = 'procesando'; s.micOff = true; s.hint = '🧠 Estructurando reporte técnico con IA…'; render();
+      /* un respiro para que llegue el último resultado del reconocimiento en vivo */
+      setTimeout(() => {
+        const borradorTexto = textoVivo(v);
+        if (!blob.size && !borradorTexto) {
+          s.vozEstado = ''; s.micOff = false; s.vozVivo = ''; s.hint = '⚠️ No se grabó audio. Toca el micrófono e intenta otra vez.'; render(); return;
+        }
+        s.vozVivo = borradorTexto;
+        v.ultimoAudio = { blob, mime, borradorTexto };
+        enviarVoz();
+      }, 350);
+    };
+    mr.start(1000);
+  }
+
+  /* Contexto de la visita para la IA: cliente, proyecto, tipo de trabajo, hasta 15 materiales y lo ya escrito */
+  function contextoVoz() {
+    const pr = s.proyOps.find((p) => p.id === s.proyecto) || s.PROYECTOS.find((p) => p.id === s.proyecto);
+    const materiales = [];
+    const pon = (n) => { n = String(n || '').trim(); if (n && materiales.length < 15 && materiales.indexOf(n) < 0) materiales.push(n); };
+    s.mats.forEach((m) => pon(m.nombre));
+    s.PENDIENTES.filter((m) => restante(m) > 0).forEach((m) => pon(m.nombre));
+    s.PENDIENTES.forEach((m) => pon(m.nombre));
+    return {
+      cliente: s.cliTxt || (s.CLIENTES[s.cli] || {}).nombre || '',
+      proyecto: pr ? pr.nombre || pr.id : '',
+      tipoTrabajo: tipoTrabajo(),
+      materiales,
+      descripcionActual: s.desc.trim(),
+    };
+  }
+  function blobB64(blob) {
+    return new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = () => res(String(reader.result).split(',')[1] || '');
+      reader.onerror = () => rej(reader.error || new Error('No se pudo leer el audio.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+  function falloVoz(texto) {
+    s.vozEstado = 'error'; s.vozError = texto; s.micOff = false;
+    s.hint = '💾 Tu audio sigue guardado en esta pantalla: toca Reintentar cuando tengas señal.'; render();
+  }
+  async function enviarVoz() {
+    const v = voz.current, ua = v.ultimoAudio;
+    if (!ua) return;
+    s.vozEstado = 'procesando'; s.vozError = ''; s.micOff = true; s.vozVivo = ua.borradorTexto || '';
+    s.hint = '🧠 Estructurando reporte técnico con IA…'; render();
+    let r, txt;
+    try {
+      const audio = ua.blob.size ? await blobB64(ua.blob) : '';
+      const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audio, mime: ua.mime, borradorTexto: ua.borradorTexto || '', contexto: contextoVoz() }) };
+      if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(150000);
+      r = await fetch('/ia/transcribir-reporte', opts);
+      txt = await r.text();
+    } catch (e) {
+      falloVoz(e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'La IA tardó demasiado en responder.' : 'Sin conexión con el servidor.');
+      return;
+    }
+    if (v.ultimoAudio !== ua) return;          /* mientras tanto se descartó o se grabó otro */
+    let res = null;
+    try { res = JSON.parse(txt); } catch { res = null; }
+    if (!r.ok || !res || res.error) {
+      falloVoz(res && res.error ? res.error
+        : 'El servidor respondió ' + r.status + (r.status === 413 ? ' (el audio es muy grande).' : r.status >= 500 ? ' (sin conexión con la IA).' : '.'));
+      return;
+    }
+    const nuevo = String(res.descripcion || '').trim();
+    if (!nuevo) { falloVoz('La IA no encontró trabajos nuevos en el dictado.'); return; }
+    s.desc = (s.desc.trim() ? s.desc.trim() + '\n' : '') + nuevo;
+    v.ultimoAudio = null;
+    s.vozEstado = ''; s.vozVivo = ''; s.vozError = ''; s.micOff = false;
+    s.hint = res.motor === 'sin-redactar' ? '⚠️ La IA no pudo redactar: se pegó tu dictado tal cual. Revísalo antes de guardar.'
+      : '✅ Listo. Revisa el texto antes de guardar.';
+    render();
+  }
+  function descartarVoz() {
+    voz.current.ultimoAudio = null;
+    s.vozEstado = ''; s.vozVivo = ''; s.vozError = ''; s.micOff = false;
+    s.hint = '🎙️ Toca el micrófono y habla; el texto se escribe solo.'; render();
   }
 
   /* ═══════ Generar ═══════ */
@@ -695,6 +816,23 @@ export default function Reportes() {
                       <textarea id="desc" placeholder="Describe el trabajo realizado…" value={s.desc} onChange={(e) => { s.desc = up(e); render(); }} />
                       <button type="button" className={'mic' + (s.grabando ? ' rec' : '')} disabled={s.micOff} onClick={toggleVoz}>{s.grabando ? '⏹' : '🎤'}</button>
                     </div>
+                    {s.vozEstado && (
+                      <div className={'vozVivo' + (s.vozEstado === 'error' ? ' mal' : '')} aria-live="polite">
+                        <div className="vvEt">
+                          {s.vozEstado === 'grabando' && <><span className="punto" />Dictado en vivo (borrador)…</>}
+                          {s.vozEstado === 'procesando' && <><span className="miniSpin" />🧠 Estructurando reporte técnico con IA…</>}
+                          {s.vozEstado === 'error' && <>Dictado sin procesar · el audio sigue guardado</>}
+                        </div>
+                        <div className="vvTxt">{s.vozVivo || (s.vozEstado === 'grabando'
+                          ? (s.vozSoporte ? 'Escuchando…' : 'Grabando audio… al detener, la IA redactará el reporte.')
+                          : 'Audio grabado (este navegador no muestra vista previa).')}</div>
+                        {s.vozEstado === 'error' && (
+                          <div className="vvAcc">
+                            <span className="vvErr">⚠️ {s.vozError}</span>
+                            <button type="button" className="btn pri mini" onClick={enviarVoz}>Reintentar</button>
+                            <button type="button" className="btn sec mini" onClick={descartarVoz}>Descartar</button>
+                          </div>)}
+                      </div>)}
                     <div className="hint">{s.hint}</div>
                   </div>
                 </div>

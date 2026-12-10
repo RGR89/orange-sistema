@@ -220,3 +220,16 @@ html[data-tema="oscuro"] .rep .pendQ,html[data-tema="oscuro"] .rep .pendCant{bac
 .rep .pregCaja .px{font-size:13px;color:var(--texto-2);white-space:pre-line}
 .rep .pregCaja .pb{display:flex;gap:8px;justify-content:flex-end}
 .rep .btn.peligro{background:var(--rojo);color:#fff}
+
+/* ia-voz-contexto-v1: borrador del dictado en vivo (gris y cursiva) justo debajo de "Qué se hizo" */
+.rep .vozVivo{margin:9px 51px 0 0;border:1px dashed var(--linea);border-radius:8px;background:var(--sup-2);padding:8px 10px}
+.rep .vozVivo .vvEt{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:var(--texto-3);letter-spacing:.03em}
+.rep .vozVivo .vvTxt{margin-top:3px;font-style:italic;color:var(--texto-2);font-size:13px;line-height:1.5;
+  white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow-y:auto}
+.rep .vozVivo .punto{width:7px;height:7px;border-radius:50%;background:var(--rojo);flex-shrink:0;animation:repLate 1s ease-in-out infinite}
+.rep .vozVivo .miniSpin{width:11px;height:11px;border:2px solid rgba(249,132,25,.25);border-top-color:var(--naranja);
+  border-radius:50%;flex-shrink:0;animation:gira .9s linear infinite}
+.rep .vozVivo.mal{border-color:rgba(220,38,38,.35)}
+.rep .vozVivo .vvAcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rep .vozVivo .vvErr{flex:1;min-width:150px;font-size:12px;color:var(--rojo);font-style:normal}
+@keyframes repLate{50%{opacity:.25}}
