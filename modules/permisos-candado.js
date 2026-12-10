@@ -211,7 +211,7 @@ module.exports = function cargar(ctx) {
     levParaCotizacion: { m: ['cotizacion'], a: 'editar' }
   };
   /* Nunca se revisan aquí (mantienen su guardia): sesión, contraseña propia, Fase 1 de Personal y las de este candado. */
-  const PERM_FN_FUERA = new Set(['iniciarSesion', 'getSesion', 'cerrarSesion', 'establecerContrasena', 'permisosCatalogo', 'guardarPermisos', 'permisosCandadoEstado', 'permisosCandadoModo']);
+  const PERM_FN_FUERA = new Set(['iniciarSesion', 'getSesion', 'cerrarSesion', 'establecerContrasena', 'permisosCatalogo', 'guardarPermisos', 'permisosCandadoEstado', 'permisosCandadoModo', 'iaModelos']);   /* ia-modelos-auto-v1: iaModelos trae su propia guardia de administrador */
   /* Frase corta para el panel "Candado de permisos" (si falta, se muestra el nombre de la función). */
   const PERM_DESC = {
     getDatosClientes: 'Ver la lista de clientes',
