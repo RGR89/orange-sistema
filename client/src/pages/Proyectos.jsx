@@ -1070,6 +1070,19 @@ export default function Proyectos() {
     } else { espEt = 'ESPERADO · 70%'; espV = admFmt(c.anticipo); }
     const espMonto = f.tipo === 'resto' ? c.restante : (c.total || 0) * (Number(f.pct) || 0) / 100;
     const espMxn = c.moneda === 'USD' && c.tipo_cambio > 0 && c.pendiente;
+    /* restante-real-v1: lo que de verdad falta por cobrar de la cotización = lo que falta por facturar
+       + el saldo de las facturas ya emitidas (= total con IVA - pagado). Cada factura se lleva a la moneda
+       de la cotización con su equivalente (total_equiv / total), igual que el avance de facturación. */
+    const cent = (n) => Math.round((Number(n) || 0) * 100);
+    let rrPagC = 0, rrSalC = 0;
+    docsC.forEach((d) => {
+      const tot = Number(d.total) || 0, mf = String(d.moneda || 'MXN').toUpperCase();
+      const k = mf !== MON && d.total_equiv != null && tot > 0 ? Number(d.total_equiv) / tot : 1;
+      const totC = cent(tot * k), pagC = Math.min(totC, cent(((d.pago && d.pago.monto) || 0) * k));
+      rrPagC += pagC; rrSalC += Math.max(0, totC - pagC);
+    });
+    const rrPorFactC = Math.max(0, cent(c.restante));
+    const rr = { porFact: rrPorFactC / 100, saldo: rrSalC / 100, pagado: rrPagC / 100, resta: (rrPorFactC + rrSalC) / 100 };
     /* aviso cuando ya no está pendiente */
     let etDocs = 'factura de anticipo';
     if (docsC.length) etDocs = docsC.length === 1 ? String(docsC[0].tipo || 'Factura').toLowerCase() : 'facturas (' + docsC.length + ')';
@@ -1178,7 +1191,11 @@ export default function Proyectos() {
           {!sfOn && (
             <div className="tarjeta" style={{ padding: '18px 20px', margin: 0 }}><div className="meta">{espEt}</div>
               <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{espV}</div><div className="meta">de {admFmt(c.total)} con IVA</div>
-              {espMxn ? <div className="meta fmtcEsp">Si se factura en pesos: ≈ <b>{fmtM(espMonto * c.tipo_cambio, 'MXN')} MXN</b> al TC de la cotización ({tcTxt(c.tipo_cambio)})</div> : null}</div>
+              {espMxn ? <div className="meta fmtcEsp">Si se factura en pesos: ≈ <b>{fmtM(espMonto * c.tipo_cambio, 'MXN')} MXN</b> al TC de la cotización ({tcTxt(c.tipo_cambio)})</div> : null}
+              <div className={'restReal' + (rr.resta <= 0 ? ' liq' : '')}><div className="meta">RESTANTE POR PAGAR REAL</div>
+                <div className="rrCifra">{admFmt(rr.resta)}</div>
+                <div className="rrLin">Pagado {admFmt(rr.pagado)} de {admFmt(c.total)} con IVA</div>
+                <div className="rrLin">({admFmt(rr.porFact)} por facturar + {admFmt(rr.saldo)} saldo de factura)</div></div></div>
           )}
           <div className="tarjeta" style={{ padding: '18px 20px', margin: 0 }}><div style={{ fontWeight: 700, marginBottom: 8 }}>Ya guardadas</div>
             {!(ADM.documentos || []).length && <div className="meta">Aún no hay facturas guardadas para este proyecto.</div>}
