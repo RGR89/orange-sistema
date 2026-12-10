@@ -12,7 +12,13 @@
    del levantamiento (carpeta_nas = ruta_nas) y se le agregan las subcarpetas de siempre: no se pierde Levantamiento.
 
    Permisos (módulo "levantamientos" de permisos_v2): Editar = alta, cambios, estatus, responsable, subir y borrar archivos.
-   Ver = consulta; si además es el responsable asignado, sube archivos y anota en la bitácora (el técnico en campo). */
+   Ver = consulta; si además es el responsable asignado, sube archivos y anota en la bitácora (el técnico en campo).
+
+   Sembrado en plano (levantamientos-sembrado-v1): sobre cualquier PDF de la subcarpeta se siembran equipos y trazos
+   (canalización / ranura) desde la pantalla. levSembradoLeer / levSembradoGuardar guardan el JSON en levantamiento_sembrados
+   (coordenadas normalizadas 0 a 1 por página). El PDF sembrado lo arma la pantalla (pdf-lib) y lo sube por
+   POST /subir/levantamiento/:id con X-Reemplazar: 1, que solo reemplaza si el nombre termina en "SEMBRADO.pdf".
+   Guardar el sembrado pide lo mismo que subir archivos (Editar, o Ver + ser el responsable asignado). */
 const path = require('path');
 const express = require('express');
 const storage = require('../lib/storage');
@@ -34,7 +40,9 @@ module.exports = function cargar(ctx) {
   /* mayúsculas al guardar, como el resto del sistema (el correo no) */
   try {
     const campos = { campos: ['cliente', 'obra', 'direccion', 'ciudad', 'contacto', 'notas', 'requerimientos'] };
-    Object.assign(MAYUS_AL_GUARDAR, { levCrear: { 1: campos }, levActualizar: { 2: campos }, levNota: { 2: _S } });
+    Object.assign(MAYUS_AL_GUARDAR, { levCrear: { 1: campos }, levActualizar: { 2: campos }, levNota: { 2: _S },
+      /* levantamientos-sembrado-v1: las notas técnicas de equipos y trazos */
+      levSembradoGuardar: { 3: { hijos: { equipos: { campos: ['nota'] }, trazos: { campos: ['nota'] } } } } });
   } catch (e) { console.error('[levantamientos] mayúsculas:', e.message); }
 
   /* ───────── permisos ───────── */
@@ -196,7 +204,12 @@ module.exports = function cargar(ctx) {
     const nas = _nasInfo(l);
     let archivos = [], errorNas = '';
     try { archivos = await _archivos(l); } catch (e) { errorNas = 'No pude leer la carpeta del NAS: ' + e.message; }
-    return { lev: _pub(l, nom), bitacora, cotizacion, proyecto, nas, archivos, errorNas,
+    const sembrados = {};
+    try {
+      db.prepare('SELECT archivo, equipos, trazos, actualizado FROM levantamiento_sembrados WHERE id_levantamiento=?').all(l.id)
+        .forEach(s => { sembrados[s.archivo] = { equipos: s.equipos || 0, trazos: s.trazos || 0, actualizado: s.actualizado || '' }; });
+    } catch (e) { console.error('[levantamientos] sembrados:', e.message); }
+    return { lev: _pub(l, nom), bitacora, cotizacion, proyecto, nas, archivos, errorNas, sembrados,
       puede: { editar: a.nivel >= 2, subir: _puedeSubir(a, l), borrar: a.nivel >= 2, anotar: _puedeSubir(a, l), cotizar: a.nivel >= 2 && !!(a.u.accesos && a.u.accesos.cotizacion) } };
   };
   api.levArchivos = async (token, id) => {
@@ -333,6 +346,73 @@ module.exports = function cargar(ctx) {
     return storage.clave(_kSub(l), n);
   }
 
+  /* ───────── sembrado en plano (levantamientos-sembrado-v1) ───────── */
+  const SEM_MAX_BYTES = 4 * 1024 * 1024;
+  const _num = (v, min, max, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
+  const _id = v => String(v == null ? '' : v).replace(/[^\w.-]/g, '').slice(0, 40);
+  const _nota = v => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 500);
+  /* Solo pasan los campos conocidos y números dentro de rango: lo que guarda la BD es siempre un sembrado válido. */
+  function _limpiaSembrado(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('El sembrado no tiene el formato esperado.');
+    const equipos = (Array.isArray(d.equipos) ? d.equipos : []).slice(0, 5000).map(e => ({
+      id: _id(e && e.id), tipo: _id(e && e.tipo), pag: Math.round(_num(e && e.pag, 1, 9999, 1)), x: _num(e && e.x, 0, 1, 0.5), y: _num(e && e.y, 0, 1, 0.5),
+      rot: Math.round(_num(e && e.rot, -360, 360, 0)), num: Math.round(_num(e && e.num, 0, 9999, 0)), nota: _nota(e && e.nota)
+    })).filter(e => e.id && e.tipo);
+    const trazos = (Array.isArray(d.trazos) ? d.trazos : []).slice(0, 2000).map(t => ({
+      id: _id(t && t.id), tipo: t && t.tipo === 'ranura' ? 'ranura' : 'canal', pag: Math.round(_num(t && t.pag, 1, 9999, 1)),
+      color: /^#[0-9a-f]{6}$/i.test(String(t && t.color)) ? String(t.color) : '', grosor: _num(t && t.grosor, 0.2, 12, 2),
+      num: Math.round(_num(t && t.num, 0, 9999, 0)), nota: _nota(t && t.nota),
+      pts: (Array.isArray(t && t.pts) ? t.pts : []).slice(0, 5000).map(p => [_num(p && p[0], 0, 1, 0), _num(p && p[1], 0, 1, 0)])
+    })).filter(t => t.id && t.pts.length >= 2);
+    return { v: 1, tamIcono: _num(d.tamIcono, 0.3, 4, 1), equipos, trazos };
+  }
+  function _archivoPdf(l, archivo) {
+    const k = _claveArchivo(l, archivo);
+    if (!k) throw new Error('Nombre de archivo no válido.');
+    if (path.extname(String(archivo)).toLowerCase() !== '.pdf') throw new Error('El sembrado solo se hace sobre archivos PDF.');
+    return k;
+  }
+  api.levSembradoLeer = async (token, id, archivo) => {
+    const a = _acceso(token, 'ver');
+    const l = _lev(id);
+    _archivoPdf(l, archivo);
+    const r = db.prepare('SELECT * FROM levantamiento_sembrados WHERE id_levantamiento=? AND archivo=?').get(l.id, String(archivo));
+    let datos = null;
+    if (r && r.datos) { try { datos = JSON.parse(r.datos); } catch (e) { datos = null; } }
+    const nom = r && r.actualizado_por ? (_nombres()[r.actualizado_por] || '') : '';
+    return { datos, version: r ? r.version || 0 : 0, actualizado: r ? r.actualizado || '' : '', quien: nom, puedeEditar: _puedeSubir(a, l) };
+  };
+  /* versionBase = la versión que tenía la pantalla al abrir o al guardar la última vez. Si otro guardó en medio, regresa
+     { conflicto:true } sin guardar (la pantalla pregunta). forzar = guardar de todos modos. */
+  api.levSembradoGuardar = async (token, id, archivo, datos, versionBase, forzar) => {
+    const a = _acceso(token, 'ver');
+    const l = _lev(id);
+    if (!_puedeSubir(a, l)) throw new Error('Solo el responsable asignado o quien tiene Editar en Levantamientos puede sembrar en el plano.');
+    const k = _archivoPdf(l, archivo);
+    if (_nas._nasMontado() && !(await storage.existeArchivo(k))) throw new Error('Ese PDF ya no está en la carpeta del levantamiento.');
+    const limpio = _limpiaSembrado(datos);
+    const json = JSON.stringify(limpio);
+    if (Buffer.byteLength(json) > SEM_MAX_BYTES) throw new Error('El sembrado es demasiado grande para guardarse (más de 4 MB).');
+    const nombre = String(archivo);
+    let res = null;
+    db.transaction(() => {
+      const r = db.prepare('SELECT id, version, actualizado, actualizado_por FROM levantamiento_sembrados WHERE id_levantamiento=? AND archivo=?').get(l.id, nombre);
+      const ver = r ? r.version || 0 : 0;
+      if (!forzar && versionBase != null && Number(versionBase) !== ver) {
+        res = { conflicto: true, version: ver, actualizado: r ? r.actualizado || '' : '', quien: r ? (_nombres()[r.actualizado_por] || '') : '' };
+        return;
+      }
+      const ahora = _ahoraMx();
+      if (r) db.prepare('UPDATE levantamiento_sembrados SET datos=?, version=?, equipos=?, trazos=?, actualizado=?, actualizado_por=? WHERE id=?')
+        .run(json, ver + 1, limpio.equipos.length, limpio.trazos.length, ahora, a.u.id, r.id);
+      else db.prepare('INSERT INTO levantamiento_sembrados(id_levantamiento, archivo, datos, version, equipos, trazos, creado, actualizado, actualizado_por) VALUES(?,?,?,?,?,?,?,?,?)')
+        .run(l.id, nombre, json, 1, limpio.equipos.length, limpio.trazos.length, ahora, ahora, a.u.id);
+      res = { ok: true, version: ver + 1, actualizado: ahora, nuevo: !r, equipos: limpio.equipos.length, trazos: limpio.trazos.length };
+    })();
+    if (res && res.nuevo) { _bit(l.id, a.u, 'sembrado', 'Sembrado en plano iniciado sobre ' + nombre); _toca(l.id); }
+    return res;
+  };
+
   /* ───────── cotizaciones ───────── */
   /* La primera vez que se guarda una cotización que viene de un levantamiento (d.idLevantamiento), queda ligada. */
   const _baseGuardarCot = api.guardarCotizacion;
@@ -430,10 +510,13 @@ module.exports = function cargar(ctx) {
       const datos = req.body;
       if (!Buffer.isBuffer(datos) || !datos.length) return res.status(400).json({ __error: 'No llegó el archivo (o está vacío).' });
       await storage.asegurarCarpeta(_kSub(l), { abierta: true });
+      /* levantamientos-sembrado-v1: el PDF sembrado se reemplaza (mismo nombre) en lugar de crear "(2)", "(3)"… */
+      const reemplaza = String(req.get('x-reemplazar') || '') === '1' && ext === '.pdf' && /SEMBRADO$/i.test(base);
       let final = base + ext, n = 2;
-      while (await storage.existeArchivo(storage.clave(_kSub(l), final))) final = base + ' (' + (n++) + ')' + ext;
+      const yaEstaba = reemplaza && await storage.existeArchivo(storage.clave(_kSub(l), final));
+      if (!reemplaza) while (await storage.existeArchivo(storage.clave(_kSub(l), final))) final = base + ' (' + (n++) + ')' + ext;
       await storage.guardarArchivo(storage.clave(_kSub(l), final), datos, { abierto: true });
-      _bit(l.id, u, 'archivo', 'Archivo subido: ' + final);
+      _bit(l.id, u, 'archivo', (yaEstaba ? 'Archivo reemplazado: ' : 'Archivo subido: ') + final);
       _toca(l.id);
       console.log('[levantamientos]', l.id, 'subió', final, '(' + datos.length + ' bytes) por', u.nombre);
       res.json({ ok: true, nombre: final, archivos: await _archivos(_lev(l.id)) });

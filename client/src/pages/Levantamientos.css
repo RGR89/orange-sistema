@@ -356,3 +356,10 @@ html[data-tema="oscuro"] .lev .pestana[aria-selected="true"]{color:#ffa94d}
 @media (prefers-reduced-motion: reduce){
   .lev *,.lev *::before,.lev *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* levantamientos-sembrado-v1: botón «Sembrar» y marca de sembrado en la lista de archivos */
+.lev .archivo .semBtn{height:30px}
+.lev .archivo .semMarca{display:inline-block;margin-left:8px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:700;
+  background:rgba(249,132,25,.12);color:var(--naranja-d);white-space:nowrap}
+html[data-tema="oscuro"] .lev .archivo .semMarca{color:#ffa94d}
+@media (max-width:640px){ .lev .archivo .semBtn .ocultaMini{display:none} .lev .archivo .semBtn{padding:5px 8px} }

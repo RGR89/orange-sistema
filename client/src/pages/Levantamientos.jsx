@@ -10,12 +10,17 @@
    - "Generar cotización" abre /app/cotizaciones?lev=LEV-001 (el cotizador lo llena y lo liga al guardar); si ya tiene,
      liga directa a /app/cotizaciones?id=COT-XXXX.
    - Sin alert/confirm/prompt: avisos en recuadro y preguntas en ventana dentro de la pantalla.
+   - levantamientos-sembrado-v1: los PDF se abren en el visor interactivo «Sembrado en plano» (../sembrado/Sembrado.jsx,
+     se carga aparte solo al abrirlo): PDF.js con zoom/paneo, sembrado de equipos, trazos, resumen y PDF sembrado al NAS.
+     En la lista de archivos, cada PDF trae «Sembrar» y la marca de cuántos equipos/trazos tiene.
    Servidor: modules/levantamientos.js (api lev*, POST /subir/levantamiento/:id, GET /descargar/levantamiento/:id/:archivo). */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, urlConToken } from '../api';
 import './Levantamientos.css';
 import { BotonMenu } from '../shell';
+
+const Sembrado = lazy(() => import('../sembrado/Sembrado'));   /* levantamientos-sembrado-v1: PDF.js solo se baja al abrir un plano */
 
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const msg = (e) => (e && e.message ? e.message : String(e || 'Error'));
@@ -57,6 +62,7 @@ const I = {
   subir: <path d="M12 16V5M7 10l5-5 5 5M5 20h14" />,
   ojo: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+  pin: <><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></>,
 };
 const Svg = ({ n }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>;
 const esOtro = (a) => !['imagen', 'pdf', 'plano'].includes(a.tipo);
@@ -78,6 +84,7 @@ export default function Levantamientos() {
   const [form, setForm] = useState(null);         /* { modo:'alta'|'editar', d, err, guardando } */
   const [pregunta, setPregunta] = useState(null); /* { texto, si, peligro, accion } */
   const [visor, setVisor] = useState(null);       /* { lista, i } */
+  const [plano, setPlano] = useState(null);       /* { a, modo } PDF abierto en Sembrado en plano */
   const [pestArch, setPestArch] = useState('todo');
   const [subidas, setSubidas] = useState([]);
   const [encima, setEncima] = useState(false);
@@ -301,7 +308,7 @@ export default function Levantamientos() {
   }
   function abrirArchivo(a) {
     if (a.tipo === 'imagen' && a.enLinea) { setVisor({ lista: fotos.filter((x) => x.enLinea), i: Math.max(0, fotos.filter((x) => x.enLinea).findIndex((x) => x.nombre === a.nombre)) }); return; }
-    if (a.tipo === 'pdf') { setVisor({ lista: [a], i: 0, pdf: true }); return; }
+    if (a.tipo === 'pdf') { setPlano({ a, modo: 'mover' }); return; }
     window.location.href = urlBajar(a);
   }
   /* teclado del visor */
@@ -397,6 +404,13 @@ export default function Levantamientos() {
         </div>
       )}
       {visor && Visor()}
+      {plano && Fl && (
+        <Suspense fallback={<div className="capa"><div className="caja"><div className="giro" /><p>Abriendo el plano…</p></div></div>}>
+          <Sembrado lev={Fl.lev} archivo={plano.a} urlPdf={urlVer(plano.a)} urlDescarga={urlBajar(plano.a)} puedeEditar={!!P.subir} modoInicial={plano.modo}
+            onArchivos={(lista) => { if (Array.isArray(lista)) setF((x) => (x && x.lev.id === Fl.lev.id ? { ...x, archivos: lista } : x)); }}
+            onCerrar={() => { const id = Fl.lev.id; setPlano(null); api('levDetalle', TOKEN, id).then((r) => { if (selRef.current === id) alDetalle(r); }).catch(() => {}); }} />
+        </Suspense>
+      )}
       {toast && <div className={'levToast' + (toast.mal ? ' mal' : '')} onClick={() => setToast(null)} role="status">{toast.contenido}</div>}
       {capa && <div className="capa"><div className="caja"><div className="giro" /><p>{capa}</p></div></div>}
     </div>
@@ -645,14 +659,17 @@ export default function Levantamientos() {
       );
     }
     const ver = a.tipo === 'pdf' || (a.tipo === 'imagen' && a.enLinea);
+    const sem = a.tipo === 'pdf' && F.sembrados ? F.sembrados[a.nombre] : null;
     return (
       <li className="archivo" key={a.nombre}>
         <span className={'ext ' + a.tipo} title={a.tipo === 'plano' ? 'Plano (se descarga para abrirlo en AutoCAD)' : a.tipo}>{a.ext || '?'}</span>
         <div className="info">
           <div className="nom">{ver ? <button type="button" onClick={() => abrirArchivo(a)}>{a.nombre}</button> : a.nombre}</div>
-          <div className="det">{tam(a.tamano)}<span className="ocultaMini"> · {fechaMs(a.fechaMs)}</span>{a.tipo === 'plano' ? ' · plano' : ''}</div>
+          <div className="det">{tam(a.tamano)}<span className="ocultaMini"> · {fechaMs(a.fechaMs)}</span>{a.tipo === 'plano' ? ' · plano' : ''}
+            {sem && (sem.equipos || sem.trazos) ? <span className="semMarca" title={'Sembrado guardado ' + (sem.actualizado || '')}>📍 {sem.equipos} equipo{sem.equipos === 1 ? '' : 's'}{sem.trazos ? ' · ' + sem.trazos + ' trazo' + (sem.trazos === 1 ? '' : 's') : ''}</span> : null}</div>
         </div>
         <div className="ops">
+          {a.tipo === 'pdf' && <button type="button" className="btn sec mini semBtn" title="Sembrar equipos y trazos en el plano" onClick={() => setPlano({ a, modo: P.subir ? 'sembrar' : 'mover' })}><Svg n="pin" /><span className="ocultaMini">Sembrar</span></button>}
           {ver && <button type="button" className="btnIc" title={a.tipo === 'pdf' ? 'Ver PDF' : 'Ver foto'} onClick={() => abrirArchivo(a)} aria-label="Ver"><Svg n="ojo" /></button>}
           <a className="btnIc" href={urlBajar(a)} title="Descargar" aria-label="Descargar" download><Svg n="bajar" /></a>
           {P.borrar && <button type="button" className="btnIc rojo" title="Borrar del NAS" aria-label="Borrar" onClick={() => setBorrar(a.nombre)}><Svg n="borra" /></button>}

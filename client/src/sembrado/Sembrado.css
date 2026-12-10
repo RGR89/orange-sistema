@@ -1,0 +1,202 @@
+/* ═══════ Sembrado en plano PDF (levantamientos-sembrado-v1) ═══════
+   Pantalla completa encima de Levantamientos. Usa las variables de .lev (claro / oscuro) con respaldo propio.
+   Hecho para iPad: botones de 40 px o más, sin depender de :hover, touch-action:none en el plano y panel abajo en vertical. */
+.sv{
+  --sv-sup:var(--sup,#fff); --sv-sup2:var(--sup-2,#fafbfc); --sv-linea:var(--linea,#e6e9ed); --sv-texto:var(--texto,#16191c);
+  --sv-texto2:var(--texto-2,#5f6672); --sv-texto3:var(--texto-3,#8b929c); --sv-nar:var(--naranja,#F98419); --sv-fondo:#e3e7ec;
+  position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;background:var(--sv-sup);color:var(--sv-texto);
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.4;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none
+}
+html[data-tema="oscuro"] .sv{--sv-fondo:#07090d}
+.sv *{box-sizing:border-box}
+.sv .svI{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* ── barra ── */
+.sv .svBarra{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--sv-linea);background:var(--sv-sup);flex-wrap:wrap;
+  padding-top:max(8px,env(safe-area-inset-top));position:relative;z-index:5}
+.sv .svTit{min-width:0;flex:1 1 140px}
+.sv .svTit .n{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .svTit .s{font-size:11px;color:var(--sv-texto2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .svBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;height:40px;padding:0 10px;border-radius:9px;
+  border:1px solid var(--sv-linea);background:var(--sv-sup);color:var(--sv-texto);font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap;
+  text-decoration:none;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.sv .svBtn:disabled{opacity:.4;cursor:not-allowed}
+.sv .svBtn:not(:disabled):active{transform:translateY(1px)}
+@media (hover:hover){ .sv .svBtn:not(:disabled):hover{border-color:rgba(249,132,25,.5);background:rgba(249,132,25,.08)} }
+.sv .svBtn.on{background:rgba(249,132,25,.12);border-color:rgba(249,132,25,.55);color:#c2560a}
+html[data-tema="oscuro"] .sv .svBtn.on{color:#ffa94d}
+.sv .svBtn.pri{background:var(--sv-nar);border-color:var(--sv-nar);color:#fff;box-shadow:0 4px 12px rgba(249,132,25,.28)}
+@media (hover:hover){ .sv .svBtn.pri:not(:disabled):hover{background:#E0710B;border-color:#E0710B;color:#fff} }
+.sv .svBtn.peligro{color:#dc2626;border-color:rgba(220,38,38,.4)}
+.sv .svBtn.txt{height:36px;padding:0 12px}
+.sv .svGrupo{display:flex;gap:4px}
+.sv .svPct{min-width:58px;height:40px;border:1px solid var(--sv-linea);border-radius:9px;background:var(--sv-sup2);color:var(--sv-texto);font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+.sv .svModos{display:flex;background:var(--sv-sup2);border:1px solid var(--sv-linea);border-radius:11px;padding:3px;gap:2px}
+.sv .svModos button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border:none;border-radius:8px;background:transparent;color:var(--sv-texto2);
+  font:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
+.sv .svModos button.on{background:var(--sv-nar);color:#fff;box-shadow:0 3px 10px rgba(249,132,25,.3)}
+.sv .svModos button:disabled{opacity:.35;cursor:not-allowed}
+.sv .svDer{display:flex;gap:6px;align-items:center;margin-left:auto}
+.sv .svEstado{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 11px;border-radius:9px;border:1px solid var(--sv-linea);background:var(--sv-sup);
+  font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--sv-texto2)}
+.sv .svEstado.ok{color:#16a34a;border-color:rgba(22,163,74,.35)}
+.sv .svEstado.pend{color:#d97706;border-color:rgba(217,119,6,.4)}
+.sv .svEstado.mal{color:#dc2626;border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.06)}
+.sv .svEstado .svI{width:16px;height:16px}
+.sv .svMenuCaja{position:relative}
+.sv .svMenu{position:absolute;right:0;top:46px;min-width:270px;background:var(--sv-sup);border:1px solid var(--sv-linea);border-radius:12px;padding:6px;
+  box-shadow:0 14px 40px rgba(0,0,0,.18);z-index:20}
+.sv .svMenu button,.sv .svMenu a{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:none;border-radius:8px;background:transparent;
+  color:var(--sv-texto);font:inherit;font-weight:600;font-size:13px;text-align:left;cursor:pointer;text-decoration:none}
+.sv .svMenu button:active,.sv .svMenu a:active{background:rgba(249,132,25,.12)}
+@media (hover:hover){ .sv .svMenu button:hover,.sv .svMenu a:hover{background:rgba(249,132,25,.1)} }
+.sv .svMenu .nota{font-size:11px;color:var(--sv-texto3);padding:6px 12px 4px;border-top:1px solid var(--sv-linea);margin-top:4px}
+
+.sv .svConflicto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(220,38,38,.08);border-bottom:1px solid rgba(220,38,38,.3);
+  color:var(--sv-texto);font-size:12.5px}
+.sv .svConflicto span{flex:1 1 300px}
+
+/* ── cuerpo: plano + panel ── */
+.sv .svCuerpo{flex:1;min-height:0;display:flex;position:relative}
+.sv .svVista{flex:1;min-width:0;position:relative;overflow:hidden;background:var(--sv-fondo);touch-action:none;cursor:grab}
+.sv .svVista.m-sembrar,.sv .svVista.m-trazar{cursor:crosshair}
+.sv .svHoja{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;box-shadow:0 6px 30px rgba(0,0,0,.25)}
+.sv .svLienzo{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sv .svDetalle{position:absolute;display:none}
+.sv .svCapa{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sv .svCapa .eq,.sv .svCapa .tr .hit,.sv .svCapa .lab{cursor:pointer}
+.sv .svCapa .tr polyline:not(.hit){pointer-events:none}
+.sv .svCapa .tr .hit{pointer-events:stroke}
+.sv .svCapa .cono,.sv .svCapa .borrador{pointer-events:none}
+.sv .svCapa.trazando .eq,.sv .svCapa.trazando .tr,.sv .svCapa.trazando .lab{pointer-events:none}
+.sv .svCapa [data-asa],.sv .svCapa .vert{cursor:move}
+.sv .svCapa .asa line{pointer-events:none}
+.sv .svCapa text{-webkit-user-select:none;user-select:none}
+
+.sv .svPista{position:absolute;left:12px;top:12px;max-width:min(560px,calc(100% - 24px));padding:7px 12px;border-radius:10px;font-size:12px;
+  background:rgba(255,255,255,.92);color:#2c3138;border:1px solid rgba(0,0,0,.08);box-shadow:0 3px 12px rgba(0,0,0,.1);pointer-events:none}
+html[data-tema="oscuro"] .sv .svPista{background:rgba(22,27,34,.92);color:#dfe4ea;border-color:rgba(255,255,255,.08)}
+.sv .svFlota,.sv .svPaginas{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+  padding:6px 8px 6px 14px;border-radius:14px;background:var(--sv-sup);border:1px solid var(--sv-linea);box-shadow:0 8px 26px rgba(0,0,0,.2);font-weight:700;font-size:12.5px;white-space:nowrap}
+.sv .svPaginas{padding:6px}
+.sv .svPaginas span{padding:0 6px}
+.sv .svCarga{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;color:var(--sv-texto2);
+  font-size:13px;padding:20px;background:var(--sv-fondo)}
+.sv .svCarga b{color:var(--sv-texto);font-size:14px}
+.sv .svGiro{width:34px;height:34px;border-radius:50%;border:3px solid rgba(249,132,25,.25);border-top-color:var(--sv-nar);animation:svGira .8s linear infinite}
+@keyframes svGira{to{transform:rotate(360deg)}}
+
+.sv .svPanel{width:310px;flex-shrink:0;border-left:1px solid var(--sv-linea);background:var(--sv-sup);display:flex;flex-direction:column;min-height:0}
+.sv .svTabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--sv-linea)}
+.sv .svTabs button{flex:1;height:36px;border:none;border-radius:8px;background:transparent;color:var(--sv-texto2);font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.sv .svTabs button.on{background:rgba(249,132,25,.12);color:#c2560a}
+html[data-tema="oscuro"] .sv .svTabs button.on{color:#ffa94d}
+.sv .svTabs i,.sv .discCab i,.sv .eqBtn i,.sv .svCapaBtn i,.sv .rCab i{font-style:normal;font-size:10.5px;font-weight:800;min-width:20px;height:18px;padding:0 6px;border-radius:9px;
+  background:var(--c,var(--sv-nar));color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.sv .svPanelCuerpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 18px;-webkit-user-select:text;user-select:text}
+.sv .svAviso{font-size:12px;padding:9px 11px;border-radius:9px;background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.3);margin-bottom:8px}
+.sv .tip{font-size:11.5px;color:var(--sv-texto3);margin:8px 2px}
+
+/* paleta */
+.sv .disc{margin-bottom:6px}
+.sv .discCab{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:0 6px;border:none;background:transparent;color:var(--sv-texto);font:inherit;
+  font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;text-align:left}
+.sv .punto{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
+.sv .chev{margin-left:auto;display:inline-flex;transition:transform .15s ease;color:var(--sv-texto3)}
+.sv .chev.ab{transform:rotate(90deg)}
+.sv .discCab i{margin-left:2px}
+.sv .eqs,.sv .trz{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 2px 6px}
+.sv .trz{grid-template-columns:1fr}
+.sv .eqBtn{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;border-radius:10px;border:1px solid var(--sv-linea);background:var(--sv-sup2);
+  color:var(--sv-texto);font:inherit;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer;position:relative;line-height:1.2}
+.sv .eqBtn .nom{flex:1;min-width:0}
+.sv .eqBtn i{position:absolute;top:-6px;right:-4px;--c:var(--sv-nar)}
+.sv .eqBtn.on{border-color:var(--c,var(--sv-nar));box-shadow:0 0 0 2px var(--c,var(--sv-nar)) inset;background:rgba(249,132,25,.07)}
+.sv .disc .eqBtn.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c) inset}
+.sv .eqBtn:disabled{opacity:.55;cursor:not-allowed}
+.sv .svIco{flex-shrink:0;display:block}
+.sv .muestra{width:30px;height:10px;border-radius:6px;flex-shrink:0;display:inline-block}
+.sv .muestra.canal{background:var(--c);opacity:.45;height:12px}
+.sv .muestra.ranura{height:4px;border-radius:0;background:repeating-linear-gradient(90deg,var(--c) 0 7px,transparent 7px 11px)}
+.sv .svOpc{border:1px dashed var(--sv-linea);border-radius:10px;padding:8px;margin-top:2px}
+
+/* filas de controles */
+.sv .fila{display:flex;align-items:center;gap:8px;margin:7px 0;min-height:36px}
+.sv .fila.col{flex-direction:column;align-items:stretch}
+.sv .fila label{font-size:11px;font-weight:700;color:var(--sv-texto2);min-width:58px;text-transform:uppercase;letter-spacing:.02em}
+.sv .fila input[type=range]{flex:1;min-width:60px;accent-color:var(--sv-nar);height:32px}
+.sv .fila .val{font-size:11.5px;font-weight:700;min-width:38px;text-align:right;color:var(--sv-texto2)}
+.sv .seg{display:flex;flex:1;background:var(--sv-sup2);border:1px solid var(--sv-linea);border-radius:9px;padding:2px;gap:2px}
+.sv .seg button{flex:1;height:32px;border:none;border-radius:7px;background:transparent;color:var(--sv-texto2);font:inherit;font-weight:700;font-size:11.5px;cursor:pointer}
+.sv .seg button.on{background:var(--sv-sup);color:var(--sv-texto);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.sv .colores{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.sv .colores button{width:28px;height:28px;border-radius:50%;border:2px solid var(--sv-sup);box-shadow:0 0 0 1px var(--sv-linea);cursor:pointer}
+.sv .colores button.on{box-shadow:0 0 0 2px var(--sv-texto)}
+.sv textarea{width:100%;font:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1px solid var(--sv-linea);background:var(--sv-sup2);color:var(--sv-texto);
+  resize:vertical;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.sv textarea:focus{outline:none;border-color:var(--sv-nar);box-shadow:0 0 0 3px rgba(249,132,25,.18)}
+
+/* propiedades del elemento elegido */
+.sv .svProp{margin:0 0 10px;padding:10px;border-radius:12px;border:1px solid var(--sv-linea);border-left:4px solid var(--c);background:var(--sv-sup2)}
+.sv .svProp .cab{display:flex;align-items:center;gap:10px}
+.sv .svProp .cab .crece{flex:1;min-width:0;display:flex;flex-direction:column}
+.sv .svProp .cab b{font-size:14px}
+.sv .svProp .cab span{font-size:11.5px;color:var(--sv-texto2)}
+.sv .svProp .acc{display:flex;align-items:center;gap:8px;margin-top:4px}
+.sv .svProp .acc .tip{flex:1;margin:0}
+
+/* capas */
+.sv .svCapas .acc2{display:flex;gap:6px;margin-bottom:8px}
+.sv .svCapaBtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;margin-bottom:5px;border-radius:10px;border:1px solid var(--sv-linea);
+  background:var(--sv-sup2);color:var(--sv-texto3);font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;text-align:left}
+.sv .svCapaBtn.on{color:var(--sv-texto)}
+.sv .svCapaBtn:not(.on) .punto{opacity:.3}
+.sv .svCapaBtn .nom{flex:1}
+.sv .svCapaBtn:not(.on) i{background:var(--sv-texto3)}
+.sv .fila.tam{margin-top:14px}
+.sv .fila.tam label{min-width:auto}
+
+/* resumen */
+.sv .totales{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.sv .totales div{border:1px solid var(--sv-linea);border-radius:10px;padding:8px;text-align:center;background:var(--sv-sup2)}
+.sv .totales b{display:block;font-size:20px;font-weight:800;color:var(--sv-nar);line-height:1.1}
+.sv .totales span{font-size:10.5px;color:var(--sv-texto2);font-weight:600}
+.sv .rDisc,.sv .rNotas{margin-bottom:10px}
+.sv .rCab{display:flex;align-items:center;gap:8px;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.02em;padding:4px 2px;color:var(--sv-texto)}
+.sv .rCab i{margin-left:auto}
+.sv .rFila{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid var(--sv-linea);font-size:12.5px}
+.sv .rFila .nom{flex:1}
+.sv .rFila .pre{font-size:10.5px;color:var(--sv-texto3);font-weight:700}
+.sv .rFila b{min-width:26px;text-align:right}
+.sv .rNota{display:flex;gap:8px;align-items:baseline;width:100%;padding:8px 6px;border:none;border-bottom:1px solid var(--sv-linea);background:transparent;color:var(--sv-texto);
+  font:inherit;font-size:12px;text-align:left;cursor:pointer;flex-wrap:wrap}
+.sv .rNota span{flex:1;min-width:120px}
+.sv .rNota em{font-size:10.5px;color:var(--sv-texto3);font-style:normal}
+
+/* avisos y ventana */
+.sv .svToast{position:fixed;left:50%;bottom:max(72px,calc(env(safe-area-inset-bottom) + 60px));transform:translateX(-50%);z-index:30;max-width:min(520px,calc(100% - 24px));
+  padding:10px 16px;border-radius:12px;background:#16191c;color:#fff;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}
+.sv .svToast.mal{background:#b91c1c}
+.sv .svVelo{position:fixed;inset:0;z-index:40;background:rgba(6,8,11,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sv .svVentana{background:var(--sv-sup);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.sv .svVentana .pie{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+/* ── iPad vertical y pantallas angostas: panel abajo ── */
+@media (max-width:899px), (orientation:portrait) and (max-width:1100px){
+  .sv .svCuerpo{flex-direction:column}
+  .sv .svPanel{width:auto;height:min(42vh,420px);border-left:none;border-top:1px solid var(--sv-linea);padding-bottom:env(safe-area-inset-bottom)}
+  .sv .eqs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media (max-width:1180px){
+  .sv .svModos button span{display:none}
+  .sv .svModos button{padding:0 12px}
+}
+@media (max-width:760px){
+  .sv .svBarra{gap:6px}
+  .sv .svTit{flex-basis:100%;order:-1}
+  .sv .svEstado span,.sv .svBtn .rot{display:none}
+  .sv .svZoom .svPct{min-width:50px}
+  .sv .svPista{font-size:11px}
+}

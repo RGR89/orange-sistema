@@ -151,6 +151,7 @@ function crearIndices() {
   CREATE INDEX IF NOT EXISTS ix_lev_asignado      ON levantamientos(asignado_a);
   CREATE INDEX IF NOT EXISTS ix_lev_cotizacion    ON levantamientos(cotizacion_id);
   CREATE INDEX IF NOT EXISTS ix_levbit_lev        ON levantamiento_bitacora(id_levantamiento);
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_levsem_arch ON levantamiento_sembrados(id_levantamiento, archivo);
     `);
   } catch (e) {
     console.log('Aviso: no se pudieron crear algunos índices: ' + e.message);
@@ -315,6 +316,14 @@ function init() {
   /* Bitácora del levantamiento: notas de campo y cambios (estatus, responsable, archivos). Solo se agrega. */
   CREATE TABLE IF NOT EXISTS levantamiento_bitacora(
     id INTEGER PRIMARY KEY AUTOINCREMENT, id_levantamiento TEXT, fecha TEXT, id_personal TEXT, tipo TEXT, texto TEXT);
+
+  /* Sembrado en plano (levantamientos-sembrado-v1): equipos y trazos dibujados sobre un PDF de la subcarpeta Levantamiento.
+     Una fila por levantamiento + nombre del PDF. datos = JSON con coordenadas normalizadas (0 a 1) por página.
+     version sube en cada guardado (para no pisar lo que otro guardó); equipos/trazos son el conteo para la ficha. */
+  CREATE TABLE IF NOT EXISTS levantamiento_sembrados(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, id_levantamiento TEXT NOT NULL, archivo TEXT NOT NULL, datos TEXT,
+    version INTEGER DEFAULT 0, equipos INTEGER DEFAULT 0, trazos INTEGER DEFAULT 0,
+    creado TEXT, actualizado TEXT, actualizado_por TEXT);
 
   `);
 }

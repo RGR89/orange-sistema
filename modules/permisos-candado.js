@@ -206,6 +206,8 @@ module.exports = function cargar(ctx) {
     levEliminarArchivo: { m: ['levantamientos'], a: 'editar' },
     levNasOpciones: { m: ['levantamientos'], a: 'editar' },
     levCrearCarpeta: { m: ['levantamientos'], a: 'editar' },
+    levSembradoLeer: { m: ['levantamientos'], a: 'ver' },        /* levantamientos-sembrado-v1 */
+    levSembradoGuardar: { m: ['levantamientos'], a: 'ver' },     /* el módulo exige Editar o ser el responsable asignado */
     levParaCotizacion: { m: ['cotizacion'], a: 'editar' }
   };
   /* Nunca se revisan aquí (mantienen su guardia): sesión, contraseña propia, Fase 1 de Personal y las de este candado. */
@@ -355,6 +357,8 @@ module.exports = function cargar(ctx) {
     levEliminarArchivo: 'Borrar un archivo del levantamiento en el NAS',
     levNasOpciones: 'Ver qué carpeta del NAS le toca a un levantamiento',
     levCrearCarpeta: 'Crear la carpeta del levantamiento en el NAS',
+    levSembradoLeer: 'Abrir el sembrado de un plano PDF del levantamiento',
+    levSembradoGuardar: 'Guardar el sembrado de equipos y trazos sobre un plano PDF',
     levParaCotizacion: 'Llenar una cotización con los datos de un levantamiento',
     polizaReportes: 'Ver los reportes de una póliza',
     polizaMarcarReporte: 'Marcar un reporte como cubierto por póliza',
