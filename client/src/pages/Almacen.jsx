@@ -18,6 +18,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Almacen.css';
 import { BotonMenu } from '../shell';
+import ImportarCatalogo from './ImportarCatalogo';   /* importar-catalogo-v1 */
+import './ImportarCatalogo.css';
 
 const fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
@@ -279,6 +281,7 @@ export default function Almacen() {
   const [mOpen, setMOpen] = useState(false);
   const [mf, setMf] = useState({ cat: '', pct: '', solo: true, concosto: false });
   const [mBusy, setMBusy] = useState(false);
+  const [impOpen, setImpOpen] = useState(false);   /* importar-catalogo-v1 */
 
   /* ═══════ Arranque ═══════ */
   const pedido = useRef(null);
@@ -820,6 +823,7 @@ export default function Almacen() {
 
         <div className={'sheet' + (catOpen ? ' show' : '')}>
           <div className="shd"><span className="t">Catálogo</span><div style={{ display: 'flex', gap: 8 }}>
+            <button className="add" type="button" onClick={() => setImpOpen(true)} title="Carga masiva de listas de precios (.xlsx / .csv)">Importar Excel</button>
             <button className="add" type="button" onClick={abrirMargen}>% Utilidad</button>
             <button className="add" type="button" onClick={() => nuevoProducto()}>＋ Nuevo</button>
             <button className="x" type="button" onClick={cerrarCatalogo}>✕</button>
@@ -909,6 +913,13 @@ export default function Almacen() {
         <div className={'toast' + (toastVer ? ' show' : '')}>{toastTxt}</div>
 
         {vinc && ventanaVinc()}
+
+        {impOpen && (
+          <ImportarCatalogo token={TOKEN} unidades={UNIS}
+            proveedores={Array.from(new Set(['SYSCOM'].concat(PRODL.map((p) => p.proveedor).filter(Boolean)))).sort()}
+            onCerrar={() => setImpOpen(false)}
+            onImportado={(lista) => { if (Array.isArray(lista)) setProd(lista); }} />
+        )}
 
         {pregunta && (
           <div className="ovVinc preg" onClick={(e) => { if (e.target === e.currentTarget) responde(null); }}>

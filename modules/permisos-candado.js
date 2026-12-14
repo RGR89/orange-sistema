@@ -10,7 +10,7 @@ module.exports = function cargar(ctx) {
   const { api, _permAls, RUTAS, _usrEsAdmin, _usrExigeAdmin, PERM_MODULOS, PERM_ESPECIALES, PERM_CLAVES,
     _permDeriva, _permLee } = ctx;
   Object.assign(ctx, { _permSinMapa, _permRutaDescarga, _permRevisaDescarga, _permPaginaDoc, _dsCookie,
-    _dsAbsoluta, _permRevisaSubida });   /* funciones (declaradas abajo) */
+    _dsAbsoluta, _permRevisaSubida, _permExigeSiempre });   /* funciones (declaradas abajo) */
 
   /* ═══ permisos-fase2-v1: Fase 2 de Permisos — candado en el servidor por módulo y acción (aplicar-permisos-fase2.js) ═══
      Cada api.* que llama una pantalla hereda los módulos de esas pantallas (PERM_FN). Leer pide Ver (1) en alguno de
@@ -98,6 +98,8 @@ module.exports = function cargar(ctx) {
     crearProducto: { m: ['almacen', 'cotizacion'], a: 'editar' },
     actualizarProducto: { m: ['almacen'], a: 'editar' },
     aplicarMargen: { m: ['almacen'], a: 'editar' },
+    materialesPrevisualizarImport: { m: ['almacen'], a: 'editar', e: 'costos' },   /* importar-catalogo-v1 */
+    materialesImportarMasivo: { m: ['almacen'], a: 'editar', e: 'costos' },
     eliminarProducto: { m: ['almacen'], a: 'editar' },
     agregarCategoria: { m: ['almacen'], a: 'editar' },
     agregarUnidad: { m: ['almacen'], a: 'editar' },
@@ -236,6 +238,8 @@ module.exports = function cargar(ctx) {
     crearProducto: 'Dar de alta un material',
     actualizarProducto: 'Guardar cambios de un material',
     aplicarMargen: 'Aplicar margen a los precios del catálogo',
+    materialesPrevisualizarImport: 'Revisar una lista de precios en Excel antes de importarla',
+    materialesImportarMasivo: 'Importar una lista de precios en Excel al catálogo',
     eliminarProducto: 'Borrar un material',
     agregarCategoria: 'Agregar una categoría',
     agregarUnidad: 'Agregar una unidad',
@@ -486,6 +490,16 @@ module.exports = function cargar(ctx) {
       if (cfg.modo === 'bloqueo') fallo = ev.msg;
     } catch (e) { console.error('[permisos-fase2]', fn, e.message); }
     if (fallo) throw new Error(fallo);
+  }
+  /* importar-catalogo-v1: para lo que escribe en masa (carga de listas de precios) el permiso se exige SIEMPRE,
+     también con el candado en modo registro. Sin permisos_v2 todavía: misma regla que la migración (Almacén). */
+  function _permExigeSiempre(u, fn) {
+    const info = Object.prototype.hasOwnProperty.call(PERM_FN, fn) ? PERM_FN[fn] : null;
+    if (!u || !u.id) throw new Error('Sesión no válida.');
+    if (!info) return;
+    const ev = _permEvalua(u, info);
+    if (ev.sinV2) { if (u.accesos && u.accesos.almacen) return; throw new Error('No tienes permiso para editar el catálogo.'); }
+    if (!ev.ok) throw new Error(ev.msg);
   }
   /* Funciones que no están en el mapa (ninguna pantalla las llama): se anotan, nunca se bloquean. */
   function _permSinMapa(fn, token, pantalla) {

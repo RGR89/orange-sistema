@@ -339,7 +339,8 @@ const COLUMNAS_ESPERADAS = {
   cobranza:   [['periodo', 'TEXT']],
   materiales: [['tipo_almacen', 'TEXT'], ['id_cliente', 'TEXT'], ['id_ubicacion', 'TEXT'],
                ['precio_venta', 'REAL'], ['costo', 'REAL'], ['clave_sat', 'TEXT'],
-               ['requiere_serie', 'TEXT'], ['tipo_default', 'TEXT'], ['margen_pct', 'REAL'], ['es_servicio', 'INTEGER DEFAULT 0']],
+               ['requiere_serie', 'TEXT'], ['tipo_default', 'TEXT'], ['margen_pct', 'REAL'], ['es_servicio', 'INTEGER DEFAULT 0'],
+               ['proveedor', 'TEXT']],   /* importar-catalogo-v1: proveedor de la lista de precios importada */
   entradas:   [['tipo_entrada', 'TEXT'], ['id_cotizacion', 'TEXT'], ['estado_reserva', 'TEXT'],
                ['costo', 'REAL'], ['id_proyecto', 'TEXT'],
                ['anulada', 'INTEGER DEFAULT 0'], ['anulada_por', 'TEXT'], ['anulada_fecha', 'TEXT'], ['motivo_anulacion', 'TEXT']],
