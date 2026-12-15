@@ -44,6 +44,15 @@ function up(e) {
 const nn = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\./g, '')
   .replace(/[^A-Z0-9]+/g, ' ').trim().replace(/( (SAPI DE CV|SA DE CV|S DE RL DE CV|S DE RL|SAS|SA|AC|SC|SRL))+$/, '').replace(/ /g, '');
 
+/* facturacion-f1: revisión rápida de datos fiscales antes de mandar (devuelve [campo, mensaje] o null) */
+function fiscalMal(d) {
+  const rfc = String(d.rfc || '').toUpperCase().replace(/[\s-]/g, '');
+  if (rfc && !/^[A-ZÑ&]{3,4}\d{6}[A-Z\d]{3}$/.test(rfc)) return ['rfc', 'El RFC no tiene formato válido (12 caracteres persona moral, 13 persona física).'];
+  if (d.cp_fiscal && !/^\d{5}$/.test(d.cp_fiscal)) return ['cp_fiscal', 'El código postal fiscal debe tener 5 dígitos.'];
+  if (d.correo_facturacion && !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(d.correo_facturacion)) return ['correo_facturacion', 'El correo de facturación no es válido.'];
+  return null;
+}
+
 const activo = (r) => (r.estatus || 'Activo') === 'Activo';
 const PERM_NIV = ['Sin acceso', 'Ver', 'Editar'];
 
@@ -72,6 +81,8 @@ export default function Catalogo({ CFG }) {
   const [q, setQ] = useState('');
   const [YO, setYo] = useState(null);
   const [cargado, setCargado] = useState(false);
+  /* facturacion-f1: catálogos del SAT y si puede editar datos fiscales (vienen con getDatosClientes) */
+  const [FISCAL, setFiscal] = useState(null);
 
   const [capa, setCapa] = useState('Cargando…');
   const [falla, setFalla] = useState('');
@@ -105,6 +116,7 @@ export default function Catalogo({ CFG }) {
         const L = (d && d[CFG.coleccion]) || [];
         setLista(L);
         setDirs((d && d.direcciones) || {});
+        setFiscal((d && d.fiscal) || null);
         if (!(elegidoRef.current && reg(elegidoRef.current, L))) { elegidoRef.current = ''; setElegido(''); }
         setFichaMsg(null); setQuitaDir('');
         setPerm((p) => ({ ...p, vivo: false }));
@@ -173,7 +185,7 @@ export default function Catalogo({ CFG }) {
     return LISTA.filter((r) => {
       if (!pasaFiltro(r)) return false;
       if (!qq) return true;
-      return sa([r.id, r.nombre, r.tipo, r.rol, r.nivel, r.usuario, r.contacto, r.telefono, r.correo]
+      return sa([r.id, r.nombre, r.tipo, r.rol, r.nivel, r.usuario, r.contacto, r.telefono, r.correo, r.rfc, r.razon_social]
         .filter(Boolean).join(' ')).indexOf(qq) >= 0;
     });
   }
@@ -336,8 +348,12 @@ export default function Catalogo({ CFG }) {
       const c = f.CAMPOS[i];
       const v = String(f.val[c.k] == null ? '' : f.val[c.k]).trim();
       if (c.req && !v) { errorForma(c.et + ' es obligatorio.'); const el = document.getElementById('f-' + c.k); if (el) el.focus(); return; }
+      if (c.fiscal && !(FISCAL && FISCAL.puedeEditar)) continue;   /* facturacion-f1: sin permiso no se mandan */
       d[c.k] = v;
     }
+    /* facturacion-f1: revisión rápida (el servidor revisa todo de nuevo) */
+    const malFiscal = fiscalMal(d);
+    if (malFiscal) { errorForma(malFiscal[1]); const el = document.getElementById('f-' + malFiscal[0]); if (el) el.focus(); return; }
     if (!EDITANDO && esPersonal && !d.contrasena) { errorForma('La contraseña es obligatoria para dar de alta.'); return; }
     /* Al editar sin escribir contraseña no se manda el campo: mandarlo vacío
        haría que el servidor la reescribiera en blanco. */
@@ -456,6 +472,36 @@ export default function Catalogo({ CFG }) {
   const arr = visibles();
   const bajada = !cargado ? 'Cargando…' : (arr.length === LISTA.length ? LISTA.length + ' registro(s)' : arr.length + ' de ' + LISTA.length);
 
+  /* facturacion-f1: datos fiscales en la ficha */
+  function etCatalogo(cat, v) {
+    const L = (FISCAL && FISCAL[cat]) || [];
+    const x = L.filter((o) => o.c === v)[0];
+    return x ? (x.c + ' · ' + x.t) : v;
+  }
+  function fichaFiscal(r) {
+    const cs = CFG.campos.filter((c) => c.fiscal);
+    if (!cs.length) return null;
+    const listos = r.rfc && r.razon_social && r.regimen_fiscal && r.cp_fiscal;
+    const alguno = cs.some((c) => c.k !== 'uso_cfdi' && r[c.k]);   /* uso_cfdi trae G03 por omisión */
+    return (<>
+      <div className="subtitulo">Datos fiscales
+        {listos ? <span className="pill ok" style={{ textTransform: 'none', letterSpacing: 0 }}>listos para facturar</span>
+          : alguno ? <span className="pill ojo" style={{ textTransform: 'none', letterSpacing: 0 }}>incompletos</span> : null}</div>
+      {alguno ? (<dl className="desglose" style={{ borderTop: 0, paddingTop: 0 }}>
+        {cs.map((c) => {
+          const v = r[c.k];
+          let dd;
+          if (!v) dd = <dd className="apagado">sin capturar</dd>;
+          else if (c.catalogo) dd = <dd>{etCatalogo(c.catalogo, v)}</dd>;
+          else if (c.tipo === 'email') dd = <dd><a href={'mailto:' + v}>{v}</a></dd>;
+          else dd = <dd>{v}</dd>;
+          return <Fragment key={c.k}><dt>{c.et}</dt>{dd}</Fragment>;
+        })}
+      </dl>) : (<div style={{ padding: '0 18px 14px', fontSize: 12.5, color: 'var(--texto-3)' }}>
+        Sin datos fiscales. Captúralos con «Editar» para poder facturarle.</div>)}
+    </>);
+  }
+
   function ficha() {
     const r = rSel;
     if (!r) {
@@ -476,7 +522,7 @@ export default function Catalogo({ CFG }) {
       </div>
 
       <dl className="desglose">
-        {CFG.campos.filter((c) => !(c.k === 'nombre' || c.k === 'tipo' || c.k === 'contrasena' || c.k === 'notas')).map((c) => {
+        {CFG.campos.filter((c) => !c.fiscal && !(c.k === 'nombre' || c.k === 'tipo' || c.k === 'contrasena' || c.k === 'notas')).map((c) => {
           const v = r[c.k];
           let dd;
           if (c.k === 'telefono' && v) dd = <dd><a href={'tel:' + String(v).replace(/[^0-9+]/g, '')}>{v}</a></dd>;
@@ -490,6 +536,8 @@ export default function Catalogo({ CFG }) {
         <div className="subtitulo">Notas</div>
         <div style={{ padding: '0 18px 14px', fontSize: 12.5, lineHeight: 1.6, color: 'var(--texto-2)', whiteSpace: 'pre-wrap' }}>{r.notas}</div>
       </> : null}
+
+      {fichaFiscal(r)}
 
       {CFG.direcciones && <>
         <div className="subtitulo">Direcciones · {ds.length}
@@ -681,13 +729,32 @@ export default function Catalogo({ CFG }) {
     f.CAMPOS.forEach((c, i) => {
       const sig = f.CAMPOS[i + 1];
       if (c.par && !grupo && sig && sig.par) grupo = [];
-      const tipo = c.opciones ? 'select' : c.largo ? 'textarea' : (c.tipo || 'text');
+      const tipo = (c.opciones || c.catalogo) ? 'select' : c.largo ? 'textarea' : (c.tipo || 'text');
       const id = 'f-' + c.k;
       const mayus = vaEnMayusculas(id, tipo);
-      const cambia = (e) => ponVal(c.k, mayus ? up(e) : e.target.value);
       const v = f.val[c.k] == null ? '' : f.val[c.k];
+      /* facturacion-f1: los datos fiscales quedan de solo lectura si no tiene Editar en Clientes ni en Facturación */
+      const soloLee = c.fiscal && !(FISCAL && FISCAL.puedeEditar);
+      const cambia = (e) => ponVal(c.k, c.numerico ? e.target.value.replace(/\D/g, '').slice(0, c.max || 99) : mayus ? up(e) : e.target.value);
+      if (c.seccion) {
+        out.push(<div className="subtitulo" key={'sec' + c.k} style={{ padding: '14px 0 2px', margin: '6px 0 0' }}>{c.seccion}</div>);
+        if (soloLee) out.push(<div className="pista" key={'secp' + c.k}>Solo lectura: para cambiarlos necesitas Editar en Clientes o en Facturación.</div>);
+      }
       let control;
-      if (c.opciones) {
+      if (c.catalogo) {
+        let L = (FISCAL && FISCAL[c.catalogo]) || [];
+        /* el régimen se filtra por el tipo de persona del RFC (12 = moral, 13 = física) */
+        const rfc = String(f.val.rfc || '').trim();
+        if (c.catalogo === 'regimenes' && /^[A-ZÑ&]{3,4}\d{6}[A-Z\d]{3}$/.test(rfc) && rfc !== 'XAXX010101000' && rfc !== 'XEXX010101000') {
+          const moral = rfc.length === 12;
+          L = L.filter((o) => (moral ? o.m : o.f) || o.c === v);
+        }
+        control = (<select id={id} ref={i === 0 ? primeroRef : undefined} value={v} onChange={cambia} disabled={soloLee || !FISCAL}>
+          <option value="">{FISCAL ? '— Sin capturar —' : 'Cargando catálogo…'}</option>
+          {v && !L.some((o) => o.c === v) && <option value={v}>{v}</option>}
+          {L.map((o) => <option key={o.c} value={o.c}>{o.c + ' · ' + o.t}</option>)}
+        </select>);
+      } else if (c.opciones) {
         if (c.k === 'perfil') {
           control = (<select id={id} ref={i === 0 ? primeroRef : undefined} value={nomsPerfil.length ? v : ''} onChange={cambia} disabled={!nomsPerfil.length}>
             {nomsPerfil.length ? nomsPerfil.map((o) => <option key={o} value={o}>{o}</option>)
@@ -703,7 +770,8 @@ export default function Catalogo({ CFG }) {
         control = <textarea id={id} ref={i === 0 ? primeroRef : undefined} value={v} onChange={cambia} />;
       } else {
         control = <input id={id} ref={i === 0 ? primeroRef : undefined} type={c.tipo || 'text'} value={v} onChange={cambia}
-          autoComplete={c.tipo === 'password' ? 'new-password' : undefined} />;
+          autoComplete={c.tipo === 'password' ? 'new-password' : c.fiscal ? 'off' : undefined} maxLength={c.max || undefined}
+          inputMode={c.numerico ? 'numeric' : undefined} readOnly={soloLee || undefined} />;
       }
       let dup = null;
       /* aplicar-clientes-duplicados: aviso mientras escribes */

@@ -210,7 +210,9 @@ module.exports = function cargar(ctx) {
     levCrearCarpeta: { m: ['levantamientos'], a: 'editar' },
     levSembradoLeer: { m: ['levantamientos'], a: 'ver' },        /* levantamientos-sembrado-v1 */
     levSembradoGuardar: { m: ['levantamientos'], a: 'ver' },     /* el módulo exige Editar o ser el responsable asignado */
-    levParaCotizacion: { m: ['cotizacion'], a: 'editar' }
+    levParaCotizacion: { m: ['cotizacion'], a: 'editar' },
+    /* ── Facturación (facturacion-f1) ── el módulo trae además su propia guardia (exigirFacturacion) */
+    facturacionEstado: { m: ['facturacion'], a: 'ver' }
   };
   /* Nunca se revisan aquí (mantienen su guardia): sesión, contraseña propia, Fase 1 de Personal y las de este candado. */
   const PERM_FN_FUERA = new Set(['iniciarSesion', 'getSesion', 'cerrarSesion', 'establecerContrasena', 'permisosCatalogo', 'guardarPermisos', 'permisosCandadoEstado', 'permisosCandadoModo', 'iaModelos']);   /* ia-modelos-auto-v1: iaModelos trae su propia guardia de administrador */
@@ -364,6 +366,7 @@ module.exports = function cargar(ctx) {
     levSembradoLeer: 'Abrir el sembrado de un plano PDF del levantamiento',
     levSembradoGuardar: 'Guardar el sembrado de equipos y trazos sobre un plano PDF',
     levParaCotizacion: 'Llenar una cotización con los datos de un levantamiento',
+    facturacionEstado: 'Ver el estado de Facturación (llave de Facturapi, clientes con datos fiscales)',
     polizaReportes: 'Ver los reportes de una póliza',
     polizaMarcarReporte: 'Marcar un reporte como cubierto por póliza',
     polizaMarcarMes: 'Marcar los reportes de un mes',
@@ -411,7 +414,7 @@ module.exports = function cargar(ctx) {
     { re: /^\/descargar\/cotizacion\//, fn: '/descargar/cotizacion', m: ['cotizacion', 'proyectos'] }
   ];
   const _PERM_NIV = ['Sin acceso', 'Ver', 'Editar'];
-  const _PERM_ESP_TXT = { cerrar: 'cerrar proyectos', facturas: 'quitar facturas', cuentas: 'eliminar cuentas de Cobranza', autorizar: 'autorizar solicitudes' };
+  const _PERM_ESP_TXT = { cerrar: 'cerrar proyectos', facturas: 'quitar facturas', cuentas: 'eliminar cuentas de Cobranza', autorizar: 'autorizar solicitudes', cancelarCfdi: 'cancelar CFDI ante el SAT' };
   function _permNomMod(k) { const x = PERM_MODULOS.find(y => y.clave === k); return x ? x.nombre : String(k); }
   function _permNomEsp(k) { const x = PERM_ESPECIALES.find(y => y.clave === k); return x ? x.nombre : String(k); }
   const _permEscHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

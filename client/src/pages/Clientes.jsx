@@ -50,6 +50,49 @@ const CFG = {
       "k": "notas",
       "et": "Notas",
       "largo": true
+    },
+    /* facturacion-f1: datos fiscales del receptor (CFDI 4.0). Opcionales: se pueden capturar después. */
+    {
+      "k": "razon_social",
+      "et": "Razón social",
+      "fiscal": true,
+      "seccion": "Datos fiscales (CFDI 4.0)",
+      "pista": "Tal como aparece en la Constancia de Situación Fiscal, sin «S.A. de C.V.» ni otro régimen societario."
+    },
+    {
+      "k": "rfc",
+      "et": "RFC",
+      "fiscal": true,
+      "par": true,
+      "max": 13
+    },
+    {
+      "k": "cp_fiscal",
+      "et": "Código postal fiscal",
+      "fiscal": true,
+      "par": true,
+      "max": 5,
+      "numerico": true
+    },
+    {
+      "k": "regimen_fiscal",
+      "et": "Régimen fiscal",
+      "fiscal": true,
+      "catalogo": "regimenes"
+    },
+    {
+      "k": "uso_cfdi",
+      "et": "Uso de CFDI",
+      "fiscal": true,
+      "catalogo": "usos",
+      "def": "G03"
+    },
+    {
+      "k": "correo_facturacion",
+      "et": "Correo de facturación",
+      "tipo": "email",
+      "fiscal": true,
+      "pista": "A dónde se mandarán el PDF y el XML de sus facturas."
     }
   ],
   "columnas": [

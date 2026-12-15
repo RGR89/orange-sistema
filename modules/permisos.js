@@ -89,6 +89,7 @@ module.exports = function cargar(ctx) {
     { clave: 'consultas', nombre: 'Consultas', icono: '📋', ayuda: '', grupo: 'Operación' },
     { clave: 'cobranza', nombre: 'Cobranza', icono: '💰', ayuda: 'Cuentas, pagos y estado de cuenta', grupo: 'Dinero' },
     { clave: 'polizas', nombre: 'Pólizas', icono: '🛡️', ayuda: 'Antes usaba el permiso de Cobranza', grupo: 'Dinero' },
+    { clave: 'facturacion', nombre: 'Facturación', icono: '🧮', ayuda: 'Emitir CFDI 4.0 (Facturapi), complementos de pago y datos fiscales de clientes. Cancelar pide además el permiso especial', grupo: 'Dinero' },   /* facturacion-f1 */
     { clave: 'clientes', nombre: 'Clientes', icono: '👥', ayuda: '', grupo: 'Catálogos' },
     { clave: 'proveedores', nombre: 'Proveedores', icono: '🚚', ayuda: 'Antes usaba el permiso de Almacén', grupo: 'Catálogos' },
     { clave: 'personal', nombre: 'Personal', icono: '🪪', ayuda: 'En esta fase solo entra quien tiene «Administrar usuarios»', grupo: 'Sistema' },
@@ -100,17 +101,20 @@ module.exports = function cargar(ctx) {
     { clave: 'cuentas', nombre: 'Eliminar cuentas de Cobranza', ayuda: 'Las de proyecto nunca se eliminan' },
     { clave: 'cerrar', nombre: 'Cerrar proyectos', ayuda: 'Botón "Cerrar proyecto"' },
     { clave: 'costos', nombre: 'Ver costos y utilidad', ayuda: 'Costo, margen y utilidad en cotizaciones, almacén y proyectos' },
+    { clave: 'cancelarCfdi', nombre: 'Cancelar CFDI', ayuda: 'Cancelar facturas y complementos de pago ante el SAT (no tiene vuelta atrás)' },   /* facturacion-f1 */
     { clave: 'usuarios', nombre: 'Administrar usuarios', ayuda: 'Alta, baja, contraseñas y permisos de otros' }
   ];
   /* 2 = Editar, 1 = Ver, 0 = Sin acceso  (copia exacta de la maqueta aprobada el 18/11/2026) */
   const PERM_PERFILES = {
-    'Administrador': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 2, inventario: 2, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 2, avisos: 2 }, e: ['autorizar', 'facturas', 'cuentas', 'cerrar', 'costos', 'usuarios'] },
-    'Administración': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 1, inventario: 1, consultas: 2, cobranza: 2, polizas: 2, clientes: 2, proveedores: 2, personal: 0, avisos: 0 }, e: ['cerrar', 'costos'] },
-    'Cobranza': { m: { tablero: 2, calendario: 1, levantamientos: 1, cotizacion: 1, proyectos: 1, reportes: 1, almacen: 0, inventario: 0, consultas: 1, cobranza: 2, polizas: 2, clientes: 1, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
-    'Ventas': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 1, reportes: 0, almacen: 0, inventario: 1, consultas: 1, cobranza: 0, polizas: 0, clientes: 2, proveedores: 0, personal: 0, avisos: 0 }, e: ['costos'] },
-    'Almacén': { m: { tablero: 2, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 1, reportes: 0, almacen: 2, inventario: 2, consultas: 1, cobranza: 0, polizas: 0, clientes: 0, proveedores: 2, personal: 0, avisos: 0 }, e: ['costos'] },
-    'Técnico': { m: { tablero: 1, calendario: 1, levantamientos: 1, cotizacion: 0, proyectos: 0, reportes: 2, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
-    'Monitor': { m: { tablero: 0, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 0, reportes: 0, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] }
+    'Administrador': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 2, inventario: 2, consultas: 2, cobranza: 2, polizas: 2, facturacion: 2, clientes: 2, proveedores: 2, personal: 2, avisos: 2 }, e: ['autorizar', 'facturas', 'cuentas', 'cerrar', 'costos', 'cancelarCfdi', 'usuarios'] },
+    'Administración': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 2, reportes: 2, almacen: 1, inventario: 1, consultas: 2, cobranza: 2, polizas: 2, facturacion: 0, clientes: 2, proveedores: 2, personal: 0, avisos: 0 }, e: ['cerrar', 'costos'] },
+    'Cobranza': { m: { tablero: 2, calendario: 1, levantamientos: 1, cotizacion: 1, proyectos: 1, reportes: 1, almacen: 0, inventario: 0, consultas: 1, cobranza: 2, polizas: 2, facturacion: 0, clientes: 1, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
+    'Ventas': { m: { tablero: 2, calendario: 2, levantamientos: 2, cotizacion: 2, proyectos: 1, reportes: 0, almacen: 0, inventario: 1, consultas: 1, cobranza: 0, polizas: 0, facturacion: 0, clientes: 2, proveedores: 0, personal: 0, avisos: 0 }, e: ['costos'] },
+    'Almacén': { m: { tablero: 2, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 1, reportes: 0, almacen: 2, inventario: 2, consultas: 1, cobranza: 0, polizas: 0, facturacion: 0, clientes: 0, proveedores: 2, personal: 0, avisos: 0 }, e: ['costos'] },
+    'Técnico': { m: { tablero: 1, calendario: 1, levantamientos: 1, cotizacion: 0, proyectos: 0, reportes: 2, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, facturacion: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
+    /* facturacion-f1: perfil nuevo (decisión de Rodolfo 14/12/2026). Cancelar CFDI no va incluido: se da aparte. */
+    'Facturación': { m: { tablero: 2, calendario: 0, levantamientos: 0, cotizacion: 0, proyectos: 1, reportes: 0, almacen: 0, inventario: 0, consultas: 0, cobranza: 2, polizas: 0, facturacion: 2, clientes: 2, proveedores: 0, personal: 0, avisos: 0 }, e: [] },
+    'Monitor': { m: { tablero: 0, calendario: 1, levantamientos: 0, cotizacion: 0, proyectos: 0, reportes: 0, almacen: 0, inventario: 0, consultas: 0, cobranza: 0, polizas: 0, facturacion: 0, clientes: 0, proveedores: 0, personal: 0, avisos: 0 }, e: [] }
   };
   /* las 12 claves de accesos que existían antes de la Fase 1 */
   const PERM_LEGADO = ['tablero', 'cotizacion', 'proyectos', 'almacen', 'inventario', 'reportes', 'consultas', 'clientes', 'proveedores', 'personal', 'calendario', 'cobranza'];
@@ -215,6 +219,7 @@ module.exports = function cargar(ctx) {
     m.personal = admin ? 2 : 0;
     m.avisos = admin ? 2 : 0;
     m.levantamientos = admin ? 2 : (acc.cotizacion ? 2 : 0);   /* levantamientos-v1: va con Cotizaciones */
+    m.facturacion = admin ? 2 : 0;   /* facturacion-f1: solo el administrador hasta que se asigne */
     const e = admin ? PERM_ESP_CLAVES.slice() : [].concat(acc.proyectos ? ['cerrar'] : [], (acc.cotizacion || acc.almacen) ? ['costos'] : []);
     return { m, e };
   }
@@ -279,12 +284,43 @@ module.exports = function cargar(ctx) {
           if (q.perfil && q.perfil !== 'Personalizado' && _permHayPerfil(q.perfil)) v = PERM_PERFILES[q.perfil].m.levantamientos;
           else { const c = Number(q.m.cotizacion) || 0; v = c >= 1 ? c : ((Number(q.m.reportes) || 0) >= 2 ? 1 : 0); }
           if (Array.isArray(q.e) && q.e.includes('usuarios')) v = 2;
-          const n = _permEscribe(r.id, { m: Object.assign({}, q.m, { levantamientos: v }), e: Array.isArray(q.e) ? q.e : [] });
+          const extra = q.m.facturacion === undefined ? _permFacturacionDe(q) : {};   /* facturacion-f1: si también le falta, va junto */
+          const n = _permEscribe(r.id, { m: Object.assign({}, q.m, { levantamientos: v }, extra.m || {}), e: extra.e || (Array.isArray(q.e) ? q.e : []) });
           bit.push(r.id + ': ' + ['Sin acceso', 'Ver', 'Editar'][v] + ' (perfil ' + n.perfil + ')');
         });
       })();
       if (bit.length) console.log('[levantamientos] permiso agregado a ' + bit.length + ' persona(s): ' + bit.join(' · '));
     } catch (e) { console.error('[levantamientos] no pude agregar el permiso (no se cambió nada):', e.message); }
+  })();
+
+  /* facturacion-f1: a quien ya tiene permisos_v2 sin la clave "facturacion" se le agrega una sola vez. Perfil conocido:
+     el valor de su perfil (Administrador = Editar y además Cancelar CFDI, así sigue siendo "Administrador");
+     Personalizado: Sin acceso, salvo quien administra usuarios (Editar). Todo o nada. */
+  function _permFacturacionDe(q) {
+    const e = Array.isArray(q.e) ? q.e.slice() : [];
+    let v = 0;
+    if (q.perfil && q.perfil !== 'Personalizado' && _permHayPerfil(q.perfil)) {
+      v = PERM_PERFILES[q.perfil].m.facturacion;
+      if (PERM_PERFILES[q.perfil].e.includes('cancelarCfdi') && !e.includes('cancelarCfdi')) e.push('cancelarCfdi');
+    }
+    if (e.includes('usuarios')) v = 2;
+    return { m: { facturacion: v }, e };
+  }
+  (function _permAgregaFacturacion() {
+    try {
+      const filas = db.prepare('SELECT id, permisos_v2 FROM personal WHERE permisos_v2 IS NOT NULL ORDER BY id').all();
+      const bit = [];
+      db.transaction(() => {
+        filas.forEach(r => {
+          const q = _permLee(r.permisos_v2);
+          if (!q || !q.m || q.m.facturacion !== undefined) return;
+          const x = _permFacturacionDe(q);
+          const n = _permEscribe(r.id, { m: Object.assign({}, q.m, x.m), e: x.e });
+          bit.push(r.id + ': ' + ['Sin acceso', 'Ver', 'Editar'][x.m.facturacion] + (x.e.includes('cancelarCfdi') ? ' + Cancelar CFDI' : '') + ' (perfil ' + n.perfil + ')');
+        });
+      })();
+      if (bit.length) console.log('[facturacion] permiso agregado a ' + bit.length + ' persona(s): ' + bit.join(' · '));
+    } catch (e) { console.error('[facturacion] no pude agregar el permiso (no se cambió nada):', e.message); }
   })();
 
   /* Catálogo para la pantalla (módulos, especiales y perfiles). */
