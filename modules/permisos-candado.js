@@ -106,6 +106,11 @@ module.exports = function cargar(ctx) {
     getDatosAlmacen: { m: ['almacen'], a: 'ver' },
     buscarMaterialPorCodigo: { m: ['almacen', 'reportes'], a: 'ver' },
     registrarOrdenEntrada: { m: ['almacen'], a: 'editar' },
+    etqOrden: { m: ['almacen', 'consultas'], a: 'ver' },          /* etiquetas-entradas-v1 */
+    etqImprimir: { m: ['almacen', 'consultas'], a: 'ver' },
+    etqPrueba: { m: ['almacen', 'consultas'], a: 'ver' },
+    etqConfig: { m: ['almacen', 'consultas'], a: 'ver' },
+    etqGuardarConfig: { m: ['almacen'], a: 'editar' },             /* el módulo lo exige siempre (también en modo registro) */
     registrarOrdenSalida: { m: ['almacen'], a: 'editar' },
     registrarDevolucion: { m: ['almacen'], a: 'editar' },
     asignarCodigoMaterial: { m: ['almacen'], a: 'editar' },
@@ -274,6 +279,11 @@ module.exports = function cargar(ctx) {
     getDatosAlmacen: 'Consultar existencias de almacén',
     buscarMaterialPorCodigo: 'Buscar un material por código',
     registrarOrdenEntrada: 'Registrar una entrada de almacén',
+    etqOrden: 'Ver las partidas para imprimir etiquetas',
+    etqImprimir: 'Imprimir etiquetas de una orden de entrada',
+    etqPrueba: 'Imprimir una etiqueta de prueba',
+    etqConfig: 'Ver la impresora de etiquetas',
+    etqGuardarConfig: 'Cambiar la impresora de etiquetas',
     registrarOrdenSalida: 'Registrar una salida de almacén',
     getInventario: 'Ver el inventario',
     movimientosDeMaterial: 'Ver los movimientos de un material',

@@ -1,0 +1,60 @@
+/* etiquetas-entradas-v1: ventana de etiquetas (Almacén y Consultas). Todo bajo .etqm; toma las variables
+   de la pantalla que la abre (--sup, --sup-2, --linea, --texto…), con valores claros por si faltan. */
+.etqm.etqm{position:fixed;inset:0;z-index:9600;background:rgba(10,12,16,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:'Poppins',system-ui,-apple-system,sans-serif;text-align:left}
+.etqm.etqm *{box-sizing:border-box}
+.etqm.etqm .etqm-caja{background:var(--sup,#fff);color:var(--texto,#16191c);border-radius:16px;width:100%;max-width:960px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden}
+.etqm.etqm .etqm-cab{display:flex;align-items:flex-start;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--linea,#e6e9ed)}
+.etqm.etqm .etqm-cab>div{flex:1;min-width:0}
+.etqm.etqm .etqm-tit{font-weight:800;font-size:16px;line-height:1.3}
+.etqm.etqm .etqm-sub{font-size:12px;color:var(--texto-3,#8b929c);margin-top:2px}
+.etqm.etqm .etqm-x{border:none;background:none;color:var(--texto-2,#5b6470);font-size:26px;line-height:1;cursor:pointer;padding:0 4px;font-family:inherit}
+.etqm.etqm .etqm-cuerpo{padding:14px 20px;overflow:auto;flex:1;min-height:0}
+.etqm.etqm .etqm-buscar{display:flex;gap:8px;margin-bottom:12px}
+.etqm.etqm .etqm-buscar input{flex:1;min-width:0;padding:10px 13px;border:1px solid var(--linea,#e6e9ed);border-radius:10px;background:var(--sup-2,#f6f7f9);color:var(--texto,#16191c);font:inherit;font-size:14px;text-transform:uppercase}
+.etqm.etqm .etqm-dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:18px;align-items:start}
+.etqm.etqm .etqm-lista{border:1px solid var(--linea,#e6e9ed);border-radius:12px;overflow:hidden}
+.etqm.etqm .etqm-lcab{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--sup-2,#f6f7f9);border-bottom:1px solid var(--linea,#e6e9ed);font-size:12px;font-weight:700;color:var(--texto-2,#5b6470)}
+.etqm.etqm .etqm-lcab>span{width:64px;text-align:center}
+.etqm.etqm .etqm-chk{display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;font-size:12.5px;text-transform:none;letter-spacing:normal;color:inherit}
+.etqm.etqm .etqm-fila{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--linea,#e6e9ed);cursor:pointer}
+.etqm.etqm .etqm-fila:last-child{border-bottom:none}
+.etqm.etqm .etqm-fila.act{background:var(--naranja-suave,#fff6ec)}
+.etqm.etqm .etqm-fila.off .etqm.etqm .etqm-desc{opacity:.5}
+.etqm.etqm .etqm-fila input[type=checkbox],.etqm.etqm .etqm-chk input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--naranja,#f58220);cursor:pointer}
+.etqm.etqm .etqm-desc{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.etqm.etqm .etqm-desc b{font-size:13.2px;font-weight:700;overflow-wrap:anywhere}
+.etqm.etqm .etqm-desc span{font-size:11.5px;color:var(--texto-3,#8b929c);overflow-wrap:anywhere}
+.etqm.etqm .etqm-fila input.etqm-cop{width:64px;flex:none;padding:7px 6px;text-align:center;border:1px solid var(--linea,#e6e9ed);border-radius:8px;background:var(--sup-2,#f6f7f9);color:var(--texto,#16191c);font:inherit;font-size:14px;font-weight:700}
+.etqm.etqm .etqm-prev{position:sticky;top:0}
+.etqm.etqm .etqm-ptit{font-size:12px;font-weight:700;color:var(--texto-2,#5b6470);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.etqm.etqm .etqm-svg{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.12)}
+.etqm.etqm .etqm-pnota{font-size:11.5px;color:var(--texto-3,#8b929c);margin-top:8px;line-height:1.45}
+.etqm.etqm .etqm-total{margin-top:12px;font-size:13px;color:var(--texto-2,#5b6470)}
+.etqm.etqm .etqm-total b{font-size:20px;color:var(--texto,#16191c);margin-right:2px}
+.etqm.etqm .etqm-nota{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12.8px;line-height:1.45;border-left:4px solid var(--naranja,#f58220);background:var(--sup-2,#f6f7f9)}
+.etqm.etqm .etqm-nota.mal{border-left-color:var(--rojo,#c0392b)}
+.etqm.etqm .etqm-nota.ok{border-left-color:var(--verde,#16a34a)}
+.etqm.etqm .etqm-nota:first-child{margin-top:0;margin-bottom:12px}
+.etqm.etqm .etqm-dos+.etqm-nota{margin-top:12px;margin-bottom:0}
+.etqm.etqm .etqm-pdf{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.etqm.etqm .etqm-cfg{margin-top:16px;padding:14px;border:1px solid var(--linea,#e6e9ed);border-radius:12px;background:var(--sup-2,#f6f7f9)}
+.etqm.etqm .etqm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.etqm.etqm .etqm-grid label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--texto-2,#5b6470);margin:0;text-transform:none;letter-spacing:normal}
+.etqm.etqm .etqm-grid input,.etqm.etqm .etqm-grid select{width:100%;padding:8px 10px;border:1px solid var(--linea,#e6e9ed);border-radius:8px;background:var(--sup,#fff);color:var(--texto,#16191c);font:inherit;font-size:13.5px;font-weight:500;height:auto;min-height:0}
+.etqm.etqm .etqm-grid input:disabled,.etqm.etqm .etqm-grid select:disabled{opacity:.6}
+.etqm.etqm .etqm-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.etqm.etqm .etqm-pie{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--linea,#e6e9ed);flex-wrap:wrap}
+.etqm.etqm .etqm-esp{flex:1}
+.etqm.etqm .etqm-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:9px;border:1px solid transparent;font:inherit;font-size:13.3px;font-weight:700;line-height:normal;cursor:pointer;text-decoration:none;white-space:nowrap;width:auto;height:auto;margin:0}
+.etqm.etqm .etqm-btn.pri{background:var(--naranja,#f58220);color:#fff}
+.etqm.etqm .etqm-btn.sec{background:var(--sup,#fff);color:var(--texto,#16191c);border-color:var(--linea,#e6e9ed)}
+.etqm.etqm .etqm-btn.lig{background:none;color:var(--texto-2,#5b6470);padding-left:4px}
+.etqm.etqm .etqm-btn:disabled{opacity:.5;cursor:default}
+.etqm.etqm .etqm-vacio{padding:28px;text-align:center;color:var(--texto-3,#8b929c);font-size:13px}
+@media (max-width:760px){
+  .etqm{padding:0;align-items:stretch}
+  .etqm.etqm .etqm-caja{max-height:none;border-radius:0}
+  .etqm.etqm .etqm-dos{grid-template-columns:1fr}
+  .etqm.etqm .etqm-prev{position:static;order:-1}
+  .etqm.etqm .etqm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
