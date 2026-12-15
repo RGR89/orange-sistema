@@ -11,6 +11,7 @@ import { api, getToken, setToken, urlConToken } from '../api';
 import './Proyectos.css';
 import { BotonMenu } from '../shell';
 import ProyectoPlanos from './ProyectoPlanos';   /* proyectos-planos-v1 */
+import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
 /* ── utilidades (mismas reglas que proyectos.html) ── */
 const PESOS0 = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
@@ -413,7 +414,8 @@ export default function Proyectos() {
     if (!editando && PROY) {
       const cerrado = String(PROY.estatus || '').trim().toLowerCase() === 'cerrado';
       setEd({ nombre: PROY.nombre || '', direccion: PROY.direccion || '', responsable: PROY.responsable || '',
-        estatus: cerrado ? 'Cerrado' : (PROY.estatus || 'Abierto'), fechaFin: PROY.fecha_fin || '', notas: PROY.notas || '' });
+        estatus: cerrado ? 'Cerrado' : (PROY.estatus || 'Abierto'), fechaFin: PROY.fecha_fin || '', notas: PROY.notas || '',
+        excluirTablero: !!Number(PROY.excluir_tablero) });   /* proyecto-excluir-tablero-v1 */
     }
     setEditando(!editando);
   }
@@ -432,7 +434,8 @@ export default function Proyectos() {
     setCapa('');
   }
   async function guardarEdicion() {
-    const d = { nombre: ed.nombre.trim(), direccion: ed.direccion.trim(), responsable: ed.responsable.trim(), estatus: ed.estatus, fechaFin: ed.fechaFin, notas: ed.notas.trim() };
+    const d = { nombre: ed.nombre.trim(), direccion: ed.direccion.trim(), responsable: ed.responsable.trim(), estatus: ed.estatus, fechaFin: ed.fechaFin, notas: ed.notas.trim(),
+      excluirTablero: !!ed.excluirTablero };   /* proyecto-excluir-tablero-v1 */
     if (!d.nombre) { avisa('El nombre no puede quedar vacío.', true); return; }
     setCapa('Guardando…');
     try { const p = await api('actualizarProyecto', TOKEN, PROY.id, d); setEditando(false); mostrarExpediente(p, TAB); } catch (e) { alerta(e); }
@@ -653,7 +656,7 @@ export default function Proyectos() {
                     return (
                       <tr className="clic" key={p.id} onClick={() => abrirProyecto(p.id)}>
                         <td><span className="folio">{p.id}</span>{(p.cotFolios || []).length ? <div className="sub2">{p.cotFolios.join(', ')}</div> : null}</td>
-                        <td>{p.nombre}<div className="sub2">{p.responsable || ''}</div></td>
+                        <td>{p.nombre}{Number(p.excluir_tablero) ? <BadgeHistorico /> : null}<div className="sub2">{p.responsable || ''}</div></td>
                         <td className="ocultaChico">{p.cliente}</td>
                         {VE_PRECIOS && <>
                           <td className="num ocultaMini">{pesos(p.meta && p.meta.venta)}</td>
@@ -1252,6 +1255,12 @@ export default function Proyectos() {
             </div>
             <div className="editRow"><label>Fecha fin</label><input type="date" value={ed.fechaFin} onChange={(e) => setEd({ ...ed, fechaFin: e.target.value })} /></div>
             <div className="editRow"><label>Notas</label><textarea value={ed.notas} onChange={(e) => setEd({ ...ed, notas: up(e) })} /></div>
+            {/* proyecto-excluir-tablero-v1 */}
+            <div className="editRow editHist"><label>Tablero</label>
+              <label className="chkHist"><input type="checkbox" checked={!!ed.excluirTablero} onChange={(e) => setEd({ ...ed, excluirTablero: e.target.checked })} />
+                <span>Histórico / fuera del Tablero</span></label>
+              <div className="ayudaHist">No se suma en los KPIs, gráficas ni conteos del Tablero principal. En Proyectos, Administrativo, Cobranza, Almacén y Planos sigue funcionando igual.</div>
+            </div>
             <div className="editRow"><label></label>
               <button className="btn pri" type="button" onClick={guardarEdicion}>Guardar</button>
               <button className="btn sec" type="button" onClick={toggleEditar}>Cancelar</button></div>
@@ -1555,7 +1564,7 @@ export default function Proyectos() {
           <div className="expCab">
             <button className="btn sec" type="button" onClick={volverLista}>←<span className="rotulo"> Todos</span></button>
             <div>
-              <div className="nom">{PROY.id + (cotsCab.length ? ' / ' + cotsCab.join(', ') : '') + ' · ' + (PROY.nombre || '—')}</div>
+              <div className="nom">{PROY.id + (cotsCab.length ? ' / ' + cotsCab.join(', ') : '') + ' · ' + (PROY.nombre || '—')}{Number(PROY.excluir_tablero) ? <BadgeHistorico /> : null}</div>
               <div className="meta">{(PROY.cliente || '—') + (PROY.fecha_inicio ? ' · desde ' + dia(PROY.fecha_inicio) : '')}</div>
             </div>
             <div className="crece" />

@@ -21,7 +21,7 @@ module.exports = function cargar(ctx) {
       materiales: db.prepare("SELECT id,codigo,nombre,categoria,unidad,costo,COALESCE(tipo_almacen,'') marca,COALESCE(id_cliente,'') modelo FROM materiales WHERE COALESCE(es_servicio,0)=0").all(), /* almacen-buscar-modelo-v1 */   /* catalogo-tipo-v1: los servicios no van al almacén */
       clientes: db.prepare('SELECT id,nombre FROM clientes').all(),
       proveedores: db.prepare('SELECT id,nombre FROM proveedores').all(),
-      proyectos: db.prepare("SELECT id,nombre,cliente FROM proyectos WHERE estatus IN ('Abierto','En proceso') ORDER BY id DESC").all()
+      proyectos: db.prepare("SELECT id,nombre,cliente,COALESCE(excluir_tablero,0) excluir_tablero FROM proyectos WHERE estatus IN ('Abierto','En proceso') ORDER BY id DESC").all()
     };
   };
   api.buscarMaterialPorCodigo = (token, codigo) => {

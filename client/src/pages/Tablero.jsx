@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Tablero.css';
 import { BotonMenu } from '../shell';
+import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
@@ -94,14 +95,18 @@ export default function Tablero() {
   const [expirada, setExpirada] = useState(false);
   const [sinModulos, setSinModulos] = useState(false);
   const lienzoRef = useRef(null);
+  /* proyecto-excluir-tablero-v1: "Incluir históricos" apagado por omisión (no se recuerda entre visitas) */
+  const [incluirHist, setIncluirHist] = useState(false);
+  const inclRef = useRef(false);
 
   const ir = (ruta) => navigate(ruta);
 
   /* ── Datos ── */
-  const cargar = useCallback(() => {
+  const cargar = useCallback((incl) => {
+    if (typeof incl === 'boolean') inclRef.current = incl;
     setFalla(null);
     setCapa('Cargando el tablero…');
-    api('getTablero', TOKEN).then((r) => {
+    api('getTablero', TOKEN, { incluirHistoricos: inclRef.current }).then((r) => {
       setD(r || {});
       const C = r && r.cotizaciones, P = r && r.proyectos, A = r && r.almacen;
       setBajada(!C && !P && !A ? 'Sin módulos habilitados'
@@ -109,6 +114,7 @@ export default function Tablero() {
       setCapa('');
     }, (e) => { setCapa(''); setFalla(msg(e)); });
   }, [TOKEN]);
+  function cambiaHist(v) { setIncluirHist(v); cargar(v); }
 
   /* ── Sesión ── */
   useEffect(() => {
@@ -156,6 +162,7 @@ export default function Tablero() {
        datos que igual viajaron. */
     const C = d.cotizaciones, P = d.proyectos, A = d.almacen;
     const rec = d.recientes || { cotizaciones: [], movimientos: [] };
+    const H = d.historicos || { excluidos: 0, incluidos: false };
 
     if (!C && !P && !A) {
       return (
@@ -203,6 +210,20 @@ export default function Tablero() {
           {' '}{A.bajoMinimo.map((m) => m.nombre + ' (' + m.stock + ' de ' + m.minimo + ' ' + (m.unidad == null ? '' : m.unidad) + ')').join(' · ')}</div></div>
       )}
 
+      {/* proyecto-excluir-tablero-v1: switch discreto; solo aparece si hay proyectos marcados como históricos */}
+      {H.excluidos > 0 && (
+        <div className="filtroHist">
+          <span className="nota">{H.incluidos
+            ? 'Las cifras incluyen ' + H.excluidos + ' proyecto(s) histórico(s).'
+            : H.excluidos + ' proyecto(s) histórico(s) fuera de estas cifras.'}</span>
+          <label className="swHist" title="Sumar también los proyectos marcados como Histórico / Fuera de tablero">
+            <input type="checkbox" role="switch" checked={incluirHist} onChange={(e) => cambiaHist(e.target.checked)} />
+            <span className="riel" aria-hidden="true"><i /></span>
+            <span>Incluir históricos</span>
+          </label>
+        </div>
+      )}
+
       {cifras.length > 0 && <div className="cifras">{cifras}</div>}
 
       {/* ── Proyectos: cotizado contra real ── */}
@@ -219,7 +240,7 @@ export default function Tablero() {
                 {P.filas.map((p) => (
                   /* tablero-acceso-directo-v1 */
                   <tr key={p.id} className="clic" onClick={() => ir('/proyectos?id=' + encodeURIComponent(p.id))} title="Abrir el proyecto">
-                    <td className="fuerte">{p.nombre}</td>
+                    <td className="fuerte">{p.nombre}{p.historico ? <BadgeHistorico /> : null}</td>
                     <td className="ocultaChico">{p.cliente}</td>
                     <td className="num ocultaMini">{pesos.format(p.totalCotizado)}</td>
                     <td className="num ocultaMini">{pesos.format(p.totalReal)}</td>
@@ -295,7 +316,7 @@ export default function Tablero() {
             <div className="bajada">{bajada}</div>
           </div>
           <div className="acciones">
-            <button type="button" className="btn sec" onClick={cargar}>↻<span className="rotulo"> Actualizar</span></button>
+            <button type="button" className="btn sec" onClick={() => cargar()}>↻<span className="rotulo"> Actualizar</span></button>
             {puedeCot && <button type="button" className="btn pri" onClick={() => ir('/cotizaciones')}>+<span className="rotulo"> Cotización</span></button>}
           </div>
         </header>
@@ -312,7 +333,7 @@ export default function Tablero() {
           </> : falla != null ? <>
             <p style={{ fontWeight: 800, color: 'var(--texto)' }}>No se pudo cargar</p>
             <p>{falla}</p>
-            <button type="button" className="btn sec" onClick={cargar}>Reintentar</button>
+            <button type="button" className="btn sec" onClick={() => cargar()}>Reintentar</button>
           </> : <><div className="giro" /><p>{capa}</p></>}
         </div>
       )}

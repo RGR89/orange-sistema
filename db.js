@@ -354,6 +354,8 @@ function init() {
  * Todo aquí es idempotente: correrlo mil veces da el mismo resultado.
  * ================================================================== */
 const COLUMNAS_ESPERADAS = {
+  /* proyecto-excluir-tablero-v1: 1 = proyecto histórico/heredado, fuera de KPIs, gráficas y conteos del Tablero */
+  proyectos:  [['excluir_tablero', 'INTEGER DEFAULT 0']],
   personal:   [['permisos', 'TEXT']],
   cobranza:   [['periodo', 'TEXT']],
   cobranza_reportes: [['desc_corta', 'TEXT']],

@@ -12,6 +12,7 @@ import { api, getToken, setToken } from '../api';
 import logoEC from '../assets/cobranza-logo.png';
 import './Cobranza.css';
 import { BotonMenu } from '../shell';
+import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
 /* ── Formato (mismas reglas que cobranza.html) ── */
 const n2 = (n) => Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -328,7 +329,7 @@ export default function Cobranza() {
                     return (
                       <tr className="f" key={x.id} onClick={() => { elige(x.id); window.scrollTo(0, 0); }}>
                         <td className={'fol ' + cls}>{fol}{x.tipo === 'proyecto' && x.idProyecto && x.id !== x.idProyecto ? <small>{x.id}</small> : null}</td>
-                        <td>{x.cliente || ''}</td>
+                        <td>{x.cliente || ''}{x.historico ? <BadgeHistorico /> : null}</td>
                         <td className="con ocM" title={x.concepto || ''}>{x.concepto || ''}</td>
                         <td className="ocM"><span className={'cbMonL ' + (usd ? 'usd' : 'mxn')}>{usd ? 'USD' : 'MXN'}</span></td>
                         <td className="n ocM">{x.sinMonto ? '—' : fmtMon(x.total, x.moneda)}</td>
@@ -896,7 +897,8 @@ export default function Cobranza() {
           <div className="cab2">
             <button type="button" className="btn pri btnPrevEC" onClick={() => pon('edo')}>▤ Previsualizar estado de cuenta</button>
             <div className="k">{c.tipo === 'mensual' ? 'Servicio por reportes · ' + c.id : c.tipo === 'servicio' ? 'Servicio · ' + c.id : 'Proyecto ' + c.idProyecto + ' · ' + c.id}
-              {sf && <> <span className="pill info sfPill" style={{ marginLeft: 6, verticalAlign: 'middle' }}>Sin factura · efectivo</span></>}</div>
+              {sf && <> <span className="pill info sfPill" style={{ marginLeft: 6, verticalAlign: 'middle' }}>Sin factura · efectivo</span></>}
+              {c.historico ? <BadgeHistorico /> : null}</div>
             <div className="n">{c.cliente}</div>
             <div style={{ fontSize: 12.5, color: 'var(--texto-2)', marginTop: 2 }}>{c.concepto}</div>
           </div>

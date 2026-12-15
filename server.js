@@ -147,6 +147,7 @@ Object.assign(ctx, { app, RUTAS });
 cargar('cobranza', 'descargas', 'ia', 'calendario', 'polizas', 'avisos', 'polizas-cubiertos',
   'polizas-reporte-mensual', 'cotizacion-autorizada', 'permisos', 'proyecto-sin-factura', 'levantamientos',
   'proyecto-planos',   /* proyectos-planos-v1: antes del candado, para quedar envuelto */
+  'proyecto-excluir-tablero',   /* proyecto-excluir-tablero-v1: después de proyecto-sin-factura (envuelve su actualizarProyecto) y antes del candado */
   'permisos-candado',
   'cotizacion-lista-moneda', 'seguridad', 'cotizacion-financiera');   /* cotizacion-financiera-v1: después de seguridad */
 
