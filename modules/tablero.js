@@ -18,8 +18,20 @@ module.exports = function cargar(ctx) {
    *   - la mano de obra no se compra, así que no cuenta como faltante;
    *   - lo cotizado y aún no comprado es compromiso pendiente, no ahorro.
    */
-  api.getTablero = (token) => {
+  /* proyecto-excluir-tablero-v1: los proyectos con excluir_tablero=1 (históricos/heredados) NO entran a
+     ningún KPI, total, gráfica, conteo ni listado del tablero: ni el proyecto, ni las cotizaciones ligadas
+     a él, ni los movimientos de almacén cargados a él. opciones.incluirHistoricos=true los vuelve a sumar
+     (switch "Incluir históricos" de la pantalla, apagado por omisión). El valor del inventario no se
+     toca: es existencia física del almacén y no pertenece a un proyecto. */
+  const SQL_EXCL = "SELECT id FROM proyectos WHERE COALESCE(excluir_tablero,0)=1";
+  api.getTablero = (token, opciones) => {
     const u = exigir(token);
+    const incluirHist = !!(opciones && opciones.incluirHistoricos === true);
+    /* filtro para tablas que traen id_proyecto (cotizaciones, entradas, salidas) */
+    const fueraHist = (col) => incluirHist ? '' : ` AND COALESCE(${col},'') NOT IN (${SQL_EXCL})`;
+    let nHist = 0;
+    try { nHist = db.prepare(`SELECT COUNT(*) n FROM proyectos WHERE COALESCE(excluir_tablero,0)=1`).get().n; } catch (e) { nHist = 0; }
+    const historicos = { excluidos: nHist, incluidos: incluirHist };
     /* El tablero enseña dinero: venta, utilidad y sobrecosto. Eso NO puede
        viajar al navegador de quien no tiene el módulo, aunque la pantalla
        luego lo esconda: esconder en el frontend no es proteger. Se recorta
@@ -31,21 +43,22 @@ module.exports = function cargar(ctx) {
     const puede = { precios: vePrecios, proyectos: veProyectos, almacen: veAlmacen };
 
     if (!vePrecios && !veProyectos && !veAlmacen) {
-      return { puede, cotizaciones: null, proyectos: null, almacen: null,
+      return { puede, cotizaciones: null, proyectos: null, almacen: null, historicos,
                recientes: { cotizaciones: [], movimientos: [] } };
     }
 
     const cot = db.prepare(`
     SELECT estatus, COUNT(*) n, COALESCE(SUM(subtotal*(CASE WHEN COALESCE(c.moneda,'MXN')='USD' THEN COALESCE(NULLIF(c.tipo_cambio,0),1) ELSE 1 END)),0) venta,
            COALESCE(SUM(costo*(CASE WHEN COALESCE(c.moneda,'MXN')='USD' THEN COALESCE(NULLIF(c.tipo_cambio,0),1) ELSE 1 END)),0) costo, COALESCE(SUM(utilidad*(CASE WHEN COALESCE(c.moneda,'MXN')='USD' THEN COALESCE(NULLIF(c.tipo_cambio,0),1) ELSE 1 END)),0) utilidad
-    FROM cotizaciones c WHERE COALESCE(estatus,'')<>'Cancelada' GROUP BY estatus`).all();
+    FROM cotizaciones c WHERE COALESCE(estatus,'')<>'Cancelada'${fueraHist('c.id_proyecto')} GROUP BY estatus`).all();
     const porEstatus = {};
     cot.forEach(r => porEstatus[r.estatus || 'Sin estatus'] = r.n);
     const aut = cot.find(r => r.estatus === 'Autorizada') || { n: 0, venta: 0, costo: 0, utilidad: 0 };
-    const autUSD = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(subtotal),0) venta FROM cotizaciones WHERE estatus='Autorizada' AND moneda='USD'").get();   /* cotizacion-moneda-v2 */
+    const autUSD = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(subtotal),0) venta FROM cotizaciones WHERE estatus='Autorizada' AND moneda='USD'" + fueraHist('id_proyecto')).get();   /* cotizacion-moneda-v2 */
 
     const proyectos = veProyectos
-      ? db.prepare('SELECT id,nombre,cliente,estatus,fecha_inicio FROM proyectos ORDER BY fecha_inicio DESC').all()
+      ? db.prepare('SELECT id,nombre,cliente,estatus,fecha_inicio,COALESCE(excluir_tablero,0) excluir_tablero FROM proyectos' +
+        (incluirHist ? '' : ' WHERE COALESCE(excluir_tablero,0)=0') + ' ORDER BY fecha_inicio DESC').all()
       : [];
 
     /* Un comparativo por proyecto. Son pocos y la consulta es barata; si algún
@@ -61,7 +74,8 @@ module.exports = function cargar(ctx) {
         totalCotizado: c.totalCotizado, totalReal: c.totalReal,
         impactoPrecio: c.impactoPrecio, impactoPct: c.impactoPct,
         pendienteComprar: c.pendienteComprar, costoServicio: c.costoServicio,
-        renglonesSinCosto: c.renglonesSinCosto
+        renglonesSinCosto: c.renglonesSinCosto,
+        historico: !!p.excluir_tablero
       };
     });
 
@@ -80,18 +94,18 @@ module.exports = function cargar(ctx) {
 
     const movs = veAlmacen ? db.prepare(`
     SELECT id, fecha, descripcion, cantidad, unidad, 'Entrada' tipo, costo, id_proyecto
-      FROM entradas
+      FROM entradas WHERE 1=1${fueraHist('id_proyecto')}
     UNION ALL
     SELECT id, fecha, descripcion, cantidad, unidad, 'Salida' tipo, NULL costo, id_proyecto
-      FROM salidas
+      FROM salidas WHERE 1=1${fueraHist('id_proyecto')}
     ORDER BY fecha DESC, id DESC LIMIT 8`).all() : [];
 
     const ultimasCot = vePrecios ? db.prepare(`
     SELECT id, fecha, cliente, descripcion, total, estatus, id_proyecto
-    FROM cotizaciones WHERE COALESCE(estatus,'')<>'Cancelada' ORDER BY fecha DESC, id DESC LIMIT 6`).all() : [];
+    FROM cotizaciones WHERE COALESCE(estatus,'')<>'Cancelada'${fueraHist('id_proyecto')} ORDER BY fecha DESC, id DESC LIMIT 6`).all() : [];
 
     return {
-      puede,
+      puede, historicos,
       cotizaciones: !vePrecios ? null : {
         total: cot.reduce((a, r) => a + r.n, 0),
         porEstatus,

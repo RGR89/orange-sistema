@@ -79,14 +79,15 @@ module.exports = function cargar(ctx) {
     if (total > 0 && saldo <= 0.005) etapa = 'Liquidada';
     else if (nAbonos > 0) etapa = 'Abonando';
     else if (conAnt) etapa = 'Con anticipo';
-    const proy = c.id_proyecto ? db.prepare('SELECT fecha_fin FROM proyectos WHERE id=?').get(c.id_proyecto) : null;
+    const proy = c.id_proyecto ? db.prepare('SELECT fecha_fin, COALESCE(excluir_tablero,0) excluir_tablero FROM proyectos WHERE id=?').get(c.id_proyecto) : null;   /* proyecto-excluir-tablero-v1 */
     return {
       id: c.id, tipo: c.tipo, idProyecto: c.id_proyecto || '', idCliente: c.id_cliente || '', cliente: c.cliente || '',
       concepto: c.concepto || '', ref: c.ref || '', moneda: c.moneda || 'MXN', ivaPct: iva,
       montoBase: redondea(base), adicionales: Number(c.adicionales) || 0, adicionalesIva, presupuesto, total,
       pagado, pagadoMxn, saldo, etapa, cotizacion, notas: c.notas || '', nPagos: pagos.length,
       fechaFin: (proy && proy.fecha_fin) || c.fecha_alta || '', ultimoPago: pagos.length ? pagos[pagos.length - 1].fecha : '',
-      sinMonto: total <= 0, leyendaIva: LEYENDA_IVA(iva), periodo: c.periodo || '', nOT, nRep, sinMontoRep, montoCotPry, nPry
+      sinMonto: total <= 0, leyendaIva: LEYENDA_IVA(iva), periodo: c.periodo || '', nOT, nRep, sinMontoRep, montoCotPry, nPry,
+      historico: !!(proy && proy.excluir_tablero)   /* proyecto-excluir-tablero-v1: solo para el badge; la cuenta funciona igual */
     };
   }
   function pagoPub(p) {

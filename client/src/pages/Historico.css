@@ -1,0 +1,9 @@
+/* proyecto-excluir-tablero-v1: badge discreto "Histórico / Fuera de tablero".
+   Global (no va bajo .proy/.cobr/.alm/.tab) y con doble clase para ganarle a los reset de cada pantalla. */
+.pillHist.pillHist{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:1px 8px;border-radius:20px;
+  font-size:10.5px;line-height:1.6;font-weight:700;letter-spacing:.03em;text-transform:none;white-space:nowrap;vertical-align:middle;
+  background:#eef2f6;color:#475569;border:1px solid #d5dbe3}
+.pillHist.pillHist::before{content:"";width:6px;height:6px;border-radius:50%;background:#94a3b8;flex:none}
+.pillHist.pillHist.sola{margin-left:0}
+html[data-tema="oscuro"] .pillHist.pillHist{background:#1e293b;color:#a5b4c7;border-color:#334155}
+html[data-tema="oscuro"] .pillHist.pillHist::before{background:#64748b}

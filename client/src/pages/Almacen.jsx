@@ -18,6 +18,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Almacen.css';
 import { BotonMenu } from '../shell';
+import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 import ImportarCatalogo from './ImportarCatalogo';   /* importar-catalogo-v1 */
 import './ImportarCatalogo.css';
 import EtiquetasEntrada from './EtiquetasEntrada';   /* etiquetas-entradas-v1 */
@@ -780,7 +781,7 @@ export default function Almacen() {
                 <button type="button" className={modo === 'devolucion' ? 'on-dev' : ''} onClick={() => setModo('devolucion')}>↩ Devolución</button>
               </div>
               <div><label htmlFor="almUsr">Responsable</label><Sel pred id="almUsr" opciones={opUsu} value={usr} ph="Selecciona tu usuario…" onChange={setUsr} /></div>
-              <div><label>Proyecto</label><Sel pred opciones={opProy} value={proyecto} ph="Sin proyecto" onChange={setProyecto} /></div>
+              <div><label>Proyecto{PROY.some((p) => p.id === proyecto && Number(p.excluir_tablero)) ? <BadgeHistorico /> : null}</label><Sel pred opciones={opProy} value={proyecto} ph="Sin proyecto" onChange={setProyecto} /></div>
               <div><label>Cliente por omisión</label><Sel pred opciones={opCli} value={cli} ph="Selecciona el cliente…" onChange={setCli} /></div>
               {esEnt && <div><label>Proveedor por omisión</label><Sel pred opciones={opProv} value={prov} ph="Selecciona el proveedor…" onChange={setProv} /></div>}
             </div>
