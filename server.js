@@ -145,7 +145,7 @@ Object.assign(ctx, { app, RUTAS });
 /* ===================== MÓDULOS (2/2): con rutas propias y envolturas ===================== */
 cargar('cobranza', 'descargas', 'ia', 'calendario', 'polizas', 'avisos', 'polizas-cubiertos',
   'polizas-reporte-mensual', 'cotizacion-autorizada', 'permisos', 'proyecto-sin-factura', 'levantamientos', 'permisos-candado',
-  'cotizacion-lista-moneda', 'seguridad');
+  'cotizacion-lista-moneda', 'seguridad', 'cotizacion-financiera');   /* cotizacion-financiera-v1: después de seguridad */
 
 /* ===================== DESPACHADOR /api/:fn ===================== */
 // Dispatcher: POST /api/<funcion> con body = [arg1, arg2, ...]

@@ -7,7 +7,7 @@ const { validarSesion } = require('../lib/sesion');
 
 module.exports = function cargar(ctx) {
   const { api, numOpc, _usrEsAdmin, _permLee } = ctx;
-  Object.assign(ctx, { _costosFiltra });   /* funciones (declaradas abajo) */
+  Object.assign(ctx, { _costosFiltra, tienePermisoCostos });   /* funciones (declaradas abajo); tienePermisoCostos: cotizacion-financiera-v1 */
 
   /* seguridad-v1 (costos): el permiso especial "Ver costos y utilidad" se respeta en el SERVIDOR.
      - Quien no lo tiene recibe null en costo, utilidad, margen, impacto y costos de partidas/entradas.
