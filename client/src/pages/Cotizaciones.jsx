@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Cotizaciones.css';
 import { BotonMenu } from '../shell';
+import VistaFinanciera from './VistaFinanciera';   /* cotizacion-financiera-v1 */
 
 /* ── utilidades (mismas reglas que cotizacion.html) ── */
 const round = (n) => Math.round(n * 100) / 100;
@@ -67,6 +68,7 @@ const I = {
   imprimir: <><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" /></>,
   catalogo: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
   carpeta: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  grafica: <><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></>,
   carpetaMas: <><path d="M12 11v6M9 14h6" /><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></>,
 };
 const Ico = ({ n, className = 'ico' }) => <svg className={className} viewBox="0 0 24 24">{I[n]}</svg>;
@@ -91,6 +93,9 @@ export default function Cotizaciones() {
 
   /* ── sesión y catálogos ── */
   const [usuario, setUsuario] = useState(null);
+  /* cotizacion-financiera-v1: botón Vista financiera solo con el permiso "Ver costos y utilidad" (lo decide el servidor) */
+  const [puedeFin, setPuedeFin] = useState(false);
+  const [vistaFin, setVistaFin] = useState(false);
   const ES_ADMIN = !!(usuario && usuario.accesos && usuario.accesos.personal);
   const adminRef = useRef(false); adminRef.current = ES_ADMIN;
   const [FOLIO, setFOLIO] = useState('COT-…');
@@ -173,6 +178,7 @@ export default function Cotizaciones() {
       } catch { if (vivo) { setCapa(''); setExpirada(true); } return; }
       if (!vivo) return;
       setUsuario(u); adminRef.current = !!(u.accesos && u.accesos.personal);
+      api('cotFinancieraPuede', TOKEN).then((r) => { if (vivo) setPuedeFin(!!(r && r.puede)); }).catch(() => { /* servidor sin la función: sin botón */ });
       try {
         const res = await api('getDatosCotizacion', TOKEN);
         if (!vivo) return;
@@ -1296,6 +1302,11 @@ export default function Cotizaciones() {
             <button className="btn pri cpNuevaL" type="button" onClick={nuevaCot}><Svg n="mas" /><span className="rotulo">Nueva cotización</span></button>
           ) : (
             <>
+              {puedeFin && doc.cotId && (
+                <button className="btn sec cpFin" type="button" title="Resumen financiero interno (costo, utilidad, anticipo y especialidades) para revisar entre socios" onClick={() => { setMenuDesc(false); setVistaFin(true); }}>
+                  <Ico n="grafica" /><span className="rotulo"> Vista financiera</span>
+                </button>
+              )}
               <div className="cbDesc">
                 <button className={`btn sec btnDesc${menuDesc ? ' abierto' : ''}`} type="button" title="Descargar" disabled={ocupadoDesc}
                   onClick={(e) => { e.stopPropagation(); setMenuDesc((v) => !v); }}>
@@ -1352,6 +1363,7 @@ export default function Cotizaciones() {
         </div>
       )}
       {nas && dialogoNas()}
+      {vistaFin && puedeFin && doc.cotId && <VistaFinanciera id={doc.cotId} sinGuardar={hayCambios} onCerrar={() => setVistaFin(false)} />}
       {toast && <div className={`nasToast${toast.mal ? ' mal' : ''}`} onClick={() => setToast(null)}>{toast.contenido}</div>}
     </div>
   );

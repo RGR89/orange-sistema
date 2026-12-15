@@ -1,0 +1,251 @@
+/* ═══════ Vista financiera (cotizacion-financiera-v1) ═══════
+   Capa a pantalla completa dentro de .cotz (hereda sus variables de tema claro/oscuro).
+   Pensada para tablet horizontal (1024–1366 px) y monitor. Todo bajo .vfin.
+   Serie de las gráficas: Costo = azul, Utilidad = naranja (paleta validada para daltonismo en
+   ambos temas; el naranja claro va siempre con etiqueta o tabla). */
+
+.vfin{
+  --vf-costo:#257de0; --vf-util:#f47230; --vf-pista:#eef1f4;
+  --vf-bien:#15803d; --vf-bien-f:rgba(21,128,61,.10);
+  --vf-aviso:#b45309; --vf-aviso-f:rgba(217,119,6,.13);
+  --vf-mal:#dc2626; --vf-mal-f:rgba(220,38,38,.10);
+  position:fixed;inset:0;z-index:9500;background:var(--fondo);color:var(--texto);
+  display:flex;flex-direction:column;overflow:hidden;
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent
+}
+html[data-tema="oscuro"] .vfin{
+  --vf-costo:#338ced; --vf-util:#e76624; --vf-pista:#222932;
+  --vf-bien:#4ade80; --vf-bien-f:rgba(74,222,128,.12);
+  --vf-aviso:#fbbf24; --vf-aviso-f:rgba(251,191,36,.13);
+  --vf-mal:#f87171; --vf-mal-f:rgba(248,113,113,.13);
+}
+.vfin:fullscreen{width:100vw;height:100vh}
+.vfin:-webkit-full-screen{width:100vw;height:100vh}
+.vfin *{box-sizing:border-box}
+.vfin svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* ── barra superior ── */
+.vfin .vfBarra{display:flex;align-items:center;gap:14px;padding:10px 22px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--sup);border-bottom:1px solid var(--linea);flex-shrink:0}
+.vfin .vfBarraTit{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.vfin .vfBarraTit b{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.vfin .vfBarraTit span{font-size:11.5px;color:var(--texto-3);font-weight:600}
+.vfin .vfBarraAcc{margin-left:auto;display:flex;gap:8px}
+.vfin .vfBtn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--linea);
+  background:var(--sup);color:var(--texto-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.vfin .vfBtn:hover:not(:disabled){border-color:rgba(249,132,25,.45);color:var(--naranja-d)}
+.vfin .vfBtn:disabled{opacity:.55;cursor:default}
+.vfin .vfBtn.pri{background:var(--naranja);border-color:var(--naranja);color:#fff}
+.vfin .vfBtn.pri:hover{color:#fff;background:var(--naranja-d)}
+
+.vfin .vfLienzo{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 28px;
+  padding-bottom:max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.vfin .vfLienzo>*{flex-shrink:0}
+.vfin .vfCargando{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--texto-2);font-weight:600}
+.vfin .vfGiro{width:34px;height:34px;border-radius:50%;border:3px solid var(--linea);border-top-color:var(--naranja);animation:vfGira .8s linear infinite}
+@keyframes vfGira{to{transform:rotate(360deg)}}
+.vfin .vfError{margin:auto;max-width:520px;display:flex;gap:12px;background:var(--sup);border:1px solid var(--linea);border-left:4px solid var(--vf-mal);
+  border-radius:12px;padding:16px 18px;font-size:14px;color:var(--texto-2)}
+.vfin .vfError svg{color:var(--vf-mal);width:22px;height:22px}
+.vfin .vfError b{color:var(--texto)}
+.vfin .vfAviso{display:flex;align-items:center;gap:9px;font-size:13px;border-radius:10px;padding:10px 14px}
+.vfin .vfAviso{background:var(--vf-aviso-f);color:var(--texto);border:1px solid var(--vf-aviso-f)}
+.vfin .vfAviso svg{color:var(--vf-aviso)}
+.vfin .vfNota{display:block;font-size:13px;color:var(--texto-2);padding:0 4px;margin-top:-6px}
+
+/* ── encabezado ejecutivo ── */
+.vfin .vfEnc{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.vfin .vfEncIzq{flex:1;min-width:280px}
+.vfin .vfFolio{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--naranja-d);background:var(--naranja-suave);
+  border-radius:7px;padding:3px 9px;margin-bottom:6px}
+html[data-tema="oscuro"] .vfin .vfFolio{color:#ffa94d}
+.vfin .vfCliente{font-size:clamp(22px,2.6vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0}
+.vfin .vfProyecto{font-size:clamp(14px,1.35vw,17px);color:var(--texto-2);font-weight:500;margin-top:3px}
+.vfin .vfDatos{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+.vfin .vfDatos>div{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:8px 14px;min-width:96px}
+.vfin .vfDatos dt{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-3)}
+.vfin .vfDatos dd{margin:2px 0 0;font-size:15px;font-weight:700;white-space:nowrap}
+.vfin .vfDatos dd small{font-size:12px;color:var(--texto-2);font-weight:600}
+.vfin .vfEst{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:1px 10px;background:var(--vf-pista);color:var(--texto-2)}
+.vfin .vfEst.e-autorizada{background:var(--vf-bien-f);color:var(--vf-bien)}
+.vfin .vfEst.e-enviada{background:rgba(37,125,224,.12);color:var(--vf-costo)}
+.vfin .vfEst.e-rechazada,.vfin .vfEst.e-cancelada{background:var(--vf-mal-f);color:var(--vf-mal)}
+
+/* ── KPIs ── */
+.vfin .vfKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.vfin .vfKpi{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:16px 18px;box-shadow:var(--s1);
+  display:flex;flex-direction:column;gap:6px;min-width:0;border-top:4px solid var(--linea)}
+.vfin .vfKpi.util{border-top-color:var(--vf-util)}
+.vfin .vfKpi.util.aviso,.vfin .vfKpi.flujo.aviso{border-top-color:var(--vf-aviso)}
+.vfin .vfKpi.util.mal{border-top-color:var(--vf-mal)}
+.vfin .vfKpi.flujo.bien{border-top-color:var(--vf-bien)}
+.vfin .vfKpiT{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-3)}
+.vfin .vfKpiN{font-size:clamp(24px,2.55vw,38px);font-weight:800;letter-spacing:-.025em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfin .vfKpiN small{font-size:12px;font-weight:600;color:var(--texto-3);letter-spacing:0;margin-left:4px}
+.vfin .vfKpiN.apagado{color:var(--texto-3);font-size:clamp(20px,2vw,28px)}
+.vfin .vfKpiD{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--texto-2);margin-top:auto;align-items:center}
+.vfin .vfKpiD b{color:var(--texto);font-weight:700}
+.vfin .vfCond{font-style:italic;color:var(--texto-3);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* medidor de cobertura */
+.vfin .vfMedidor{display:flex;flex-direction:column;gap:5px;padding:4px 0;cursor:pointer;border-radius:6px;outline-offset:3px}
+.vfin .vfMedFila{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px;font-size:11.5px;color:var(--texto-2);font-weight:600}
+.vfin .vfMedPista{position:relative;height:12px;background:var(--vf-pista);border-radius:4px}
+.vfin .vfMedBarra{height:100%;border-radius:0 4px 4px 0}
+.vfin .vfMedBarra.ant{background:var(--vf-bien)}
+.vfin .vfMedBarra.costo{background:var(--vf-costo)}
+.vfin .vfMedMarca{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--texto);border-radius:1px;transform:translateX(-1px)}
+.vfin .vfMedNota{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--texto-3);font-weight:600;margin-top:-2px}
+.vfin .vfMedMarcaMini{display:inline-block;width:2px;height:12px;background:var(--texto);border-radius:1px}
+.vfin .vfCubre{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700}
+.vfin .vfCubre svg{width:15px;height:15px}
+.vfin .vfCubre.bien{color:var(--vf-bien)}
+.vfin .vfCubre.aviso{color:var(--vf-aviso)}
+
+/* píldora de margen (ícono + texto, nunca solo color) */
+.vfin .vfPill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap;
+  background:var(--vf-bien-f);color:var(--vf-bien)}
+.vfin .vfPill svg{width:13px;height:13px}
+.vfin .vfPill.aviso{background:var(--vf-aviso-f);color:var(--vf-aviso)}
+.vfin .vfPill.mal{background:var(--vf-mal-f);color:var(--vf-mal)}
+.vfin .vfPill.neutro{background:var(--vf-pista);color:var(--texto-3)}
+.vfin .mal{color:var(--vf-mal)}
+
+/* muestras de color */
+.vfin .vfSw{display:inline-block;width:11px;height:11px;border-radius:3px;flex-shrink:0;vertical-align:-1px}
+.vfin .vfSw.costo{background:var(--vf-costo)}
+.vfin .vfSw.util{background:var(--vf-util)}
+.vfin .vfSw.subt{background:transparent;border:2px solid var(--texto-3)}
+
+/* ── gráficas ── */
+.vfin .vfGraf{display:grid;grid-template-columns:minmax(260px,0.9fr) minmax(0,1.6fr) minmax(280px,1fr);gap:14px}
+.vfin .vfTarj{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:16px 18px;box-shadow:var(--s1);min-width:0}
+.vfin .vfTarjT{font-size:14px;font-weight:800;margin-bottom:12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vfin .vfTarjT small{font-size:11.5px;font-weight:600;color:var(--texto-3)}
+.vfin .vfVacio{color:var(--texto-3);font-size:13px}
+
+/* dona */
+.vfin .vfDona{display:flex;flex-direction:column;align-items:center}
+.vfin .vfDonaSvg{stroke-linecap:butt;width:min(220px,100%);height:auto;stroke:none;fill:none;overflow:visible}
+.vfin .vfPistaSvg{stroke:var(--vf-pista)}
+.vfin .vfSeg{stroke-linecap:butt;cursor:pointer;transition:opacity .15s ease;outline:none}
+.vfin .vfSeg.costo{stroke:var(--vf-costo)}
+.vfin .vfSeg.util{stroke:var(--vf-util)}
+.vfin .vfSeg:hover,.vfin .vfSeg:focus-visible{opacity:.82}
+.vfin .vfDonaN{fill:var(--texto);font-size:30px;font-weight:800;stroke:none;font-family:inherit}
+.vfin .vfDonaN.mal{fill:var(--vf-mal)}
+.vfin .vfDonaL{fill:var(--texto-3);font-size:12px;font-weight:700;stroke:none;font-family:inherit}
+.vfin .vfLeyenda{list-style:none;margin:12px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px}
+.vfin .vfLeyenda li{display:grid;grid-template-columns:14px 1fr auto 52px;gap:8px;align-items:center;font-size:13.5px}
+.vfin .vfLeyenda li span{color:var(--texto-2);font-weight:600}
+.vfin .vfLeyenda li b{font-weight:800;text-align:right}
+.vfin .vfLeyenda li em{font-style:normal;color:var(--texto-3);font-weight:700;text-align:right;font-size:12.5px}
+.vfin .vfLeyenda li.tot{border-top:1px solid var(--linea);padding-top:6px}
+
+/* barras apiladas (especialidad y tipo) */
+.vfin .vfLeyendaH{display:flex;gap:14px;font-size:12px;color:var(--texto-2);font-weight:600;margin:-4px 0 10px;flex-wrap:wrap}
+.vfin .vfLeyendaH span{display:inline-flex;align-items:center;gap:6px}
+.vfin .vfLeyendaH .g{color:var(--texto-3);font-weight:500}
+.vfin .vfEsp{display:flex;flex-direction:column;gap:9px}
+.vfin .vfEspFila{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) auto;gap:12px;align-items:center}
+.vfin .vfEspNom{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vfin .vfEspVal{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:13px;min-width:150px}
+.vfin .vfEspVal b{font-weight:800}
+.vfin .vfBarra2{position:relative;display:flex;gap:2px;height:22px;cursor:pointer;border-radius:4px;outline-offset:3px;
+  padding:6px 0;box-sizing:content-box;margin:-6px 0}   /* área de toque mayor que la barra */
+.vfin .vfB{height:100%;min-width:2px}
+.vfin .vfB.costo{background:var(--vf-costo);border-radius:0}
+.vfin .vfB.util{background:var(--vf-util)}
+.vfin .vfB.fin{border-radius:0 4px 4px 0}
+.vfin .vfBVenta{position:absolute;top:2px;bottom:2px;width:3px;background:var(--vf-mal);border-radius:2px;transform:translateX(-1.5px)}
+.vfin .vfBarra2:hover .vfB,.vfin .vfBarra2:focus-visible .vfB{filter:brightness(1.08)}
+
+/* materiales vs mano de obra */
+.vfin .vfTipos{display:flex;flex-direction:column;gap:18px}
+.vfin .vfTipoCab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.vfin .vfTipoCab b{font-size:14.5px;font-weight:800}
+.vfin .vfTipoCab span{font-size:12px;color:var(--texto-3);font-weight:600}
+.vfin .vfTipoNum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.vfin .vfTipoNum>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.vfin .vfTipoNum span{font-size:11px;font-weight:700;color:var(--texto-3);text-transform:uppercase;letter-spacing:.04em;display:inline-flex;align-items:center;gap:5px}
+.vfin .vfTipoNum b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vfin .vfTipoNum .vfPill{align-self:flex-start;font-size:13px}
+
+/* ── bloques plegables ── */
+.vfin .vfBloque{background:var(--sup);border:1px solid var(--linea);border-radius:14px;box-shadow:var(--s1);overflow:hidden}
+.vfin .vfPlegar{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--texto);font:inherit;font-size:14.5px;font-weight:800;
+  padding:14px 18px;cursor:pointer;text-align:left}
+.vfin .vfPlegar>svg{transition:transform .18s ease;transform:rotate(-90deg);color:var(--texto-3)}
+.vfin .vfPlegar[aria-expanded="true"]>svg{transform:none}
+.vfin .vfCuenta{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;border-radius:999px;padding:2px 10px}
+.vfin .vfCuenta svg{width:14px;height:14px}
+.vfin .vfCuenta.aviso{background:var(--vf-aviso-f);color:var(--vf-aviso)}
+.vfin .vfCuenta.bien{background:var(--vf-bien-f);color:var(--vf-bien)}
+
+.vfin .vfTablaW{overflow-x:auto;padding:0 18px 16px}
+.vfin .vfTabla{width:100%;border-collapse:collapse;font-size:14px}
+.vfin .vfTabla th{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--texto-3);text-align:left;padding:8px 10px;border-bottom:1px solid var(--linea);white-space:nowrap}
+.vfin .vfTabla td{padding:10px;border-bottom:1px solid var(--linea);font-weight:600}
+.vfin .vfTabla .n{text-align:right;white-space:nowrap}
+.vfin .vfTabla tfoot td{font-weight:800;border-bottom:none;border-top:2px solid var(--linea)}
+.vfin .vfMini{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;vertical-align:1px}
+.vfin .vfMini svg{width:12px;height:12px}
+.vfin .vfMini.aviso{background:var(--vf-mal-f);color:var(--vf-mal)}
+
+.vfin .vfSinAlertas{display:flex;align-items:center;gap:8px;padding:0 18px 16px;color:var(--vf-bien);font-weight:700;font-size:13.5px}
+.vfin .vfAlertas{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;padding:0 18px 16px}
+.vfin .vfAlGrupo{border:1px solid var(--linea);border-radius:11px;overflow:hidden;min-width:0}
+.vfin .vfAlT{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:800;padding:10px 14px}
+.vfin .vfAlT small{font-size:11.5px;font-weight:600;color:var(--texto-3)}
+.vfin .vfAlT.mal{background:var(--vf-mal-f);color:var(--vf-mal)}
+.vfin .vfAlT.aviso{background:var(--vf-aviso-f);color:var(--vf-aviso)}
+.vfin .vfAlGrupo ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.vfin .vfAlGrupo li{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--linea);font-size:13px}
+.vfin .vfAlDesc{display:flex;flex-direction:column;min-width:0}
+.vfin .vfAlDesc b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vfin .vfAlDesc small{color:var(--texto-3);font-size:11.5px}
+.vfin .vfAlNum{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;color:var(--texto-2);font-size:12px}
+.vfin .vfAlNum b{color:var(--texto);font-size:13.5px;font-weight:800}
+.vfin .vfAlNum b.mal{color:var(--vf-mal)}
+.vfin .vfPie{font-size:11.5px;color:var(--texto-3);padding:0 4px}
+
+/* tooltip */
+.vfin .vfTip{position:absolute;z-index:5;min-width:200px;max-width:260px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);
+  border-radius:10px;box-shadow:var(--s3);padding:10px 12px;font-size:12.5px;pointer-events:auto}
+.vfin .vfTipT{font-weight:800;font-size:13px;margin-bottom:5px}
+.vfin .vfTipF{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
+.vfin .vfTipF span{display:inline-flex;align-items:center;gap:6px;color:var(--texto-2)}
+.vfin .vfTipF b{font-weight:800}
+
+/* ── tablet / ventanas medianas ── */
+@media (max-width:1280px){
+  .vfin .vfGraf{grid-template-columns:minmax(250px,0.8fr) minmax(0,1.6fr)}
+  .vfin .vfTarj.tipos{grid-column:1 / -1}
+  .vfin .vfTipos{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+}
+@media (max-width:1100px){
+  .vfin .vfKpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vfin .vfLienzo{padding:14px 16px 24px}
+}
+@media (max-width:820px){
+  .vfin .vfGraf{grid-template-columns:1fr}
+  .vfin .vfTipos{grid-template-columns:1fr}
+  .vfin .vfBtn span{display:none}
+  .vfin .vfBtn{padding:0 11px}
+  .vfin .vfEspFila{grid-template-columns:1fr auto}
+  .vfin .vfEspFila .vfBarra2{grid-column:1 / -1;grid-row:2}
+  .vfin .vfAlertas{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .vfin .vfKpis{grid-template-columns:1fr}
+  .vfin .vfTipoNum{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .vfin .vfGiro{animation-duration:2s}
+  .vfin .vfPlegar>svg,.vfin .vfSeg{transition:none}
+}
+@media (forced-colors:active){
+  .vfin .vfB.costo,.vfin .vfMedBarra.costo{background:CanvasText}
+  .vfin .vfB.util{background:Highlight}
+}
