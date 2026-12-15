@@ -20,6 +20,7 @@ import './Almacen.css';
 import { BotonMenu } from '../shell';
 import ImportarCatalogo from './ImportarCatalogo';   /* importar-catalogo-v1 */
 import './ImportarCatalogo.css';
+import EtiquetasEntrada from './EtiquetasEntrada';   /* etiquetas-entradas-v1 */
 
 const fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
@@ -282,6 +283,7 @@ export default function Almacen() {
   const [mf, setMf] = useState({ cat: '', pct: '', solo: true, concosto: false });
   const [mBusy, setMBusy] = useState(false);
   const [impOpen, setImpOpen] = useState(false);   /* importar-catalogo-v1 */
+  const [etqOrden, setEtqOrden] = useState(null);   /* etiquetas-entradas-v1: null = cerrada · '' = pide folio · 'OE-…' = esa orden */
 
   /* ═══════ Arranque ═══════ */
   const pedido = useRef(null);
@@ -457,6 +459,7 @@ export default function Almacen() {
       setDone({
         ttl: (md === 'entrada') ? 'Orden de entrada registrada' : (md === 'devolucion' ? 'Devolución registrada' : 'Orden de salida registrada'),
         id: r.idOrden, sub: r.renglones + ' material(es) registrados.', url: r.urlPdf ? urlConToken(r.urlPdf) : '',
+        etiquetas: md === 'entrada',   /* etiquetas-entradas-v1 */
       });
     } catch (e) {
       setGuardando(false); setOverlay(false);
@@ -753,6 +756,7 @@ export default function Almacen() {
             <div className="acciones">
               <button className="btn2 sec" type="button" onClick={escanearMovimiento}>📷<span className="rotulo"> Escanear</span></button>
               <button className="btn2 sec" type="button" onClick={abrirCatalogo}>🏷️<span className="rotulo"> Productos</span></button>
+              <button className="btn2 sec" type="button" onClick={() => setEtqOrden('')} title="Imprimir o reimprimir etiquetas de una orden de entrada">🖨<span className="rotulo"> Etiquetas</span></button>
             </div>
           </header>
 
@@ -907,12 +911,15 @@ export default function Almacen() {
           <h2>{done ? done.ttl : 'Orden registrada'}</h2>
           <p>Folio <span className="big">{done ? done.id : ''}</span></p>
           <p>{done ? done.sub : ''}</p>
+          {done && done.etiquetas && <button type="button" className="btn2 pri donePdf" onClick={() => setEtqOrden(done.id)}>🖨 Imprimir etiquetas</button>}
           {done && done.url && <a className="btn2 sec donePdf" href={done.url} target="_blank" rel="noreferrer">📄 Descargar PDF de la orden</a>}
           <button className="again" type="button" onClick={otra}>Registrar otra orden</button>
         </div>
         <div className={'toast' + (toastVer ? ' show' : '')}>{toastTxt}</div>
 
         {vinc && ventanaVinc()}
+
+        {etqOrden != null && <EtiquetasEntrada token={TOKEN} orden={etqOrden} onCerrar={() => setEtqOrden(null)} />}
 
         {impOpen && (
           <ImportarCatalogo token={TOKEN} unidades={UNIS}

@@ -69,6 +69,7 @@ const cargar = (...nombres) => nombres.forEach(n => require('./modules/' + n)(ct
 
 /* ===================== MÓDULOS (1/2): antes de Express ===================== */
 cargar('sesion', 'clientes', 'personal', 'catalogo', 'cotizaciones', 'nas', 'proyectos', 'reportes', 'almacen',
+  'etiquetas',   /* etiquetas-entradas-v1: antes del candado, para que sus api.* queden con candado */
   'consultas', 'administrativo', 'tablero');
 
 /* ===================== EXPRESS ===================== */

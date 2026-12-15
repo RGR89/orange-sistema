@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Consultas.css';
 import { BotonMenu } from '../shell';
+import EtiquetasEntrada from './EtiquetasEntrada';   /* etiquetas-entradas-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -215,6 +216,7 @@ export default function Consultas() {
   const [expirada, setExpirada] = useState(false);
   const [solic, setSolic] = useState(null);   /* lista de solicitudes pendientes (admin) */
   const [aviso, setAviso] = useState(null);
+  const [etqOrden, setEtqOrden] = useState(null);   /* etiquetas-entradas-v1 */
   const tAviso = useRef(null);
   const avisa = useCallback((texto, mal = true) => {
     setAviso({ texto, mal }); clearTimeout(tAviso.current);
@@ -502,7 +504,8 @@ export default function Consultas() {
         {o.anulada ? <div className="etiquetas"><span className="pill" style={PILL_ROJA}>ANULADA</span></div>
           : (sp ? <div className="etiquetas"><span className="pill" style={{ background: '#fff4e0', color: '#b9770e' }}>Anulación solicitada</span></div> : null)}
       </div>
-      <div className="accionesFicha"><a className="btn sec" href={urlConToken('/descargar/orden/' + o.tipo + '/' + encodeURIComponent(o.orden))} target="_blank" rel="noopener noreferrer">⬇ Descargar PDF</a></div>
+      <div className="accionesFicha"><a className="btn sec" href={urlConToken('/descargar/orden/' + o.tipo + '/' + encodeURIComponent(o.orden))} target="_blank" rel="noopener noreferrer">⬇ Descargar PDF</a>
+        {o.tipo === 'entradas' && <button type="button" className="btn sec" onClick={() => setEtqOrden(o.orden)}>🖨 Imprimir etiquetas</button>}</div>
       <dl className="desglose">
         <dt>{o.etiquetaContraparte}</dt><dd>{o.contraparte || '—'}</dd>
         <dt>Registró</dt><dd>{o.registro || '—'}</dd>
@@ -716,6 +719,7 @@ export default function Consultas() {
       )}
 
       {aviso && <div className={'consAviso' + (aviso.mal ? ' mal' : '')} role="alert" onClick={() => setAviso(null)}>{aviso.texto}</div>}
+      {etqOrden && <EtiquetasEntrada token={TOKEN} orden={etqOrden} onCerrar={() => setEtqOrden(null)} />}
     </div>
   );
 }
