@@ -145,7 +145,9 @@ Object.assign(ctx, { app, RUTAS });
 
 /* ===================== MÓDULOS (2/2): con rutas propias y envolturas ===================== */
 cargar('cobranza', 'descargas', 'ia', 'calendario', 'polizas', 'avisos', 'polizas-cubiertos',
-  'polizas-reporte-mensual', 'cotizacion-autorizada', 'permisos', 'proyecto-sin-factura', 'levantamientos', 'permisos-candado',
+  'polizas-reporte-mensual', 'cotizacion-autorizada', 'permisos', 'proyecto-sin-factura', 'levantamientos',
+  'proyecto-planos',   /* proyectos-planos-v1: antes del candado, para quedar envuelto */
+  'permisos-candado',
   'cotizacion-lista-moneda', 'seguridad', 'cotizacion-financiera');   /* cotizacion-financiera-v1: después de seguridad */
 
 /* ===================== DESPACHADOR /api/:fn ===================== */

@@ -215,6 +215,12 @@ module.exports = function cargar(ctx) {
     levCrearCarpeta: { m: ['levantamientos'], a: 'editar' },
     levSembradoLeer: { m: ['levantamientos'], a: 'ver' },        /* levantamientos-sembrado-v1 */
     levSembradoGuardar: { m: ['levantamientos'], a: 'ver' },     /* el módulo exige Editar o ser el responsable asignado */
+    /* ── Planos del proyecto (proyectos-planos-v1) ── el módulo además trae su propia guardia (siempre) */
+    planosListar: { m: ['proyectos'], a: 'ver' },
+    planoCapasLeer: { m: ['proyectos'], a: 'ver' },
+    planoCapasGuardar: { m: ['proyectos'], a: 'editar' },
+    planoEstatus: { m: ['proyectos'], a: 'editar' },
+    planoReintentarNas: { m: ['proyectos'], a: 'editar' },
     levParaCotizacion: { m: ['cotizacion'], a: 'editar' }
   };
   /* Nunca se revisan aquí (mantienen su guardia): sesión, contraseña propia, Fase 1 de Personal y las de este candado. */
@@ -373,6 +379,11 @@ module.exports = function cargar(ctx) {
     levCrearCarpeta: 'Crear la carpeta del levantamiento en el NAS',
     levSembradoLeer: 'Abrir el sembrado de un plano PDF del levantamiento',
     levSembradoGuardar: 'Guardar el sembrado de equipos y trazos sobre un plano PDF',
+    planosListar: 'Ver los planos de un proyecto',
+    planoCapasLeer: 'Abrir las anotaciones y el sembrado de un plano del proyecto',
+    planoCapasGuardar: 'Guardar anotaciones, fotos y sembrado sobre un plano del proyecto',
+    planoEstatus: 'Marcar un plano del proyecto como Vigente u Obsoleto',
+    planoReintentarNas: 'Reintentar la copia de un plano a 06 PLANOS en el NAS',
     levParaCotizacion: 'Llenar una cotización con los datos de un levantamiento',
     polizaReportes: 'Ver los reportes de una póliza',
     polizaMarcarReporte: 'Marcar un reporte como cubierto por póliza',
@@ -407,13 +418,18 @@ module.exports = function cargar(ctx) {
     '/descargar/reporte-mensual': 'Descargar reporte mensual',
     '/pdfs': 'Abrir un PDF guardado',
     '/descargar/levantamiento': 'Ver o descargar un archivo de levantamiento',
-    '/subir/levantamiento': 'Subir un archivo al levantamiento'
+    '/subir/levantamiento': 'Subir un archivo al levantamiento',
+    '/descargar/plano': 'Ver o descargar un plano del proyecto',
+    '/subir/plano': 'Subir un plano PDF al proyecto',
+    '/subir/plano-foto': 'Subir una foto de recorrido a un plano',
+    '/subir/plano-exportado': 'Guardar el plano anotado en el NAS'
   };
 
   /* Descargas: ruta -> módulo que se pide en Ver. /pdfs se resuelve por el folio del archivo. */
   const PERM_DESCARGAS = [
     { re: /^\/descargar\/orden\//, fn: '/descargar/orden', m: ['almacen', 'consultas', 'proyectos'] },
     { re: /^\/descargar\/levantamiento\//, fn: '/descargar/levantamiento', m: ['levantamientos'] },   /* levantamientos-v1 */
+    { re: /^\/descargar\/plano(-foto)?\//, fn: '/descargar/plano', m: ['proyectos'] },   /* proyectos-planos-v1 */
     { re: /^\/descargar\/reporte-mensual\//, fn: '/descargar/reporte-mensual', m: ['polizas'] },
     { re: /^\/descargar\/reporte\//, fn: '/descargar/reporte', m: ['reportes', 'consultas', 'proyectos'] },
     { re: /^\/descargar\/estado-cuenta\//, fn: '/descargar/estado-cuenta', m: ['cobranza'] },

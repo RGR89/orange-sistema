@@ -1,6 +1,6 @@
 /* Proyectos — copia en React de public/proyectos.html tal como está en producción, con todos sus
    parches: lista con folios de cotización y franja de listos para cerrar, expediente (Resumen,
-   Materiales, Visitas, Compras, Cotizaciones, Administrativo), pendientes por comprar, diferencia
+   Materiales, Visitas, Compras, Cotizaciones, Planos, Administrativo), pendientes por comprar, diferencia
    en barra, adicionales, cierre de proyectos, segunda factura, sin factura, factura en otra moneda
    y carpeta del proyecto en el NAS (crear, ver y mandar documentos).
    Diferencia a propósito: no usa alert/confirm/prompt del navegador. Los avisos salen en un
@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Proyectos.css';
 import { BotonMenu } from '../shell';
+import ProyectoPlanos from './ProyectoPlanos';   /* proyectos-planos-v1 */
 
 /* ── utilidades (mismas reglas que proyectos.html) ── */
 const PESOS0 = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
@@ -1261,6 +1262,7 @@ export default function Proyectos() {
         {TAB === 'visitas' && vistaVisitas()}
         {TAB === 'compras' && vistaCompras()}
         {TAB === 'cotizaciones' && vistaCotizaciones()}
+        {TAB === 'planos' && <ProyectoPlanos key={PROY.id} proy={PROY} />}
         {TAB === 'administrativo' && VE_ADM && vistaAdmin()}
       </div>
     );
@@ -1532,7 +1534,7 @@ export default function Proyectos() {
   })();
   const cotsCab = PROY ? (PROY.cotizaciones || []).filter((c) => c.estatus !== 'Cancelada').map((c) => c.id) : [];
   const arch = PROY && PROY.estatus === 'Archivado';
-  const TABS = [['resumen', 'Resumen'], ['materiales', 'Materiales'], ['visitas', 'Visitas'], ['compras', 'Compras'], ['cotizaciones', 'Cotizaciones']];
+  const TABS = [['resumen', 'Resumen'], ['materiales', 'Materiales'], ['visitas', 'Visitas'], ['compras', 'Compras'], ['cotizaciones', 'Cotizaciones'], ['planos', 'Planos']];   /* proyectos-planos-v1: Planos antes de Administrativo */
   if (VE_ADM) TABS.push(['administrativo', 'Administrativo']);
 
   return (

@@ -28,7 +28,7 @@ module.exports = function cargar(ctx) {
   const _nasK = rel => storage.clave('nas', rel);
   const _nasRel = k => String(k).replace(/^nas(\/|$)/, '');
   const NAS_WIN = process.env.OD_NAS_WIN || '\\\\192.168.88.69\\NAS.ORANGE\\OPERACION\\01 Orange Domotics Operaciones';
-  const NAS_SUBS = ['01 COTIZACION', '02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS'];   /* proyecto-carpeta-nas-reportes-v1: antes 02 PROYECTO */
+  const NAS_SUBS = ['01 COTIZACION', '02 REPORTES', '03 COMPRAS', '04 SALIDAS', '05 FACTURAS', '06 PLANOS'];   /* proyectos-planos-v1: 06 PLANOS */   /* proyecto-carpeta-nas-reportes-v1: antes 02 PROYECTO */
   function _nasMigra02(kRaiz) {   /* 02 PROYECTO → 02 REPORTES en las carpetas que ya existían */
     try {
       const vieja = storage.clave(kRaiz, '02 PROYECTO'), nueva = storage.clave(kRaiz, '02 REPORTES');
