@@ -200,3 +200,66 @@ html[data-tema="oscuro"] .sv .svTabs button.on{color:#ffa94d}
   .sv .svZoom .svPct{min-width:50px}
   .sv .svPista{font-size:11px}
 }
+
+/* ═══════ Anotaciones de recorrido (proyectos-planos-v1): pines con fotos, marcas rápidas y filtros ═══════ */
+.sv .svCapa .pin,.sv .svCapa .mc .hit,.sv .svCapa .mc[data-mc] rect{cursor:pointer}
+.sv .svCapa .mc :not(.hit){pointer-events:none}
+.sv .svCapa .mc[data-mc] rect,.sv .svCapa .mc[data-mc] text{pointer-events:auto}
+.sv .svCapa .mc .hit{pointer-events:stroke}
+.sv .svCapa .mc.borrador,.sv .svCapa .mc.borrador *{pointer-events:none}
+.sv .svCapa.trazando .pin,.sv .svCapa.trazando .mc{pointer-events:none}
+.sv .svCapa .pin path{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.sv .svFiltros{display:flex;gap:4px;background:var(--sv-sup2);border:1px solid var(--sv-linea);border-radius:11px;padding:3px}
+.sv .svFiltro{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--sv-texto3);
+  font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+.sv .svFiltro.on{color:var(--sv-texto);background:var(--sv-sup);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.sv .svFiltro i{font-style:normal;font-size:10.5px;font-weight:800;min-width:18px;height:17px;padding:0 5px;border-radius:9px;background:var(--sv-texto3);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center}
+.sv .svFiltro.on i{background:var(--sv-nar)}
+.sv .svPinIco{width:26px;height:26px;border-radius:50%;background:#F98419;color:#fff;display:inline-flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sv .svHerr{border:1px solid var(--sv-linea);border-radius:12px;padding:8px;margin-bottom:12px;background:var(--sv-sup2)}
+.sv .svHerr .eqBtn{width:100%;background:var(--sv-sup)}
+.sv .svHerrMarcas{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;margin-top:8px}
+.sv .svHerrBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;padding:6px 4px;border-radius:10px;
+  border:1px solid var(--sv-linea);background:var(--sv-sup);color:var(--sv-texto);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.sv .svHerrBtn.on{border-color:var(--sv-nar);box-shadow:0 0 0 2px var(--sv-nar) inset;background:rgba(249,132,25,.07)}
+.sv .svHerrBtn:disabled{opacity:.5;cursor:not-allowed}
+.sv .svMcMuestra{width:26px;height:18px;flex-shrink:0;position:relative;display:inline-block}
+.sv .svMcMuestra[data-t=circulo]{border:2.5px solid var(--c);border-radius:50%}
+.sv .svMcMuestra[data-t=flecha]::before{content:"";position:absolute;left:1px;right:7px;top:8px;height:2.5px;background:var(--c);border-radius:2px}
+.sv .svMcMuestra[data-t=flecha]::after{content:"";position:absolute;right:0;top:4px;border-left:9px solid var(--c);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.sv .svMcMuestra[data-t=texto]::before{content:"Aa";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--c)}
+.sv .svMcMuestra[data-t=tachado]::before{content:"";position:absolute;left:0;right:0;top:8px;height:3px;background:var(--c);transform:rotate(-20deg);border-radius:2px}
+.sv .svMcMuestra[data-t=resaltado]::before{content:"";position:absolute;left:0;right:0;top:4px;height:10px;background:var(--c);opacity:.55;border-radius:2px}
+.sv .svRecorrido .rCab{display:flex;align-items:center;gap:8px;font-weight:800;font-size:11.5px;text-transform:uppercase;color:var(--sv-texto2);margin:4px 2px 6px}
+.sv .svPinFila{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 9px;margin-bottom:6px;border-radius:10px;border:1px solid var(--sv-linea);
+  background:var(--sv-sup2);color:var(--sv-texto);font:inherit;text-align:left;cursor:pointer}
+.sv .svPinFila.on{border-color:var(--sv-nar);box-shadow:0 0 0 2px rgba(249,132,25,.35)}
+.sv .svPinFila .svPinIco{transform:none;border-radius:50%}
+.sv .svPinFila .txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.sv .svPinFila .txt b{font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sv .svPinFila .txt em{font-style:normal;font-size:10.5px;color:var(--sv-texto3)}
+.sv .svPinFila .nf{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#2563eb}
+.sv .svPinFila .nf .svI{width:15px;height:15px}
+.sv .svPropPin .svPinIco{transform:none;border-radius:50%;width:30px;height:30px;font-size:12.5px}
+.sv .svFotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.sv .svFoto{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:1px solid var(--sv-linea);background:var(--sv-sup)}
+.sv .svFoto .ver{display:block;width:100%;height:100%;padding:0;border:none;background:none;cursor:zoom-in}
+.sv .svFoto img{width:100%;height:100%;object-fit:cover;display:block}
+.sv .svFoto .quita{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(15,18,22,.7);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.sv .svFoto .quita .svI{width:14px;height:14px}
+.sv .svFotoMas{aspect-ratio:1;border-radius:9px;border:1.5px dashed rgba(249,132,25,.6);color:#c2560a;background:rgba(249,132,25,.06);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;cursor:pointer;text-align:center;padding:4px}
+html[data-tema="oscuro"] .sv .svFotoMas{color:#ffa94d}
+.sv .svFotoMas input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.sv .svFotoVer{z-index:60;background:rgba(6,8,11,.88);cursor:zoom-out}
+.sv .svFotoVer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sv .svFotoVer .svBtn{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px}
+.sv .svFiltro:not(.on) .svI{opacity:.55}
+.sv .svFiltro:not(.on) span{text-decoration:line-through}
+.sv.svAnota .svTabs button{font-size:12px;padding:0 4px;white-space:nowrap}
+.sv.svAnota .svTabs i{min-width:17px;padding:0 4px;margin-left:3px}
+@media (max-width:1560px){ .sv .svFiltro span{display:none} .sv .svFiltro{padding:0 9px} }
+.sv .svProp .cab .svPinIco{color:#fff}

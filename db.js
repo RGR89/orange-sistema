@@ -152,6 +152,9 @@ function crearIndices() {
   CREATE INDEX IF NOT EXISTS ix_lev_cotizacion    ON levantamientos(cotizacion_id);
   CREATE INDEX IF NOT EXISTS ix_levbit_lev        ON levantamiento_bitacora(id_levantamiento);
   CREATE UNIQUE INDEX IF NOT EXISTS ux_levsem_arch ON levantamiento_sembrados(id_levantamiento, archivo);
+  CREATE INDEX IF NOT EXISTS ix_pplanos_proy      ON proyecto_planos(id_proyecto);
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_pplano_capas ON proyecto_plano_capas(id_plano);
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_pplano_fotos ON proyecto_plano_fotos(id_plano, archivo);
     `);
   } catch (e) {
     console.log('Aviso: no se pudieron crear algunos índices: ' + e.message);
@@ -324,6 +327,24 @@ function init() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, id_levantamiento TEXT NOT NULL, archivo TEXT NOT NULL, datos TEXT,
     version INTEGER DEFAULT 0, equipos INTEGER DEFAULT 0, trazos INTEGER DEFAULT 0,
     creado TEXT, actualizado TEXT, actualizado_por TEXT);
+
+  /* ---- Planos del proyecto (proyectos-planos-v1) ----
+     Un renglón por PDF subido: área (PLANTA BAJA, AZOTEA…), revisión por área, estatus Vigente / Obsoleto, archivo
+     original en el área local 'planos' (nunca se reescribe) y estado de la copia a "06 PLANOS" del NAS.
+     Las anotaciones de recorrido (pines con fotos, marcas) y el sembrado de equipos van en proyecto_plano_capas
+     (una capa editable por plano/revisión, JSON con coordenadas 0 a 1, versión, fecha y usuario). */
+  CREATE TABLE IF NOT EXISTS proyecto_planos(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, id_proyecto TEXT NOT NULL, area TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1,
+    estatus TEXT NOT NULL DEFAULT 'Vigente', archivo TEXT NOT NULL, nombre_original TEXT, tamano INTEGER DEFAULT 0, sha1 TEXT,
+    notas TEXT, fecha TEXT, subido_por TEXT, estatus_fecha TEXT, estatus_por TEXT,
+    nas_estado TEXT DEFAULT 'pendiente', nas_nombre TEXT, nas_error TEXT, nas_fecha TEXT);
+  CREATE TABLE IF NOT EXISTS proyecto_plano_capas(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, id_plano INTEGER NOT NULL, datos TEXT, version INTEGER DEFAULT 0,
+    pines INTEGER DEFAULT 0, marcas INTEGER DEFAULT 0, equipos INTEGER DEFAULT 0, trazos INTEGER DEFAULT 0,
+    creado TEXT, actualizado TEXT, actualizado_por TEXT);
+  CREATE TABLE IF NOT EXISTS proyecto_plano_fotos(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, id_plano INTEGER NOT NULL, archivo TEXT NOT NULL, tamano INTEGER DEFAULT 0,
+    fecha TEXT, subido_por TEXT, nas_estado TEXT DEFAULT 'pendiente', nas_error TEXT);
 
   `);
 }

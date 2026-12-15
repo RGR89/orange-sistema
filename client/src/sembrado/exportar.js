@@ -4,6 +4,7 @@
    espacio del PDF con el viewport de PDF.js (convertToPdfPoint), así respeta páginas giradas (/Rotate) y CropBox. */
 import { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle } from 'pdf-lib';
 import { DISCIPLINAS, EQUIPOS, EQ, TRAZOS, colorDe, tamBase, unidadTrazo, etiquetaDe, rutaCono, capaDe } from './catalogo';
+import { COLOR_PIN, COLOR_RESALTADO, etiquetaPin, puntaFlecha, puntosElipse } from './anotaciones';   /* proyectos-planos-v1 */
 
 const hex = (h) => { const n = parseInt(String(h || '#64748b').slice(1), 16); return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 const BLANCO = rgb(1, 1, 1), TINTA = rgb(0.09, 0.1, 0.11), GRIS = rgb(0.37, 0.4, 0.45), LINEA = rgb(0.86, 0.88, 0.9), NARANJA = rgb(0.976, 0.518, 0.098);
@@ -36,7 +37,9 @@ function etiquetaPdf(page, font, conv, R, cx, cy, texto, tam, color) {
 }
 
 /* bytes = PDF original; pdf = documento de PDF.js ya abierto; doc = sembrado; capas = { cctv:true, …, trazos:true } */
-export async function exportarPdf({ bytes, pdf, doc, capas, meta }) {
+/* proyectos-planos-v1: doc puede traer pines y marcas (anotaciones de recorrido); leerFoto(nombre) → bytes de la foto
+   para la hoja de anotaciones. Las capas 'pines' y 'marcas' ocultas tampoco salen. */
+export async function exportarPdf({ bytes, pdf, doc, capas, meta, leerFoto }) {
   const out = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   const font = await out.embedFont(StandardFonts.Helvetica);
   const fontB = await out.embedFont(StandardFonts.HelveticaBold);
@@ -47,7 +50,9 @@ export async function exportarPdf({ bytes, pdf, doc, capas, meta }) {
     const nPag = i + 1;
     const eqs = doc.equipos.filter((e) => e.pag === nPag && visible(e, false));
     const trs = doc.trazos.filter((t) => t.pag === nPag && visible(t, true));
-    if (!eqs.length && !trs.length) continue;
+    const pns = capas.pines !== false ? (doc.pines || []).filter((p) => p.pag === nPag) : [];
+    const mcs = capas.marcas !== false ? (doc.marcas || []).filter((m) => m.pag === nPag) : [];
+    if (!eqs.length && !trs.length && !pns.length && !mcs.length) continue;
     const page = paginas[i];
     const vp = (await pdf.getPage(nPag)).getViewport({ scale: 1 });
     const W = vp.width, H = vp.height, R = vp.rotation || 0;
@@ -80,6 +85,42 @@ export async function exportarPdf({ bytes, pdf, doc, capas, meta }) {
       const def = EQ[e.tipo];
       if (def) page.drawSvgPath(def.g, { x: X, y: Y, scale: tam / 24, rotate: degrees(R - (e.rot || 0)), borderColor: BLANCO, borderWidth: 1.6, borderLineCap: LineCapStyle.Round });
     }
+    /* marcas rápidas (proyectos-planos-v1) */
+    for (const m of mcs) {
+      const P = (m.pts || []).map((q) => [q[0] * W, q[1] * H]), col = hex(m.color || '#dc2626'), g = (m.grosor || 2.5) * u * 1.25;
+      const rutaV = (pts) => pts.map((p, k) => { const [X, Y] = conv(p[0], p[1]); return (k ? 'L' : 'M') + X.toFixed(2) + ' ' + (-Y).toFixed(2); }).join('');
+      if (m.tipo === 'texto' && P.length) {
+        const tt = tam * 0.55, t = winAnsi(m.texto || ''); if (!t) continue;
+        const w = fontB.widthOfTextAtSize(t, tt);
+        const [x0, y0] = conv(P[0][0] - tt * 0.4, P[0][1] + tt * 0.4);
+        page.drawRectangle({ x: x0, y: y0, width: w + tt * 0.8, height: tt * 1.45, rotate: degrees(R), color: BLANCO, opacity: 0.9, borderColor: col, borderWidth: tt * 0.08 });
+        const [tx, ty] = conv(P[0][0], P[0][1]);
+        page.drawText(t, { x: tx, y: ty, size: tt, font: fontB, color: col, rotate: degrees(R) });
+        continue;
+      }
+      if (P.length < 2) continue;
+      const [a, b] = P;
+      if (m.tipo === 'circulo') page.drawSvgPath(rutaV(puntosElipse(a, b)), { x: 0, y: 0, borderColor: col, borderWidth: g, borderLineCap: LineCapStyle.Round });
+      else if (m.tipo === 'flecha') {
+        const largo = Math.max(g * 4.5, Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.35, tam * 0.9));
+        const pf = puntaFlecha(a, b, largo);
+        page.drawSvgPath(rutaV([a, [(pf[1][0] + pf[2][0]) / 2, (pf[1][1] + pf[2][1]) / 2]]), { x: 0, y: 0, borderColor: col, borderWidth: g, borderLineCap: LineCapStyle.Round });
+        page.drawSvgPath(rutaV(pf) + 'Z', { x: 0, y: 0, color: col, borderColor: col, borderWidth: g * 0.4 });
+      } else if (m.tipo === 'resaltado') page.drawSvgPath(rutaV([a, b]), { x: 0, y: 0, borderColor: hex(m.color || COLOR_RESALTADO), borderWidth: g * 4.5, borderOpacity: 0.42, borderLineCap: LineCapStyle.Butt });
+      else page.drawSvgPath(rutaV([a, b]), { x: 0, y: 0, borderColor: col, borderWidth: g * 1.2, borderLineCap: LineCapStyle.Round });
+    }
+    /* pines: gota con el número (la punta marca el punto exacto) */
+    for (const p of pns) {
+      const k = tam * 1.15 / 24, X = p.x * W, Y = p.y * H;
+      const gota = [[0, 0], [-6.93, -11]];
+      for (let i = 0; i <= 24; i++) { const t = Math.PI * (210 - i * 240 / 24) / 180; gota.push([8 * Math.cos(t), -15 - 8 * Math.sin(t)]); }
+      gota.push([6.93, -11]);
+      const ruta = gota.map((q, i) => { const [x1, y1] = conv(X + q[0] * k, Y + q[1] * k); return (i ? 'L' : 'M') + x1.toFixed(2) + ' ' + (-y1).toFixed(2); }).join('') + 'Z';
+      page.drawSvgPath(ruta, { x: 0, y: 0, color: hex(COLOR_PIN), borderColor: BLANCO, borderWidth: 1.4 * k });
+      const t = String(p.num || ''), ts = 9 * k, w = fontB.widthOfTextAtSize(t, ts);
+      const [tx, ty] = conv(X - w / 2, Y + (-15 + 3.2) * k);
+      page.drawText(t, { x: tx, y: ty, size: ts, font: fontB, color: BLANCO, rotate: degrees(R) });
+    }
     /* etiquetas */
     const tt = tam * 0.4;
     for (const t of trs) {
@@ -91,7 +132,8 @@ export async function exportarPdf({ bytes, pdf, doc, capas, meta }) {
     }
   }
 
-  hojaResumen(out, font, fontB, doc, visible, meta || {});
+  if (capas.pines !== false && (doc.pines || []).length) await hojaRecorrido(out, font, fontB, doc, meta || {}, leerFoto);
+  if (doc.equipos.length || doc.trazos.length || !(doc.pines || []).length) hojaResumen(out, font, fontB, doc, visible, meta || {});
   return out.save();
 }
 
@@ -103,7 +145,7 @@ function hojaResumen(out, font, fontB, doc, visible, meta) {
     page = out.addPage([PW, PH]);
     page.drawRectangle({ x: 0, y: PH - 6, width: PW, height: 6, color: NARANJA });
     page.drawText(winAnsi('Simbología y Resumen de Cantidades' + (cont ? ' (continuación)' : '')), { x: M, y: PH - 44, size: 16, font: fontB, color: TINTA });
-    const sub = [meta.idLev, meta.obra, meta.cliente].filter(Boolean).join(' · ');
+    const sub = [meta.idLev || meta.ref, meta.obra, meta.cliente].filter(Boolean).join(' · ');
     page.drawText(winAnsi(sub), { x: M, y: PH - 62, size: 9.5, font, color: GRIS, maxWidth: PW - 2 * M });
     page.drawText(winAnsi('Plano: ' + (meta.archivo || '') + '   ·   Generado: ' + (meta.fecha || '')), { x: M, y: PH - 76, size: 8.5, font, color: GRIS, maxWidth: PW - 2 * M });
     page.drawLine({ start: { x: M, y: PH - 86 }, end: { x: PW - M, y: PH - 86 }, thickness: 0.8, color: LINEA });
@@ -200,4 +242,64 @@ function partir(t, font, tam, ancho) {
   for (const p of pal) { const c = l ? l + ' ' + p : p; if (font.widthOfTextAtSize(c, tam) > ancho && l) { out.push(l); l = p; } else l = c; }
   if (l) out.push(l);
   return out.length ? out : [''];
+}
+
+/* ── Hoja de Anotaciones de recorrido: cada pin con su nota, quién y cuándo, y sus fotos (proyectos-planos-v1) ── */
+async function hojaRecorrido(out, font, fontB, doc, meta, leerFoto) {
+  const PW = 612, PH = 792, M = 42;
+  let page, y;
+  const nueva = (cont) => {
+    page = out.addPage([PW, PH]);
+    page.drawRectangle({ x: 0, y: PH - 6, width: PW, height: 6, color: NARANJA });
+    page.drawText(winAnsi('Anotaciones del recorrido' + (cont ? ' (continuación)' : '')), { x: M, y: PH - 44, size: 16, font: fontB, color: TINTA });
+    page.drawText(winAnsi([meta.idLev || meta.ref, meta.obra, meta.cliente].filter(Boolean).join(' · ')), { x: M, y: PH - 62, size: 9.5, font, color: GRIS, maxWidth: PW - 2 * M });
+    page.drawText(winAnsi('Plano: ' + (meta.archivo || '') + '   ·   Generado: ' + (meta.fecha || '')), { x: M, y: PH - 76, size: 8.5, font, color: GRIS, maxWidth: PW - 2 * M });
+    page.drawLine({ start: { x: M, y: PH - 86 }, end: { x: PW - M, y: PH - 86 }, thickness: 0.8, color: LINEA });
+    y = PH - 106;
+  };
+  const sitio = (h) => { if (y - h < M) nueva(true); };
+  nueva(false);
+  const pines = [...(doc.pines || [])].sort((a, b) => a.pag - b.pag || a.num - b.num);
+  const cache = {};
+  for (const p of pines) {
+    const lineas = partir(winAnsi(p.nota || 'Sin nota'), font, 10, PW - 2 * M - 40);
+    sitio(34 + lineas.length * 13);
+    page.drawCircle({ x: M + 11, y: y - 2, size: 11, color: hex(COLOR_PIN) });
+    const t = String(p.num || ''), w = fontB.widthOfTextAtSize(t, 10);
+    page.drawText(t, { x: M + 11 - w / 2, y: y - 5.5, size: 10, font: fontB, color: BLANCO });
+    page.drawText(winAnsi(etiquetaPin(p) + '  ·  pág. ' + p.pag + (p.por ? '  ·  ' + p.por : '') + (p.fecha ? '  ·  ' + p.fecha : '')), { x: M + 32, y: y + 2, size: 8.5, font, color: GRIS });
+    lineas.forEach((l, i) => page.drawText(l, { x: M + 32, y: y - 12 - i * 13, size: 10, font: i === 0 ? fontB : font, color: TINTA }));
+    y -= 22 + lineas.length * 13;
+    const fotos = (p.fotos || []).filter(Boolean);
+    if (fotos.length && leerFoto) {
+      const FW = 162, FH = 122, G = 10;
+      let col = 0;
+      for (const f of fotos) {
+        if (col === 0) sitio(FH + 8);
+        let img = cache[f];
+        if (img === undefined) {
+          try {
+            const b = await leerFoto(f), u8 = new Uint8Array(b);
+            img = u8[0] === 0xFF && u8[1] === 0xD8 ? await out.embedJpg(u8) : u8[0] === 0x89 && u8[1] === 0x50 ? await out.embedPng(u8) : null;
+          } catch { img = null; }
+          cache[f] = img;
+        }
+        const x = M + 32 + col * (FW + G);
+        if (img) {
+          const k = Math.min(FW / img.width, FH / img.height), iw = img.width * k, ih = img.height * k;
+          page.drawRectangle({ x, y: y - FH, width: FW, height: FH, color: rgb(0.96, 0.97, 0.98), borderColor: LINEA, borderWidth: 0.6 });
+          page.drawImage(img, { x: x + (FW - iw) / 2, y: y - FH + (FH - ih) / 2, width: iw, height: ih });
+        } else {
+          page.drawRectangle({ x, y: y - FH, width: FW, height: FH, borderColor: LINEA, borderWidth: 0.6 });
+          page.drawText(winAnsi('(foto no disponible)'), { x: x + 10, y: y - FH / 2, size: 8, font, color: GRIS });
+        }
+        col++;
+        if (col === 3) { col = 0; y -= FH + G; }
+      }
+      if (col) y -= FH + G;
+    }
+    y -= 8;
+    page.drawLine({ start: { x: M, y: y + 4 }, end: { x: PW - M, y: y + 4 }, thickness: 0.4, color: LINEA });
+    y -= 10;
+  }
 }
