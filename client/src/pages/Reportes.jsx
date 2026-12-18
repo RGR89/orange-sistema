@@ -664,7 +664,7 @@ export default function Reportes() {
     let r, txt;
     try {
       const audio = ua.blob.size ? await blobB64(ua.blob) : '';
-      const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Od-Token': getToken() },
         body: JSON.stringify({ audio, mime: ua.mime, borradorTexto: ua.borradorTexto || '', contexto: contextoVoz() }) };
       if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(150000);
       r = await fetch('/ia/transcribir-reporte', opts);
@@ -723,6 +723,7 @@ export default function Reportes() {
     let res;
     try { res = await api('crearReporte', TOKEN, datos); }
     catch (e) { setCapa(''); s.generando = false; render(); avisa('No se pudo generar: ' + msg(e)); return; }
+    finally { voz.current.ultimoAudio = null; }   /* no retener el audio del dictado entre reportes (también si falló) */
     setCapa(''); s.generando = false;
     /* Si se mandaron fotos y no entraron todas, se dice. */
     const partes = [];
