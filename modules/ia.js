@@ -473,8 +473,14 @@ module.exports = function cargar(ctx) {
     return null;
   }
 
+  /* ia-voz-sesion-v1 (18/12/2026): el dictado exige sesión válida (X-Od-Token o cookie od_token), igual que los demás endpoints protegidos. */
+  const { validarSesion } = require('../lib/sesion');
   app.post('/ia/transcribir-reporte', async (req, res) => {
     try {
+      res.set('Cache-Control', 'no-store');
+      let t = String(req.get('x-od-token') || '').trim();
+      if (!t && typeof ctx._dsCookie === 'function') t = String(ctx._dsCookie(req, 'od_token') || '').trim();
+      if (!t || !validarSesion(t)) return res.status(401).json({ error: 'Sesión no válida. Inicia sesión de nuevo.' });
       const b = req.body || {};
       const audio = typeof b.audio === 'string' ? b.audio : '';
       const mime = String(b.mime || '');
