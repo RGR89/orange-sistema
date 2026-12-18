@@ -5,6 +5,7 @@
      tiene a su primer módulo permitido. Sin ventanitas del navegador: los errores salen en el recuadro rojo. */
 import { useRef, useState } from 'react';
 import { api, setToken } from '../api';
+import { vaSinPreguntar } from '../navegacion';
 import logo from '../assets/login-logo.png';
 import './Login.css';
 
@@ -37,7 +38,7 @@ export default function Login({ onLogin }) {
         const ses = await api('getSesion', r.token);
         if (ses && ses.usuario) {
           clearTimeout(reloj.current);
-          try { window.history.replaceState(null, '', '/app/'); } catch { /* sin historial */ }
+          try { await vaSinPreguntar('/'); } catch { /* sin historial */ }   /* ux-navegacion-v1 */
           onLogin(ses.usuario);
           return;
         }

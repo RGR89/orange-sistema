@@ -26,6 +26,7 @@ import { createPortal } from 'react-dom';
 import { Calendar } from 'fullcalendar';
 import { api, getToken, setToken } from '../api';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import './Calendario.css';
 
 const COLORES = {
@@ -305,20 +306,22 @@ export default function Calendario({ monitor: monitorProp = false, onSalir, onTe
   }, []);
 
   /* ── Ventana de evento ── */
+  const [formIni, setFormIni] = useState('');   /* como se abrió, para saber si hay cambios */
+  const abreCon = (f) => { setFormIni(JSON.stringify(f)); setForm(f); };
   function abrirNuevo(fecha) {
     setEvId(null); setPregBorrar(false);
     const ahora = fecha ? (fecha.length === 10 ? fecha + 'T08:00' : fecha) : isoLocal();
     /* Fin = inicio + 1 hora */
     const dtFin = new Date(ahora.length >= 16 ? ahora : ahora + 'T08:00'); dtFin.setHours(dtFin.getHours() + 1);
     const finStr = dtFin.getFullYear() + '-' + p2(dtFin.getMonth() + 1) + '-' + p2(dtFin.getDate()) + 'T' + p2(dtFin.getHours()) + ':' + p2(dtFin.getMinutes());
-    setForm({ ...FORM_VACIO, inicio: ahora.slice(0, 16), fin: finStr });
+    abreCon({ ...FORM_VACIO, inicio: ahora.slice(0, 16), fin: finStr });
     setModal(true);
     setTimeout(() => { if (tituloRef.current) tituloRef.current.focus(); }, 50);
   }
   function abrirEditar(ev) {
     const p = ev.extendedProps;
     setEvId(parseInt(ev.id, 10)); setPregBorrar(false);
-    setForm({
+    abreCon({
       titulo: ev.title, tipo: p.tipo || 'Servicio', estatus: p.estatus || 'Agendado', notas: p.descripcion || '',
       idCliente: p.idCliente || '', tecs: String(p.idTecnico || '').split(',').map((x) => x.trim()),
       inicio: (ev.startStr || '').slice(0, 16), fin: (ev.endStr || ev.startStr || '').slice(0, 16),
@@ -326,6 +329,12 @@ export default function Calendario({ monitor: monitorProp = false, onSalir, onTe
     setModal(true);
   }
   function cerrarModal() { setModal(false); setPregBorrar(false); }
+  /* ── ux-navegacion-v1 ── */
+  useCapa('ev', modal && (EV_ID || 'nuevo'), { nivel: 3, cerrar: cerrarModal });
+  useCapa('dia', !!dia, { nivel: 3, cerrar: cierraDia });
+  useEffect(() => { ajustaHistorial(); }, []);
+  useSinGuardar(modal && JSON.stringify(form) !== formIni, { capa: 'ev', nota: 'Los datos del evento que capturaste no se han guardado.' });
+  const cancelaModal = async () => { if (await puedeSalir('ev')) cerrarModal(); };
   const campo = (k) => (e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); };
   function tocaTec(id, on) { setForm((f) => ({ ...f, tecs: on ? [...f.tecs.filter((x) => x !== id), id] : f.tecs.filter((x) => x !== id) })); }
 
@@ -476,7 +485,7 @@ export default function Calendario({ monitor: monitorProp = false, onSalir, onTe
           <div className="modalCal">
             <div className="mhdrCal">
               <h3 id="mTitulo">{EV_ID ? 'Editar evento' : 'Nuevo evento'}</h3>
-              <button type="button" className="btn sec" onClick={cerrarModal} style={{ padding: '5px 10px', fontSize: 13 }}>✕</button>
+              <button type="button" className="btn sec" onClick={cancelaModal} style={{ padding: '5px 10px', fontSize: 13 }}>✕</button>
             </div>
             <div className="mbdyCal">
               <div className="campoCal">
@@ -537,7 +546,7 @@ export default function Calendario({ monitor: monitorProp = false, onSalir, onTe
               <div className="mftrCal">
                 <button type="button" className="btn sec" id="btnEliminar" onClick={() => setPregBorrar(true)}
                   style={{ display: EV_ID ? undefined : 'none', color: 'var(--rojo)', marginRight: 'auto' }}>🗑 Eliminar</button>
-                <button type="button" className="btn sec" onClick={cerrarModal}>Cancelar</button>
+                <button type="button" className="btn sec" onClick={cancelaModal}>Cancelar</button>
                 <button type="button" className="btn pri" onClick={guardarEvento}>Guardar</button>
               </div>
             )}

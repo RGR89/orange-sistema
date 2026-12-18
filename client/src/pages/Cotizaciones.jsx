@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Cotizaciones.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { MenuMas, ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import VistaFinanciera from './VistaFinanciera';   /* cotizacion-financiera-v1 */
 
 /* ── utilidades (mismas reglas que cotizacion.html) ── */
@@ -190,19 +192,18 @@ export default function Cotizaciones() {
         setCapa('');
         const qid = new URLSearchParams(window.location.search).get('id');   /* tablero-acceso-directo-v1 */
         if (qid) {
-          try { window.history.replaceState(null, '', window.location.pathname); } catch { /* sin historial */ }
-          abrirCot(qid, { forzar: true, def });
+          abrirCot(qid, { forzar: true, def, desdeUrl: true });
           return;
         }
         const qlev = new URLSearchParams(window.location.search).get('lev');   /* levantamientos-v1 */
         if (qlev) {
-          try { window.history.replaceState(null, '', window.location.pathname); } catch { /* sin historial */ }
           desdeLevantamiento(qlev, def, res.clientes || []);
           return;
         }
         let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { /* borrador dañado */ }
         if (d && d.bloques) setBorrador(d);
         abrirLista(!!(u.accesos && u.accesos.personal));
+        ajustaHistorial();
       } catch (e) {
         if (vivo) { setErrorCarga('Error: ' + msgDe(e)); }
       }
@@ -213,25 +214,45 @@ export default function Cotizaciones() {
 
   /* ── respaldo del borrador en este navegador, cada segundo, y aviso al salir ── */
   const savedRef = useRef(saved); savedRef.current = saved;
+  const respalda = useCallback(() => {
+    const d = docRef.current;
+    if (huella(d) === savedRef.current) return null;
+    const vacio = !d.bloques.some((b) => b.partidas.length) && !d.desc.trim() && !d.cli.trim();
+    if (vacio) return null;
+    const b0 = { ts: Date.now(), cotId: d.cotId, estatus: d.estatus, cliSel: d.cliSel,
+      cli: d.cli, atencion: d.atencion, ciudad: d.ciudad, desc: d.desc, notas: d.notas,
+      bloques: d.bloques.map((b) => ({ nombre: b.nombre, q: '', partidas: b.partidas.map(({ _k, ...p }) => p) })), cond: d.cond };
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(b0)); } catch { /* sin espacio */ }
+    return b0;
+  }, []);
   useEffect(() => {
-    const respalda = () => {
-      const d = docRef.current;
-      if (huella(d) === savedRef.current) return;
-      const vacio = !d.bloques.some((b) => b.partidas.length) && !d.desc.trim() && !d.cli.trim();
-      if (vacio) return;
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ts: Date.now(), cotId: d.cotId, estatus: d.estatus, cliSel: d.cliSel,
-          cli: d.cli, atencion: d.atencion, ciudad: d.ciudad, desc: d.desc, notas: d.notas,
-          bloques: d.bloques.map((b) => ({ nombre: b.nombre, q: '', partidas: b.partidas.map(({ _k, ...p }) => p) })), cond: d.cond }));
-      } catch { /* sin espacio */ }
-    };
     const t = setInterval(respalda, 1000);
     const antes = (ev) => { respalda(); if (huella(docRef.current) !== savedRef.current) { ev.preventDefault(); ev.returnValue = ''; return ''; } };
     window.addEventListener('beforeunload', antes);
     /* al salir a otro módulo de la SPA también se respalda (en producción eso era recargar la página) */
     return () => { clearInterval(t); window.removeEventListener('beforeunload', antes); respalda(); };
-  }, []);
+  }, [respalda]);
   function marcaGuardado(d) { setSaved(huella(d)); try { localStorage.removeItem(DRAFT_KEY); } catch { /* nada */ } }
+
+  /* ── ux-navegacion-v1: el editor, sus pestañas y sus ventanas van en el historial; «Atrás» regresa a la lista ── */
+  function dejaEditor() {
+    const b = respalda();
+    if (b || hayCambios) {   /* se sale sin guardar: queda el borrador y la lista ofrece recuperarlo */
+      const n = { ...DOC_VACIO, cond: { ...COND_DEF } };
+      docRef.current = n; savedRef.current = huella(n);
+      setDoc(n); setSaved(huella(n)); aplicaEstatus(null, null);
+      if (b) setBorrador(b);
+    }
+    setLevLiga(null); setVistaFin(false); abrirLista();
+  }
+  const vuelveLista = async () => { if (await puedeSalir('cot')) dejaEditor(); };
+  const enEditor = modo === 'editor';
+  useCapa('cot', enEditor && (doc.cotId || 'nueva'), { nivel: 1, url: doc.cotId ? '?id=' + encodeURIComponent(doc.cotId) : '', cerrar: dejaEditor,
+    reabrir: (v) => { if (v !== 'nueva') abrirCot(v, { forzar: true }); else if (borrador) recuperaBorrador(); else nuevaCot(); } });
+  useCapa('cottab', enEditor && tab !== 'res' && tab, { nivel: 2, cerrar: () => setTab('res'), reabrir: setTab });
+  useCapa('cotdlg', enEditor && (vistaFin ? 'fin' : nas ? 'nas' : pideTipo ? 'tipo' : ''), { nivel: 3,
+    cerrar: () => { if (vistaFin) setVistaFin(false); else if (nas) { if (!nas.creando) setNas(null); } else setPideTipo(null); } });
+  useSinGuardar(enEditor && hayCambios, { capa: 'cot', nota: 'Esta cotización tiene cambios que no se han guardado. Si sales, queda un borrador en este navegador que puedes recuperar desde la lista.' });
 
   /* ── cerrar menús al dar clic fuera ── */
   useEffect(() => {
@@ -388,6 +409,18 @@ export default function Cotizaciones() {
       setElim({ id, info: i, motivo: '', err: '', enviando: false });
     } catch (e) { avisa(msgDe(e), true); }
   }
+  /* eliminar-seguro-v1: el administrador confirma escribiendo BORRAR; si falla, el error sale en esa misma ventana */
+  async function elimAdmin(motivo) {
+    const { id } = elim;
+    await api('eliminarCotizacion', TOKEN, id, motivo);
+    setElim(null); avisa(`${id} se canceló. Se puede restaurar desde el filtro «Cancelada».`); abrirLista();
+  }
+  async function solElimina(i) {
+    const s = SOLS[i];
+    const r = await api('resolverEliminarCot', TOKEN, s.id, true);
+    if (r && r.aviso) avisa(String(r.aviso));
+    abrirLista();
+  }
   async function elimEnvia() {
     const { id, info } = elim;
     const motivo = String(elim.motivo || '').trim();
@@ -438,7 +471,7 @@ export default function Cotizaciones() {
       setDoc(n); marcaGuardado(n); setQBlk({}); setEstExtra(null); setBorrador(null);
       aplicaEstatus(n.estatus, n.cotId);
       setModo('editor'); setTab('res'); setCapa(''); window.scrollTo(0, 0);
-    } catch (e) { setCapa(''); avisa(msgDe(e), true); }
+    } catch (e) { setCapa(''); avisa(msgDe(e), true); if (opc.desdeUrl) abrirLista(); ajustaHistorial(); }
   }
   /* levantamientos-v1: llena una cotización nueva con cliente, atención, ciudad y obra del levantamiento.
      Si el levantamiento ya tiene cotización, abre esa. */
@@ -446,7 +479,7 @@ export default function Cotizaciones() {
     setCapa(`Abriendo ${idLev}…`);
     try {
       const r = await api('levParaCotizacion', TOKEN, idLev);
-      if (r.cotizacionId) { setCapa(''); setLevLiga({ id: r.id }); abrirCot(r.cotizacionId, { forzar: true, def, lev: true }); return; }
+      if (r.cotizacionId) { setCapa(''); setLevLiga({ id: r.id }); abrirCot(r.cotizacionId, { forzar: true, def, lev: true, desdeUrl: true }); return; }
       const cat = r.idCliente ? (clientes || []).find((c) => c.id === r.idCliente) : null;
       const n = { ...DOC_VACIO, cond: { ...(def || COND_DEF) },
         cliSel: r.idCliente ? { id: r.idCliente, nombre: (cat && cat.nombre) || r.cliente } : null, cli: (cat && cat.nombre) || r.cliente || '',
@@ -454,7 +487,7 @@ export default function Cotizaciones() {
       setDoc(n); setSaved(huella({ ...DOC_VACIO, cond: { ...(def || COND_DEF) } })); setQBlk({}); aplicaEstatus(null, null); setEstExtra(null); setBorrador(null);
       setLevLiga({ id: r.id });
       setModo('editor'); setTab('res'); setCapa(''); window.scrollTo(0, 0);
-    } catch (e) { setCapa(''); avisa(msgDe(e), true); abrirLista(adminRef.current); }
+    } catch (e) { setCapa(''); avisa(msgDe(e), true); abrirLista(adminRef.current); ajustaHistorial(); }
   }
   function recuperaBorrador() {
     const d = borrador; if (!d) return;
@@ -1029,9 +1062,15 @@ export default function Cotizaciones() {
                       </div>
                       {st.aviso ? (
                         <><span style={{ fontSize: 12, fontWeight: 600 }}>{st.aviso}</span><button className="btn sec mini" type="button" onClick={() => abrirLista()}>Entendido</button></>
+                      ) : st.pide && st.ap && s.tipo === 'eliminar' ? (
+                        <ModalBorrar titulo={`¿Autorizar la eliminación de ${s.cotizacion}?`} boton="Sí, autorizar y cancelarla" onConfirmar={() => solElimina(i)}
+                          onCerrar={() => setSOLEST((x) => ({ ...x, [i]: {} }))}>
+                          {s.cliente} · {PESOS.format(s.total || 0)}. La cotización se cancela: sale de la lista, pero se puede restaurar.
+                          {s.estatusCot === 'Autorizada' && <div className="ojo">⚠ Está AUTORIZADA.</div>}
+                        </ModalBorrar>
                       ) : st.pide ? (
                         <>
-                          <span style={{ fontSize: 12, fontWeight: 600 }}>{st.ap ? (s.tipo === 'editar' ? '¿Autorizar la edición?' : '¿Autorizar? La cotización se cancelará (se puede restaurar).') : '¿Rechazar la solicitud?'}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600 }}>{st.ap ? '¿Autorizar la edición?' : '¿Rechazar la solicitud?'}</span>
                           {st.ap
                             ? <button className="btn verde mini" type="button" disabled={st.enviando} onClick={() => solSi(i)}>Sí, autorizar</button>
                             : <button className="btn sec mini" type="button" style={{ color: 'var(--rojo)' }} disabled={st.enviando} onClick={() => solSi(i)}>Sí, rechazar</button>}
@@ -1072,14 +1111,16 @@ export default function Cotizaciones() {
                           <td className="cpFecha cpOcM">{fechaC(c.fecha)}</td>
                           <td><span className={`pill ${clase}`}>{c.estatus || ''}</span></td>
                           <td className="cpAcc">
-                            <button className="cpIc" type="button" title="Duplicar" onClick={(e) => { e.stopPropagation(); duplicaCot(c.id); }}><Svg n="copia" /></button>
-                            {c.estatus === 'Cancelada'
-                              ? (ES_ADMIN && <button className="cpIc" type="button" title="Restaurar" onClick={(e) => { e.stopPropagation(); restauraCot(c.id); }}><Svg n="resta" /></button>)
-                              : <button className="cpIc rojo" type="button" title={ES_ADMIN ? 'Eliminar' : 'Solicitar eliminación'} onClick={(e) => { e.stopPropagation(); eliminaCot(c.id); }}><Svg n="borra" /></button>}
+                            <MenuMas titulo={`Acciones de ${c.id}`} opciones={[
+                              { t: 'Duplicar', ic: <Svg n="copia" />, on: () => duplicaCot(c.id) },
+                              c.estatus === 'Cancelada'
+                                ? ES_ADMIN && { t: 'Restaurar', ic: <Svg n="resta" />, on: () => restauraCot(c.id) }
+                                : { t: ES_ADMIN ? 'Eliminar…' : 'Solicitar eliminación…', ic: <Svg n="borra" />, mal: true, on: () => eliminaCot(c.id) },
+                            ]} />
                           </td>
                         </tr>,
                       ];
-                      if (elim && elim.id === c.id) filas.push(filaEliminar(c.id));
+                      if (elim && elim.id === c.id && !(elim.info && elim.info.esAdmin)) filas.push(filaEliminar(c.id));
                       return filas;
                     })}
                   </tbody>
@@ -1090,29 +1131,28 @@ export default function Cotizaciones() {
       </section>
     );
   }
-  /* Eliminar = cancelar (admin) o pedir autorización (los demás), dentro de la lista (cot-eliminar-autorizacion-v1) */
-  function filaEliminar(id) {
-    const i = elim.info || {};
-    let aviso = null;
-    if (i.estatus === 'Autorizada') {
-      aviso = (
-        <div style={{ marginTop: 6, color: 'var(--rojo)', fontWeight: 600 }}>
+  /* Eliminar = cancelar (admin, escribiendo BORRAR) o pedir autorización (los demás, en el renglón) (cot-eliminar-autorizacion-v1) */
+  function avisoAutorizada(i) {
+    if (i.estatus !== 'Autorizada') return null;
+    return (
+        <div className="ojo" style={{ marginTop: 6, color: 'var(--rojo)', fontWeight: 600 }}>
           ⚠ Esta cotización está AUTORIZADA{i.idProyecto ? ` y ligada al proyecto ${i.idProyecto}${i.proyecto ? ` (${i.proyecto})` : ''}` : ''}.
           {i.idProyecto && <div style={{ fontWeight: 400, color: 'var(--texto-2)' }}>El proyecto NO se borra: conserva {i.reportes} reporte(s), {i.entradas} entrada(s) y {i.salidas} salida(s) de almacén{i.cuentas ? ` y ${i.cuentas} cuenta(s) de cobranza` : ''}.{i.otrasAutorizadas ? '' : ' Sin esta cotización el proyecto se queda sin meta cotizada.'}</div>}
         </div>
-      );
-    }
+    );
+  }
+  function filaEliminar(id) {
     return (
       <tr key={id + '-elim'} className="cpElim"><td colSpan={9}>
         <div style={{ fontSize: 12.5 }}>
-          <b>{i.esAdmin ? `¿Cancelar ${id}?` : 'Solicitar eliminación'}</b>{' '}
-          {i.esAdmin ? 'Dejará de aparecer en la lista (queda guardada y se puede restaurar).' : 'No tienes permiso para eliminar cotizaciones. Se enviará una solicitud al administrador y la cotización seguirá visible hasta que la autorice.'}
-          {aviso}
-          <label style={{ marginTop: 10 }}>{i.esAdmin ? 'Motivo (opcional)' : 'Motivo'}</label>
+          <b>Solicitar eliminación</b>{' '}
+          No tienes permiso para eliminar cotizaciones. Se enviará una solicitud al administrador y la cotización seguirá visible hasta que la autorice.
+          {avisoAutorizada(elim.info || {})}
+          <label style={{ marginTop: 10 }}>Motivo</label>
           <textarea autoFocus rows={2} value={elim.motivo} onChange={(e) => setElim({ ...elim, motivo: up(e) })} style={{ minHeight: 50 }} />
           {elim.err && <div style={{ fontSize: 11.5, color: 'var(--rojo)', marginTop: 6 }}>{elim.err}</div>}
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-            <button className="btn sec mini" type="button" style={{ color: 'var(--rojo)' }} disabled={elim.enviando} onClick={elimEnvia}>{i.esAdmin ? 'Sí, cancelar cotización' : 'Enviar solicitud'}</button>
+            <button className="btn sec mini" type="button" style={{ color: 'var(--rojo)' }} disabled={elim.enviando} onClick={elimEnvia}>Enviar solicitud</button>
             <button className="btn sec mini" type="button" disabled={elim.enviando} onClick={() => setElim(null)}>No</button>
           </div>
         </div>
@@ -1291,7 +1331,7 @@ export default function Cotizaciones() {
       <header className="cabecera" ref={cabRef}>
         <BotonMenu />
         {modo === 'editor' && (
-          <button className="cpVolver" type="button" title="Ver todas las cotizaciones" onClick={() => abrirLista()}><Svg n="atras" /><span className="rotulo">Cotizaciones</span></button>
+          <button className="cpVolver" type="button" title="Ver todas las cotizaciones" onClick={vuelveLista}><Svg n="atras" /><span className="rotulo">Cotizaciones</span></button>
         )}
         <div style={{ minWidth: 0 }}>
           <div className="titulo">{modo === 'lista' ? 'Cotizaciones' : 'Cotización'}</div>
@@ -1363,6 +1403,13 @@ export default function Cotizaciones() {
         </div>
       )}
       {nas && dialogoNas()}
+      {elim && elim.info && elim.info.esAdmin && (
+        <ModalBorrar titulo={`¿Eliminar la cotización ${elim.id}?`} boton="Eliminar cotización" motivo={{ etiqueta: 'Motivo (opcional)' }}
+          onConfirmar={elimAdmin} onCerrar={() => setElim(null)}>
+          Pasa a Cancelada y deja de aparecer en la lista. Queda guardada y un administrador la puede restaurar.
+          {avisoAutorizada(elim.info)}
+        </ModalBorrar>
+      )}
       {vistaFin && puedeFin && doc.cotId && <VistaFinanciera id={doc.cotId} sinGuardar={hayCambios} onCerrar={() => setVistaFin(false)} />}
       {toast && <div className={`nasToast${toast.mal ? ' mal' : ''}`} onClick={() => setToast(null)}>{toast.contenido}</div>}
     </div>

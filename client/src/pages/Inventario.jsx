@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Inventario.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, capaGuardada, useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -79,6 +80,7 @@ export default function Inventario() {
   const envRef = useRef(null), wrapRef = useRef(null);
 
   /* ── Carga ── */
+  const volverA = useRef('');
   const pinta = useCallback((d) => {
     const m = (d && d.materiales) || [];
     setMAT(m);
@@ -90,13 +92,18 @@ export default function Inventario() {
   const cargar = useCallback(() => {
     setFalla(''); setCapa('Cargando el inventario…');
     elegidoRef.current = ''; setElegido(''); setMovs(null);
-    api('getInventario', TOKEN).then(pinta, (e) => { setCapa(''); setFalla(msg(e)); });
-  }, [TOKEN, pinta]);
+    api('getInventario', TOKEN).then((d) => {
+      pinta(d);
+      const id = volverA.current; volverA.current = '';
+      if (id) elegir(id); else ajustaHistorial();
+    }, (e) => { setCapa(''); setFalla(msg(e)); });
+  }, [TOKEN, pinta]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!TOKEN) { setCapa(''); setExpirada(true); return; }
     api('getSesion', TOKEN).then((res) => {
       if (!res || res.error || !res.usuario) { setCapa(''); setExpirada(true); return; }
+      volverA.current = capaGuardada('mat');   /* al recargar o volver de otro módulo, reabre la ficha */
       cargar();
     }, () => { setCapa(''); setExpirada(true); });
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -136,6 +143,8 @@ export default function Inventario() {
       setMovs({ movimientos: d.movimientos || [] });
     }, (e) => { if (elegidoRef.current === id) setMovs({ error: msg(e) }); });
   }
+
+  useCapa('mat', ELEGIDO, { nivel: 1, cerrar: () => { elegidoRef.current = ''; setElegido(''); setMovs(null); }, reabrir: (id) => elegir(id) });   /* ux-navegacion-v1 */
 
   /* ── Exportar: se arma aquí para no pedirle otro viaje al servidor ── */
   function exportar() {

@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Proyectos.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import ProyectoPlanos from './ProyectoPlanos';   /* proyectos-planos-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
@@ -153,6 +155,7 @@ export default function Proyectos() {
   const [cmpVer, setCmpVer] = useState('pend');
   const [editando, setEditando] = useState(false);
   const [ed, setEd] = useState({});
+  const [edIni, setEdIni] = useState({});   /* como estaba al abrir la edición, para saber si hay cambios */
   const [cierreEv, setCierreEv] = useState(null);
   /* ventanas */
   const [vinc, setVinc] = useState(null);
@@ -189,7 +192,7 @@ export default function Proyectos() {
       setCapa('');
       if (primera) {   /* tablero-acceso-directo-v1: ?id=PRY-… abre directo el expediente */
         const pid = new URLSearchParams(window.location.search).get('id');
-        if (pid) { try { window.history.replaceState(null, '', window.location.pathname); } catch { /* sin historial */ } abrirProyectoRef.current(pid); }
+        if (pid) abrirProyectoRef.current(pid, capaGuardada('prytab')); else ajustaHistorial();
       }
     } catch (e) {
       setCapa(''); setErrorCarga(msgDe(e));
@@ -247,13 +250,13 @@ export default function Proyectos() {
     refrescaChk(p.id);
   }
 
-  async function abrirProyecto(id) {
+  async function abrirProyecto(id, tab) {
     setCapa('Cargando expediente…');
     try {
       const p = await api('getProyecto', TOKEN, id);
       setEditando(false);
-      mostrarExpediente(p, 'resumen');
-    } catch (e) { alerta(e); }
+      mostrarExpediente(p, tab || 'resumen');
+    } catch (e) { alerta(e); ajustaHistorial(); }
     setCapa('');
   }
   abrirProyectoRef.current = abrirProyecto;
@@ -409,13 +412,33 @@ export default function Proyectos() {
     return () => document.removeEventListener('keydown', k);
   }, [cotVer, repVer, nasDlg, nasM]);
 
+  /* ── ux-navegacion-v1: expediente, pestaña, edición y ventanas en el historial ── */
+  const enExp = vista === 'exp' && !!PROY;
+  const dlg = pregunta ? 'pregunta' : nasM ? 'nasm' : nasDlg ? 'nas' : repVer ? 'rep' : cotVer ? 'cot' : vinc ? 'vinc' : adic ? 'adic' : cierreDlg ? 'cierre'
+    : pagoDlg ? 'pago' : tcDlg ? 'tc' : '';
+  function cierraDlg() {
+    if (pregunta) responde(false); else if (nasM) { if (!nasM.enviando) setNasM(null); } else if (nasDlg) { if (!nasDlg.creando) setNasDlg(null); }
+    else if (repVer) setRepVer(null); else if (cotVer) setCotVer(null); else if (vinc) setVinc(null); else if (adic) setAdic(null);
+    else if (cierreDlg) setCierreDlg(null); else if (pagoDlg) setPagoDlg(null); else if (tcDlg) setTcDlg(null);
+  }
+  useCapa('pry', enExp && PROY.id, { nivel: 1, url: enExp ? '?id=' + encodeURIComponent(PROY.id) : '', cerrar: volverLista, reabrir: (id) => abrirProyecto(id) });
+  useCapa('prytab', enExp && TAB !== 'resumen' && TAB, { nivel: 2, cerrar: () => verTab('resumen'), reabrir: (t) => verTab(t) });
+  useCapa('pryed', enExp && editando, { nivel: 3, cerrar: () => setEditando(false) });
+  useCapa('prydlg', dlg, { nivel: 4, cerrar: cierraDlg });
+  useSinGuardar(enExp && editando && JSON.stringify(ed) !== JSON.stringify(edIni), { capa: 'pryed', nota: 'Los datos del proyecto que cambiaste no se han guardado.' });
+  useSinGuardar(enExp && TAB === 'administrativo' && !!(admF.xmlB64 || admF.pdfB64), { capa: 'prytab', nota: 'Elegiste una factura que todavía no se guarda.' });
+  const vuelveLista = async () => { if (await puedeSalir()) volverLista(); };
+  const cambiaTab = async (t) => { if (t === TAB || await puedeSalir('prytab')) verTab(t); };
+  const cierraEditar = async () => { if (!editando || await puedeSalir('pryed')) toggleEditar(); };
+
   /* ── edición rápida y archivar ── */
   function toggleEditar() {
     if (!editando && PROY) {
       const cerrado = String(PROY.estatus || '').trim().toLowerCase() === 'cerrado';
-      setEd({ nombre: PROY.nombre || '', direccion: PROY.direccion || '', responsable: PROY.responsable || '',
+      const e0 = ({ nombre: PROY.nombre || '', direccion: PROY.direccion || '', responsable: PROY.responsable || '',
         estatus: cerrado ? 'Cerrado' : (PROY.estatus || 'Abierto'), fechaFin: PROY.fecha_fin || '', notas: PROY.notas || '',
         excluirTablero: !!Number(PROY.excluir_tablero) });   /* proyecto-excluir-tablero-v1 */
+      setEd(e0); setEdIni(e0);
     }
     setEditando(!editando);
   }
@@ -584,10 +607,9 @@ export default function Proyectos() {
       .then(() => cargarAdmin()).catch((e) => setAdmF((g) => ({ ...g, guardando: false, errG: msgDe(e) })));
   }
   function admBaja(id, tipo) { window.open('/descargar/factura/' + id + '/' + tipo + '?t=' + encodeURIComponent(TOKEN), '_blank'); }
-  function admQuitarOk() {
-    const Q = quitaDlg; setQuitaDlg({ ...Q, enviando: true, err: '' });
-    api('quitarFactura', TOKEN, Q.id, Q.motivo).then(() => { setQuitaDlg(null); cargarAdmin(); })
-      .catch((e) => setQuitaDlg((q) => (q ? { ...q, enviando: false, err: msgDe(e) } : q)));
+  async function admQuitarOk(motivo) {
+    await api('quitarFactura', TOKEN, quitaDlg.id, motivo);
+    setQuitaDlg(null); cargarAdmin();
   }
   function sfCambia(marcar) {
     if (sf.ocupado || !PROY) return;
@@ -1216,7 +1238,7 @@ export default function Proyectos() {
                   <div className="cierrePago">{etiquetaPago(p)}{d.pago && d.pago.editable === false ? <span className="meta">Pagos en Cobranza</span> : <button className="btn sec" type="button" onClick={() => cierrePagoAbre(d.id)}>Estado de pago</button>}</div>
                   <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
                     <button className="btn sec" type="button" onClick={() => admBaja(d.id, 'pdf')}>PDF</button><button className="btn sec" type="button" onClick={() => admBaja(d.id, 'xml')}>XML</button>
-                    {ADM.puedeQuitar ? <button className="btn sec" type="button" onClick={() => setQuitaDlg({ id: d.id, et: folioFact(d), motivo: '', err: '', enviando: false })}>Quitar</button> : null}
+                    {ADM.puedeQuitar ? <button className="btn sec" type="button" onClick={() => setQuitaDlg({ id: d.id, et: folioFact(d) })}>Quitar</button> : null}
                     {cruz ? <button className="btn sec" type="button" onClick={() => setTcDlg({ x: d, mc, mf, tc: d.tc_factura ? String(d.tc_factura) : '', err: '', enviando: false })}>Cambiar TC</button> : null}
                   </div>
                 </div>
@@ -1263,7 +1285,7 @@ export default function Proyectos() {
             </div>
             <div className="editRow"><label></label>
               <button className="btn pri" type="button" onClick={guardarEdicion}>Guardar</button>
-              <button className="btn sec" type="button" onClick={toggleEditar}>Cancelar</button></div>
+              <button className="btn sec" type="button" onClick={cierraEditar}>Cancelar</button></div>
           </div>
         )}
         {TAB === 'resumen' && vistaResumen()}
@@ -1373,13 +1395,8 @@ export default function Proyectos() {
           );
         })()}
         {quitaDlg && (
-          <Ventana onCierra={() => setQuitaDlg(null)}>
-            <h4>Quitar factura · {quitaDlg.et}</h4>
-            <div style={{ padding: '14px 18px 4px', fontSize: 13, lineHeight: 1.5 }}>¿Por qué quitas esta factura? (queda en el registro)</div>
-            <div style={{ padding: '0 18px' }}><input className="adInp" type="text" autoFocus value={quitaDlg.motivo} onChange={(e) => setQuitaDlg({ ...quitaDlg, motivo: up(e) })} /></div>
-            <div className="cierreErr">{quitaDlg.err}</div>
-            <div className="cierrePie"><button className="btn sec" type="button" onClick={() => setQuitaDlg(null)}>Cancelar</button><button className="btn pri" type="button" disabled={quitaDlg.enviando} onClick={admQuitarOk}>Quitar factura</button></div>
-          </Ventana>
+          <ModalBorrar titulo={'¿Quitar la factura ' + quitaDlg.et + '?'} boton="Quitar factura" motivo={{ etiqueta: '¿Por qué quitas esta factura? (queda en el registro)' }}
+            onConfirmar={admQuitarOk} onCerrar={() => setQuitaDlg(null)}>Se quita del expediente del proyecto {PROY ? PROY.id : ''}.</ModalBorrar>
         )}
         {pregunta && (
           <Ventana onCierra={() => responde(false)}>
@@ -1562,17 +1579,17 @@ export default function Proyectos() {
       ) : (
         <>
           <div className="expCab">
-            <button className="btn sec" type="button" onClick={volverLista}>←<span className="rotulo"> Todos</span></button>
+            <button className="btn sec" type="button" onClick={vuelveLista}>←<span className="rotulo"> Todos</span></button>
             <div>
               <div className="nom">{PROY.id + (cotsCab.length ? ' / ' + cotsCab.join(', ') : '') + ' · ' + (PROY.nombre || '—')}{Number(PROY.excluir_tablero) ? <BadgeHistorico /> : null}</div>
               <div className="meta">{(PROY.cliente || '—') + (PROY.fecha_inicio ? ' · desde ' + dia(PROY.fecha_inicio) : '')}</div>
             </div>
             <div className="crece" />
             <button className="btn sec" type="button" onClick={archivarProyecto}>{arch ? '📤' : '🗄️'}<span className="rotulo">{arch ? ' Desarchivar' : ' Archivar'}</span></button>
-            <button className="btn sec" type="button" onClick={toggleEditar}>✏️<span className="rotulo"> Editar</span></button>
+            <button className="btn sec" type="button" onClick={cierraEditar}>✏️<span className="rotulo"> Editar</span></button>
           </div>
           <div className="pestanas" role="tablist">
-            {TABS.map((t) => <button key={t[0]} type="button" className="pestana" role="tab" aria-selected={TAB === t[0]} onClick={() => verTab(t[0])}>{t[1]}</button>)}
+            {TABS.map((t) => <button key={t[0]} type="button" className="pestana" role="tab" aria-selected={TAB === t[0]} onClick={() => cambiaTab(t[0])}>{t[1]}</button>)}
           </div>
         </>
       )}

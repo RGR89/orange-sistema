@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getToken, setToken } from '../api';
 import './Avisos.css';
 import { BotonMenu } from '../shell';
+import { useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 
 const emsg = (e) => ((e && e.message) ? e.message : String(e || 'Error'));
 function up(e) {
@@ -60,6 +61,7 @@ export default function Avisos() {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const cierraModal = () => setModal(null);
+  useCapa('avm', !!modal, { nivel: 3, cerrar: cierraModal });
   const tipoModal = modal && modal.tipo;
   useEffect(() => { if (tipoModal === 'nuevo') setTimeout(() => { if (nomRef.current) nomRef.current.focus(); }, 50); }, [tipoModal]);
 

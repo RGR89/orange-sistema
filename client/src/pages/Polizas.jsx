@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Polizas.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const emsg = (e) => (e && e.message ? e.message : String(e || 'Error'));
@@ -120,6 +121,9 @@ const LLAVES = new WeakMap();
 let _llave = 0;
 function llave(o) { if (!LLAVES.has(o)) LLAVES.set(o, 'ti' + (++_llave)); return LLAVES.get(o); }
 
+/* lo que la persona captura en el alta o edición (sin el mes que se está viendo ni el modo del calendario) */
+const huellaF = (F) => JSON.stringify([F.idCliente, F.concepto, String(F.importe ?? ''), String(F.ivaPct ?? ''), F.inicio, F.cadaMeses, String(F.anticipacion ?? ''), F.notas || '', F.area || '', F.fecha, F.pago, F.cubre]);
+
 export default function Polizas() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -161,13 +165,24 @@ export default function Polizas() {
 
   function vista(v) { st.v = v; st.rmMenu = false; render(); window.scrollTo(0, 0); }
 
+  /* ── ux-navegacion-v1: póliza, reporte mensual, formulario y ventanas en el historial ── */
+  const enAlta = st.v === 'form' && !!st.F && !st.F.id;
+  useCapa('pol', enAlta ? 'nueva' : st.v !== 'lista' && st.DET ? st.DET.id : '', { nivel: 1, cerrar: () => { vista('lista'); cargarLista(); },
+    reabrir: (id) => (id === 'nueva' ? abrirForm(null) : abrir(id)) });
+  useCapa('polv', st.v === 'rm' ? 'rm' : st.v === 'form' && !enAlta ? 'form' : '', { nivel: 2, cerrar: () => { st.cab = null; vista('det'); abrir(st.DET.id); } });
+  useCapa('polm', !!modal, { nivel: 4, cerrar: cierraModal });
+  useSinGuardar(st.v === 'form' && !!st.F && huellaF(st.F) !== st.Fini, { capa: enAlta ? 'pol' : 'polv', nota: 'Los datos de la póliza que capturaste no se han guardado.' });
+  useSinGuardar(st.v === 'rm' && !!st.RM && JSON.stringify(pzRMPayload()) !== st.RMini, { capa: 'polv', nota: 'El reporte mensual tiene cambios sin guardar.' });
+  const siPuede = (f) => async () => { if (await puedeSalir()) f(); };
+
   /* ═════════ Lista ═════════ */
-  function cargarLista() {
+  function cargarLista(luego) {
     capa(true, 'Cargando pólizas…');
     llama('polizaListar', [TOKEN], (r) => {
       capa(false);
       st.LISTA = r.polizas || []; st.ES_ADMIN = !!r.esAdmin; st.HOY = r.hoy; st.cargada = true;
       vista('lista');
+      if (luego) abrir(luego); else ajustaHistorial();
     });
   }
   const volverLista = () => cargarLista();
@@ -224,7 +239,7 @@ export default function Polizas() {
   function pzRMAbrir(mes) {
     if (!st.DET) return;
     capa(true, 'Abriendo reporte mensual…');
-    llama('polizaReporteMensualDetalle', [TOKEN, st.DET.id, mes || ''], (r) => { capa(false); st.RM = r; vista('rm'); },
+    llama('polizaReporteMensualDetalle', [TOKEN, st.DET.id, mes || ''], (r) => { capa(false); st.RM = r; st.RMini = JSON.stringify(pzRMPayload()); vista('rm'); },
       (e) => { capa(false); avisa(emsg(e), 'mal'); });
   }
   const pzRMVolver = () => abrir(st.DET.id);
@@ -326,7 +341,7 @@ export default function Polizas() {
         st.F = { id: '', idCliente: '', cliente: '', concepto: 'PÓLIZA DE MANTENIMIENTO', importe: '', ivaPct: 16, inicio: hoy.slice(0, 4) + '-01-01', cadaMeses: 1, anticipacion: 5, notas: '', area: '',
           cubre: { off: 0, n: 1 }, fecha: '', pago: '', modo: 'f', mesVista: hoy.slice(0, 7), bloq: false, fSel: '', pSel: '' };
       }
-      st.fErr = ''; st.prev = null;
+      st.fErr = ''; st.prev = null; st.Fini = huellaF(st.F);
       st.cab = { nom: d ? 'Editar póliza · ' + d.cliente : 'Nueva póliza', meta: d ? d.id : 'Elige cliente, importe y marca en el calendario cuándo se factura y cuándo se paga.' };
       vista('form'); prev();
     });
@@ -377,7 +392,8 @@ export default function Polizas() {
       if (!(u.accesos && (u.accesos.polizas !== undefined ? u.accesos.polizas : (u.accesos.cobranza || u.accesos.personal)))) {
         capa(false); st.sinAcceso = true; render(); return;
       }
-      cargarLista();
+      const id = capaGuardada('pol');   /* al recargar o volver de otro módulo, regresa a la póliza abierta */
+      cargarLista(id && id !== 'nueva' ? id : '');
     }, () => { capa(false); setExpirada(true); });
     return () => { clearTimeout(tAviso.current); clearTimeout(tPrev.current); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -513,7 +529,7 @@ export default function Polizas() {
       </select>);
     };
     return (<>
-      <div className="expCab" style={{ display: 'flex' }}><button type="button" className="btn sec" onClick={pzRMVolver}>←<span className="rotulo"> Póliza</span></button>
+      <div className="expCab" style={{ display: 'flex' }}><button type="button" className="btn sec" onClick={siPuede(pzRMVolver)}>←<span className="rotulo"> Póliza</span></button>
         <div><div className="nom">{r.cliente} · Reporte mensual</div><div className="meta">{r.mesTexto} · <PzRMPill est={r.estatus} /></div></div><div className="crece" />
         <div className="rmAcc">
           <button type="button" className="btn sec bfant" onClick={() => pzRMGuardar(false)} title="Guarda lo capturado sin generar el PDF"><Ic n="guardar" /><span className="rotulo">Guardar borrador</span></button>
@@ -615,7 +631,7 @@ export default function Polizas() {
             : <div className="pzPrev" style={{ margin: '0 18px 16px' }}><div><span>Factura</span><span>Pago</span><span>Cubre</span></div>
               {st.prev.ocs.map((o, i) => <div key={i}><span>{fmt(o.fFactura)}</span><span>{fmt(o.fPago)}</span><span style={{ textTransform: 'capitalize' }}>{String(o.periodo).toLowerCase()}</span></div>)}</div>}
       </div></div>
-      <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}><button type="button" className="btn pri" onClick={guardaForm}>Guardar póliza</button><button type="button" className="btn sec" onClick={() => (F.id ? abrir(F.id) : volverLista())}>Cancelar</button></div>
+      <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}><button type="button" className="btn pri" onClick={guardaForm}>Guardar póliza</button><button type="button" className="btn sec" onClick={siPuede(() => (F.id ? abrir(F.id) : volverLista()))}>Cancelar</button></div>
       <div id="fErr">{st.fErr ? <div className="admAviso mal">{st.fErr}</div> : null}</div>
     </>);
   }
@@ -688,7 +704,7 @@ export default function Polizas() {
           </header>
         ) : (
           <div id="expCab" className="expCab">
-            <button type="button" className="btn sec" onClick={volverLista}>←<span className="rotulo"> Todas</span></button>
+            <button type="button" className="btn sec" onClick={siPuede(volverLista)}>←<span className="rotulo"> Todas</span></button>
             {pintaExpCab()}
           </div>
         )}

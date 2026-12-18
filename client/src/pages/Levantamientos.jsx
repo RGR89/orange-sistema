@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, urlConToken } from '../api';
 import './Levantamientos.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 const Sembrado = lazy(() => import('../sembrado/Sembrado'));   /* levantamientos-sembrado-v1: PDF.js solo se baja al abrir un plano */
 
@@ -110,11 +111,8 @@ export default function Levantamientos() {
   }, [TOKEN]);
 
   const arriba = () => { try { window.scrollTo(0, 0); } catch { /* sin ventana */ } };
-  const ponUrl = (id) => {
-    try { window.history.replaceState(null, '', window.location.pathname + (id ? '?id=' + encodeURIComponent(id) : '')); } catch { /* sin historial */ }
-  };
   const abrir = useCallback(async (id, opc = {}) => {
-    setSel(id); ponUrl(id); setBorrar(''); setNota(''); setNasElegir(null);
+    setSel(id); setBorrar(''); setNota(''); setNasElegir(null);
     if (!opc.mismo) { setF(null); setPestArch('todo'); setForm(null); setFila(null); setSubidas([]); arriba(); }
     setFichaCargando(true);
     try {
@@ -134,7 +132,7 @@ export default function Levantamientos() {
         if (!vivo) return;
         setCapa('');
         const qid = new URLSearchParams(window.location.search).get('id');
-        if (qid) abrir(qid.toUpperCase());
+        if (qid) abrir(qid.toUpperCase()); else ajustaHistorial();
       } catch (e) { if (vivo) { setCapa(''); setErrCarga(msg(e)); } }
     })();
     return () => { vivo = false; };
@@ -177,17 +175,30 @@ export default function Levantamientos() {
 
   /* ── alta y edición ── */
   function nuevo() {
-    setSel(null); setF(null); ponUrl(''); setFila(null); arriba();
-    setForm({ modo: 'alta', d: { ...FORM_VACIO }, err: '', guardando: false });
+    setSel(null); setF(null); setFila(null); arriba();
+    ponForm('alta', { ...FORM_VACIO });
   }
   function volverLista() {
-    setSel(null); setF(null); setForm(null); setNasElegir(null); setBorrar(''); setSubidas([]); ponUrl(''); arriba();
+    setSel(null); setF(null); setForm(null); setNasElegir(null); setBorrar(''); setSubidas([]); setNota(''); setVisor(null); setPlano(null); arriba();
   }
+  function ponForm(modo2, d) { setForm({ modo: modo2, d, ini: JSON.stringify(d), err: '', guardando: false }); }
+
+  /* ── ux-navegacion-v1: ficha, formulario y ventanas en el historial (el plano se registra solo, en Sembrado) ── */
+  const esAlta = !!form && form.modo === 'alta', edita = !!form && form.modo === 'editar';
+  useCapa('lev', esAlta ? 'nuevo' : sel, { nivel: 1, url: !esAlta && sel ? '?id=' + encodeURIComponent(sel) : '', cerrar: volverLista,
+    reabrir: (v) => (v === 'nuevo' ? nuevo() : abrir(v)) });
+  useCapa('leved', edita, { nivel: 3, cerrar: () => setForm(null) });
+  useCapa('levver', !!visor, { nivel: 3, cerrar: () => setVisor(null) });
+  useCapa('levpreg', !!pregunta, { nivel: 5, cerrar: () => setPregunta(null) });
+  useSinGuardar(!!form && JSON.stringify(form.d) !== form.ini, { capa: esAlta ? 'lev' : 'leved', nota: 'Los datos del levantamiento que capturaste no se han guardado.' });
+  useSinGuardar(!form && !!sel && !!nota.trim(), { capa: 'lev', nota: 'Escribiste una nota que todavía no se agrega.' });
+  const vuelveLista = async () => { if (await puedeSalir()) volverLista(); };
+  const cancelaEditar = async () => { if (await puedeSalir('leved')) setForm(null); };
   function editar() {
     const l = F.lev;
-    setForm({ modo: 'editar', err: '', guardando: false, d: { idCliente: l.idCliente, cliente: l.cliente, obra: l.obra, direccion: l.direccion, ciudad: l.ciudad,
+    ponForm('editar', { idCliente: l.idCliente, cliente: l.cliente, obra: l.obra, direccion: l.direccion, ciudad: l.ciudad,
       contacto: l.contacto, telefono: l.telefono, correo: l.correo, asignadoA: l.asignadoA, fechaVisita: l.fechaVisita, horaVisita: l.horaVisita,
-      requerimientos: l.requerimientos, notas: l.notas } });
+      requerimientos: l.requerimientos, notas: l.notas });
   }
   async function guardarForm() {
     const f = form; if (!f || f.guardando) return;
@@ -198,7 +209,7 @@ export default function Levantamientos() {
       if (f.modo === 'alta') {
         const r = await api('levCrear', TOKEN, f.d);
         setForm(null);
-        setSel(r.lev.id); ponUrl(r.lev.id); setF(r); alDetalle(r); setPestArch('todo');
+        setSel(r.lev.id); setF(r); alDetalle(r); setPestArch('todo');
         const n = r.nasAlta || {};
         if (n.estado === 'creada') avisa(<><b>{r.lev.id}</b> dado de alta. Carpeta en el NAS: {r.lev.rutaNas}/Levantamiento</>);
         else if (n.estado === 'elegir') { setNasElegir(prepElegir(n)); avisa(<><b>{r.lev.id}</b> dado de alta. Falta elegir la carpeta del cliente en el NAS.</>); }
@@ -357,7 +368,7 @@ export default function Levantamientos() {
       <header className="cabecera">
         <BotonMenu />
         {modo !== 'lista' && (
-          <button className="cpVolver" type="button" title="Ver todos los levantamientos" onClick={volverLista}><Svg n="atras" /><span className="rotulo">Volver</span></button>
+          <button className="cpVolver" type="button" title="Ver todos los levantamientos" onClick={vuelveLista}><Svg n="atras" /><span className="rotulo">Volver</span></button>
         )}
         <div style={{ minWidth: 0 }}>
           <div className="titulo">{titulo}</div>
@@ -384,9 +395,9 @@ export default function Levantamientos() {
       <main className="lienzo">
         {errCarga && <div className="tarjeta"><div className="vacio"><span className="ic">🔒</span><b>No se pudo abrir Levantamientos</b>{errCarga}</div></div>}
         {D && modo === 'lista' && PanelLista()}
-        {D && modo === 'alta' && <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={volverLista} />}
+        {D && modo === 'alta' && <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={vuelveLista} />}
         {D && modo === 'ficha' && (
-          form ? <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={() => setForm(null)} />
+          form ? <FormLev form={form} setForm={setForm} D={D} guardar={guardarForm} cancelar={cancelaEditar} />
             : Fl ? Ficha()
               : <div className="tarjeta"><div className="vacio" style={{ padding: '60px 20px' }}>{fichaCargando ? <><div className="giro" style={{ margin: '0 auto 10px' }} />Abriendo {sel}…</> : <><b>No se pudo abrir {sel}</b>Regresa a la lista con «Volver».</>}</div></div>
         )}

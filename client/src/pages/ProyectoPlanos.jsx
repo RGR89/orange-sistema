@@ -8,6 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from 'react-dom';
 import { api, getToken, urlConToken } from '../api';
 import './ProyectoPlanos.css';
+import { useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 const Sembrado = lazy(() => import('../sembrado/Sembrado'));   /* PDF.js y pdf-lib se bajan solo al abrir un plano */
 
@@ -53,6 +54,9 @@ export default function ProyectoPlanos({ proy }) {
     catch (e) { if (vivo.current) setError(msgDe(e)); }
   }, [TOKEN, proy.id]);
   useEffect(() => { vivo.current = true; setDat(null); cargar(); return () => { vivo.current = false; clearTimeout(tToast.current); }; }, [cargar]);
+
+  useCapa('plsub', !!subida, { nivel: 3, cerrar: () => { if (!subida.enviando) setSubida(null); } });
+  useSinGuardar(!!subida && subida.enviando, { nota: 'Todavía se están subiendo planos.' });
 
   const puede = !!(dat && dat.puede && dat.puede.editar);
   const planos = useMemo(() => (dat ? dat.planos : []), [dat]);
