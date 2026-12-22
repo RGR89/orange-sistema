@@ -12,13 +12,15 @@
    tarjeta sin módulos).
    Diferencias a propósito: sin botón de tema (lo maneja el menú de la SPA); las ligas van a /app/…
    (/app/proyectos?id=, /app/cotizaciones?id=, /app/cotizaciones). Producción no usa alert, confirm ni
-   prompt en esta pantalla; la lista de materiales bajo mínimo y los movimientos de almacén no tienen liga
-   en producción y aquí tampoco. */
+   prompt en esta pantalla; los movimientos de almacén no tienen liga en producción y aquí tampoco.
+   - tablero-clic-v1: las tarjetas y el aviso de bajo mínimo abren su lista ya filtrada. Sobrecosto/ahorro y falta por
+     comprar mandan los proyectos exactos que suman esa cifra. El valor del inventario no lleva a ningún lado. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Tablero.css';
 import { BotonMenu } from '../shell';
+import { avanceDe, Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
 const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
@@ -72,23 +74,30 @@ function DifBarra({ cot, comp, impacto, chico }) {
   );
 }
 
-function Cifra({ k, v, p, clase }) {
-  return (
-    <div className="cifra"><div className="k">{k}</div>
-      <div className={'v ' + (clase || '')}>{v}</div>
-      <div className="p">{p}</div></div>
-  );
+function Cifra({ k, v, p, clase, on, ver }) {
+  const cont = <><span className="k">{k}</span><span className={'v ' + (clase || '')}>{v}</span><span className="p">{p}</span></>;
+  return on ? <button type="button" className="cifra clic" onClick={on} title={ver}>{cont}</button> : <div className="cifra">{cont}</div>;
 }
 function Vacio({ t, s }) {
   return <div className="vacio"><b>{t}</b>{s}</div>;
 }
+
+/* orden-columnas-v1 */
+const COL_PROY = {
+  nombre: (p) => p.nombre, cliente: (p) => p.cliente, cotizado: [(p) => p.totalCotizado, 'num'], comprado: [(p) => p.totalReal, 'num'],
+  avance: [(p) => avanceDe(p.totalCotizado, p.totalReal), 'num'], falta: [(p) => p.pendienteComprar, 'num'],
+  mano: [(p) => p.costoServicio, 'num'], estatus: (p) => p.estatus,
+};
+const COL_COT = { folio: (c) => c.id, cliente: (c) => c.cliente, total: [(c) => c.total || 0, 'num'], estatus: (c) => c.estatus };
+const COL_MOV = { tipo: (m) => m.tipo, material: (m) => m.descripcion, cantidad: [(m) => m.cantidad, 'num'], costo: [(m) => m.costo || null, 'num'], fecha: [(m) => m.fecha, 'fecha'] };
 
 export default function Tablero() {
   const TOKEN = getToken();
   const navigate = useNavigate();
 
   const [d, setD] = useState(null);
-  const [puedeCot, setPuedeCot] = useState(false);
+  const [acc, setAcc] = useState({});
+  const puedeCot = !!acc.cotizacion;
   const [bajada, setBajada] = useState('Cargando…');
   const [capa, setCapa] = useState('Cargando el tablero…');
   const [falla, setFalla] = useState(null);
@@ -100,6 +109,7 @@ export default function Tablero() {
   const inclRef = useRef(false);
 
   const ir = (ruta) => navigate(ruta);
+  const ordP = useOrden(), ordC = useOrden(), ordM = useOrden();
 
   /* ── Datos ── */
   const cargar = useCallback((incl) => {
@@ -122,10 +132,10 @@ export default function Tablero() {
     api('getSesion', TOKEN).then((res) => {
       if (!res || res.error || !res.usuario) { setCapa(''); setExpirada(true); return; }
       const u = res.usuario;
-      const acc = u.accesos || {};
+      const acc = u.accesos || {};   /* el mismo que queda en el estado */
       /* El atajo de nueva cotización solo aparece si de verdad puede entrar:
          un botón que lleva a una puerta cerrada es peor que no tenerlo. */
-      setPuedeCot(!!acc.cotizacion);
+      setAcc(acc);
       /* menu-oculto-v1: sin Tablero se va al primer módulo permitido */
       if (acc.tablero === false && acc.calendario !== 'solo') {
         for (let i = 1; i < ORDEN.length; i++) {
@@ -175,23 +185,28 @@ export default function Tablero() {
     /* ── Indicadores ──
        El signo importa: impactoPrecio positivo = se pagó MÁS que lo cotizado. */
     const cifras = [];
+    const verAut = C && C.autorizadas > 0 ? { on: () => ir('/cotizaciones?filtro=Autorizada'), ver: 'Ver las cotizaciones autorizadas' } : {};
+    const verProy = (t, pasa) => {
+      const ids = P.filas.filter(pasa).map((p) => p.id);
+      return ids.length ? { on: () => navigate('/proyectos', { state: { lista: { t, ids } } }), ver: 'Ver los ' + ids.length + ' proyecto(s)' } : {};
+    };
     if (C) {
-      cifras.push(<Cifra key="va" k="Venta autorizada" v={pesos.format(C.ventaAutorizada)}
+      cifras.push(<Cifra key="va" {...verAut} k="Venta autorizada" v={pesos.format(C.ventaAutorizada)}
         p={C.autorizadas + ' cotización(es) autorizada(s)' + (C.autorizadasUSD ? ' · ' + C.autorizadasUSD + ' en dólares (USD ' + new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(C.ventaAutorizadaUSD) + ') convertida(s) a pesos con su tipo de cambio estimado' : '') /* cotizacion-moneda-v2 */} />);
-      cifras.push(<Cifra key="ue" k="Utilidad esperada" v={pesos.format(C.utilidadAutorizada)}
+      cifras.push(<Cifra key="ue" {...verAut} k="Utilidad esperada" v={pesos.format(C.utilidadAutorizada)}
         p={C.utilidadPct == null ? 'Sin base para calcular' : C.utilidadPct + '% sobre la venta'} />);
     }
     if (P) {
       const imp = P.impactoPrecio;
-      cifras.push(<Cifra key="sc"
+      cifras.push(<Cifra key="sc" {...(imp > 0 ? verProy('Con sobrecosto en compras', (p) => p.impactoPrecio > 0) : imp < 0 ? verProy('Con ahorro en compras', (p) => p.impactoPrecio < 0) : {})}
         k={(imp > 0 ? 'Sobrecosto' : (imp < 0 ? 'Ahorro' : 'Diferencia')) + ' en compras'}
         v={pesos.format(Math.abs(imp))}
         p={imp === 0 ? 'Lo comprado coincide con lo cotizado'
           : (imp > 0 ? 'Se pagó de más contra lo cotizado' : 'Se pagó de menos contra lo cotizado')}
         clase={imp > 0 ? 'dmas' : (imp < 0 ? 'dmenos' : '')} />);
-      cifras.push(<Cifra key="fc" k="Falta por comprar" v={pesos.format(P.pendienteComprar)}
+      cifras.push(<Cifra key="fc" {...verProy('Falta por comprar', (p) => p.pendienteComprar > 0)} k="Falta por comprar" v={pesos.format(P.pendienteComprar)}
         p="Material cotizado aún no surtido" clase={P.pendienteComprar > 0 ? 'ojo' : ''} />);
-      cifras.push(<Cifra key="pa" k="Proyectos abiertos" v={P.abiertos} p={P.total + ' en total'} />);
+      cifras.push(<Cifra key="pa" on={() => ir('/proyectos?filtro=abierto')} ver="Ver los proyectos abiertos" k="Proyectos abiertos" v={P.abiertos} p={P.total + ' en total'} />);
     }
     if (A) {
       cifras.push(A.valorInventario == null
@@ -206,8 +221,9 @@ export default function Tablero() {
           {' '}Mientras falten, el comparativo contra lo cotizado queda incompleto y el sobrecosto que ves aquí se queda corto.</div></div>
       )}
       {A && A.bajoMinimo.length > 0 && (
-        <div className="aviso"><span className="ic">📉</span><div><b>{A.bajoMinimo.length} material(es) por debajo del mínimo:</b>
-          {' '}{A.bajoMinimo.map((m) => m.nombre + ' (' + m.stock + ' de ' + m.minimo + ' ' + (m.unidad == null ? '' : m.unidad) + ')').join(' · ')}</div></div>
+        <button type="button" className="aviso clic" title="Ver estos materiales"
+          onClick={() => ir(acc.inventario ? '/inventario?filtro=bajoMin' : '/almacen?catalogo=1&filtro=bajoMin')}><span className="ic">📉</span><span><b>{A.bajoMinimo.length} material(es) por debajo del mínimo:</b>
+          {' '}{A.bajoMinimo.map((m) => m.nombre + ' (' + m.stock + ' de ' + m.minimo + ' ' + (m.unidad == null ? '' : m.unidad) + ')').join(' · ')}</span><span className="ver">Ver</span></button>
       )}
 
       {/* proyecto-excluir-tablero-v1: switch discreto; solo aparece si hay proyectos marcados como históricos */}
@@ -232,12 +248,12 @@ export default function Tablero() {
           <div className="sub">La mano de obra se informa aparte: se ejecuta, no se compra.</div><div className="cuerpo">
             {!P.filas.length ? <Vacio t="Todavía no hay proyectos" s="Un proyecto nace cuando autorizas una cotización." /> : (
               <div className="tablaWrap"><table><thead><tr>
-                <th>Proyecto</th><th className="ocultaChico">Cliente</th>
-                <th className="num ocultaMini">Material cotizado</th><th className="num ocultaMini">Comprado</th>
-                <th style={{ minWidth: 160 }}>Comprado contra cotizado</th><th className="num ocultaChico">Falta comprar</th>
-                <th className="num ocultaChico">Mano de obra</th><th className="ocultaChico">Estatus</th>
+                <Th o={ordP} k="nombre">Proyecto</Th><Th o={ordP} k="cliente" className="ocultaChico">Cliente</Th>
+                <Th o={ordP} k="cotizado" className="num ocultaMini">Material cotizado</Th><Th o={ordP} k="comprado" className="num ocultaMini">Comprado</Th>
+                <Th o={ordP} k="avance" style={{ minWidth: 160 }}>Comprado contra cotizado</Th><Th o={ordP} k="falta" className="num ocultaChico">Falta comprar</Th>
+                <Th o={ordP} k="mano" className="num ocultaChico">Mano de obra</Th><Th o={ordP} k="estatus" className="ocultaChico">Estatus</Th>
               </tr></thead><tbody>
-                {P.filas.map((p) => (
+                {ordP.aplica(P.filas, COL_PROY).map((p) => (
                   /* tablero-acceso-directo-v1 */
                   <tr key={p.id} className="clic" onClick={() => ir('/proyectos?id=' + encodeURIComponent(p.id))} title="Abrir el proyecto">
                     <td className="fuerte">{p.nombre}{p.historico ? <BadgeHistorico /> : null}</td>
@@ -262,9 +278,9 @@ export default function Tablero() {
           <div className="tarjeta" style={{ margin: 0 }}><h2>Cotizaciones recientes</h2>
             <div className="sub">Las últimas {rec.cotizaciones.length}</div><div className="cuerpo">
               {!rec.cotizaciones.length ? <Vacio t="Aún no hay cotizaciones" s="Empieza una desde el botón de arriba." /> : (
-                <div className="tablaWrap"><table><thead><tr><th>Folio</th><th className="ocultaMini">Cliente</th>
-                  <th className="num">Total</th><th>Estatus</th></tr></thead><tbody>
-                  {rec.cotizaciones.map((c) => {
+                <div className="tablaWrap"><table><thead><tr><Th o={ordC} k="folio">Folio</Th><Th o={ordC} k="cliente" className="ocultaMini">Cliente</Th>
+                  <Th o={ordC} k="total" className="num">Total</Th><Th o={ordC} k="estatus">Estatus</Th></tr></thead><tbody>
+                  {ordC.aplica(rec.cotizaciones, COL_COT).map((c) => {
                     const cls = c.estatus === 'Autorizada' ? 'ok'
                       : (c.estatus === 'Rechazada' ? 'mal'
                         : (c.estatus === 'Enviada' ? 'info' : 'gris'));
@@ -286,10 +302,10 @@ export default function Tablero() {
           <div className="tarjeta" style={{ margin: 0 }}><h2>Movimientos de almacén</h2>
             <div className="sub">Últimas entradas y salidas</div><div className="cuerpo">
               {!rec.movimientos.length ? <Vacio t="Sin movimientos" s="Las entradas y salidas aparecerán aquí." /> : (
-                <div className="tablaWrap"><table><thead><tr><th>Tipo</th><th>Material</th>
-                  <th className="num">Cant.</th><th className="num">Costo</th>
-                  <th className="ocultaMini">Fecha</th></tr></thead><tbody>
-                  {rec.movimientos.map((m, i) => (
+                <div className="tablaWrap"><table><thead><tr><Th o={ordM} k="tipo">Tipo</Th><Th o={ordM} k="material">Material</Th>
+                  <Th o={ordM} k="cantidad" className="num">Cant.</Th><Th o={ordM} k="costo" className="num">Costo</Th>
+                  <Th o={ordM} k="fecha" className="ocultaMini">Fecha</Th></tr></thead><tbody>
+                  {ordM.aplica(rec.movimientos, COL_MOV).map((m, i) => (
                     <tr key={m.tipo + '-' + m.id + '-' + i}>
                       <td><span className={'pill ' + (m.tipo === 'Entrada' ? 'ok' : 'ojo')}>{m.tipo}</span></td>
                       <td>{m.descripcion || '—'}</td>

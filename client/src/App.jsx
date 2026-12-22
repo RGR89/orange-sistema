@@ -44,7 +44,7 @@ const MENU = [
     ['levantamientos', '/levantamientos', '📐', 'Levantamientos', 'Levantamientos'],   /* levantamientos-v1 */
     ['almacen', '/almacen', '📦', 'Almacén', 'Almacén'],
     ['inventario', '/inventario', '📊', 'Inventario', 'Inventario'],
-    ['reportes', '/reportes', '📝', 'Reportes', 'Reporte de servicio'],
+    ['reportes', '/reportes', '📝', 'Reportes de servicio', 'Reportes de servicio'],
     ['consultas', '/consultas', '📋', 'Consultas', 'Consultas'],
     ['cobranza', '/cobranza', '💰', 'Cobranza', 'Cobranza'],
     ['polizas', '/polizas', '🛡️', 'Pólizas', 'Pólizas'],

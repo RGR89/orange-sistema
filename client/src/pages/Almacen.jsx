@@ -18,6 +18,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Almacen.css';
 import { BotonMenu } from '../shell';
+import { BarraOrden, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import { MenuMas, ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
@@ -195,6 +196,10 @@ function cargaLector() {
   return _lector;
 }
 
+/* orden-columnas-v1 · tablero-clic-v1 (la misma regla de bajo mínimo que Inventario y el Tablero) */
+const COL_PROD = { nombre: (p) => p.nombre, marca: (p) => p.marca, categoria: (p) => p.categoria, utilidad: [(p) => p.margenPct, 'num'], precio: [(p) => p.precio || null, 'num'] };
+const esBajoMin = (p) => !p.esServicio && p.stockMin > 0 && p.stock < p.stockMin;
+
 export default function Almacen() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -282,6 +287,8 @@ export default function Almacen() {
   const [pEditId, setPEditId] = useState(null);
   const [pfBusy, setPfBusy] = useState(false);
   const formFromScan = useRef(false);
+  const [pMin, setPMin] = useState(false);   /* tablero-clic-v1: solo los que están bajo mínimo */
+  const ord = useOrden();
   const [mOpen, setMOpen] = useState(false);
   const [mf, setMf] = useState({ cat: '', pct: '', solo: true, concosto: false });
   const [mBusy, setMBusy] = useState(false);
@@ -307,7 +314,7 @@ export default function Almacen() {
   const pedido = useRef(null);
   useEffect(() => {
     const sp = new URLSearchParams(location.search);
-    pedido.current = { proyecto: sp.get('proyecto') || '', modo: sp.get('modo') || '', catalogo: sp.get('catalogo') === '1' };
+    pedido.current = { proyecto: sp.get('proyecto') || '', modo: sp.get('modo') || '', catalogo: sp.get('catalogo') === '1', bajoMin: sp.get('filtro') === 'bajoMin' };
     let vivo = true;
     if (!TOKEN) { setCapa(''); setExpirada(true); return undefined; }
     (async () => {
@@ -334,7 +341,7 @@ export default function Almacen() {
         if (MODOS.indexOf(p.modo) >= 0) aplicaModo(p.modo);
         if (p.proyecto && (d.proyectos || []).some((x) => x.id === p.proyecto)) setProyecto(p.proyecto);
         else if (p.proyecto) avisa('El proyecto ' + p.proyecto + ' no está abierto ni en proceso: no aparece en la lista.');
-        if (p.catalogo) abrirCatalogo();
+        if (p.catalogo) { setPMin(p.bajoMin); abrirCatalogo(); }
         navigate('/almacen', { replace: true });
       } else ajustaHistorial();
     } catch (e) { setCapa(''); setErrorCarga(msg(e)); }
@@ -526,7 +533,7 @@ export default function Almacen() {
   function etiquetaMargen(p) {
     if (p.margenPct === null || p.margenPct === undefined) return <span className="tag" style={{ background: '#eee', color: '#888' }}>sin utilidad</span>;
     const neg = p.margenPct < 0;
-    return <span className="tag" style={{ background: neg ? '#f8d7da' : '#e8f0d9', color: neg ? '#c0392b' : '#3B6D11' }}>{p.margenPct}%</span>;
+    return <span className="tag" style={{ background: neg ? 'rgba(180,72,63,.12)' : '#e8f0d9', color: neg ? 'var(--rojo)' : '#3B6D11' }}>{p.margenPct}%</span>;
   }
   function opcionesCat() {
     const cu = {};
@@ -538,7 +545,8 @@ export default function Almacen() {
     let arr = PRODL;
     if (fcat) arr = arr.filter((p) => (p.categoria || '(sin categoría)') === fcat);
     const q = sa(pq).trim();
-    return arr.filter((p) => {
+    return ord.aplica(arr, COL_PROD).filter((p) => {
+      if (pMin && !esBajoMin(p)) return false;
       if (ptipo === '0' && p.esServicio) return false;
       if (ptipo === '1' && !p.esServicio) return false;
       return !q || sa(p.nombre).indexOf(q) >= 0 || String(p.codigo).indexOf(q) >= 0 || sa((p.marca || '') + ' ' + (p.modelo || '')).indexOf(q) >= 0;
@@ -620,7 +628,7 @@ export default function Almacen() {
     if (pv !== null && pv > 0) {
       if (c !== null && c > 0) {
         const mg = (pv - c) * 100 / c;
-        return <>Precio de lista {money(pv)} · utilidad real <b style={{ color: mg < 0 ? '#c0392b' : '#3B6D11' }}>{mg.toFixed(1)}%</b>{mg < 0 && <><br /><span style={{ color: '#c0392b' }}>Lo estás vendiendo por debajo del costo.</span></>}</>;
+        return <>Precio de lista {money(pv)} · utilidad real <b style={{ color: mg < 0 ? 'var(--rojo)' : '#3B6D11' }}>{mg.toFixed(1)}%</b>{mg < 0 && <><br /><span style={{ color: 'var(--rojo)' }}>Lo estás vendiendo por debajo del costo.</span></>}</>;
       }
       return 'Precio de lista ' + money(pv) + ' · falta el costo para saber la utilidad';
     }
@@ -753,6 +761,7 @@ export default function Almacen() {
 
   const opCatsFiltro = opcionesCat();
   const pcatVal = opCatsFiltro.some((o) => o.v === pcat) ? pcat : '';
+  const nBajo = catOpen ? PRODL.filter(esBajoMin).length : 0;
   const prods = catOpen ? listaProd(pcatVal) : [];
   const opCats = CATS.map((c) => ({ v: c, t: c })).concat([{ v: '__new__', t: '➕ Agregar nueva…' }]);
   const opUnis = UNIS.map((c) => ({ v: c, t: c })).concat([{ v: '__new__', t: '➕ Agregar nueva…' }]);
@@ -853,6 +862,8 @@ export default function Almacen() {
             <div className="field"><input type="text" placeholder="🔍 Buscar producto…" value={pq} onChange={(e) => setPq(e.target.value)} /></div>
             <div className="field"><Sel title="Filtrar por tipo" opciones={[{ v: '0', t: 'Materiales' }, { v: '1', t: 'Servicios / mano de obra' }, { v: '', t: 'Todos' }]} value={ptipo} onChange={setPtipo} /></div>
             <div className="field"><Sel title="Filtrar por categoría" opciones={opCatsFiltro} value={pcatVal} ph={'Todas las categorías (' + PRODL.length + ')'} onChange={setPcat} /></div>
+            {nBajo > 0 && <button type="button" className={'pMin' + (pMin ? ' on' : '')} aria-pressed={pMin} onClick={() => setPMin(!pMin)}>Bajo mínimo <b>{nBajo}</b></button>}
+            <BarraOrden o={ord} columnas={[['nombre', 'Descripción'], ['marca', 'Marca'], ['categoria', 'Categoría'], ['utilidad', 'Utilidad'], ['precio', 'Precio']]} />
             <div className="count">{prods.length + (prods.length === 1 ? ' producto' : ' productos')}</div>
             <div>
               {!prods.length ? <div className="empty">Sin productos.</div> : prods.map((p) => (
@@ -916,7 +927,7 @@ export default function Almacen() {
             <div className="mPrevia">
               {!nPrev ? 'Ningún producto cumple con ese filtro.' : <>
                 Se le va a poner <b>{pctPrev === null ? '—' : pctPrev + '%'}</b> de utilidad a <b>{nPrev}</b> producto{nPrev === 1 ? '' : 's'}.
-                {!mf.solo && <><br /><span style={{ color: '#c0392b' }}>Vas a sobrescribir la utilidad de los que ya la tenían.</span></>}
+                {!mf.solo && <><br /><span style={{ color: 'var(--rojo)' }}>Vas a sobrescribir la utilidad de los que ya la tenían.</span></>}
               </>}
             </div>
           </div>

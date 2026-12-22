@@ -12,6 +12,7 @@ import { api, getToken, setToken } from '../api';
 import logoEC from '../assets/cobranza-logo.png';
 import './Cobranza.css';
 import { BotonMenu } from '../shell';
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
@@ -118,6 +119,14 @@ function pagoInicial(c) {
   return { tipo: c && c.nPagos > 0 ? 'Abono' : 'Anticipo', monto: '', fecha: hoyLocal(), tc: '', com: '', doc: '', err: '', guardando: false, rp: null };
 }
 
+/* orden-columnas-v1 */
+const folioDe = (x) => (x.tipo === 'proyecto' ? (x.idProyecto || x.id) : (x.tipo === 'mensual' ? x.id : (x.ref || x.id)));
+const COL_LISTA = {
+  cuenta: folioDe, cliente: (x) => x.cliente, concepto: (x) => x.concepto, mon: (x) => x.moneda || 'MXN',
+  total: [(x) => (x.sinMonto ? null : x.total), 'num'], pagado: [(x) => (x.sinMonto ? null : x.pagado), 'num'],
+  avance: [pct, 'num'], saldo: [(x) => (x.sinMonto ? null : x.saldo), 'num'], estado: (x) => (x.sinMonto ? 'Sin monto' : x.etapa),
+};
+
 export default function Cobranza() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -149,6 +158,7 @@ export default function Cobranza() {
   const [FILTRO, setFILTRO] = useState('cobrar');
   const [CB_MON, setCB_MON] = useState('');
   const [q, setQ] = useState('');
+  const ord = useOrden();
 
   /* ── cuenta elegida ── */
   const [ELEGIDO, setELEGIDO] = useState('');
@@ -337,7 +347,7 @@ export default function Cobranza() {
   };
   const visibles = () => {
     const qq = q.trim().toLowerCase();
-    return LISTA.filter((x) => pasaFiltro(x) && (!qq || (x.cliente + ' ' + x.concepto + ' ' + x.id + ' ' + x.idProyecto + ' ' + x.ref).toLowerCase().indexOf(qq) >= 0));
+    return ord.aplica(LISTA, COL_LISTA).filter((x) => pasaFiltro(x) && (!qq || (x.cliente + ' ' + x.concepto + ' ' + x.id + ' ' + x.idProyecto + ' ' + x.ref).toLowerCase().indexOf(qq) >= 0));
   };
 
   function vistaLista() {
@@ -375,14 +385,14 @@ export default function Cobranza() {
               <div className="vacio"><b>{LISTA.length ? 'Sin resultados' : 'Todavía no hay cuentas'}</b>
                 {LISTA.length ? 'Cambia el filtro o la búsqueda.' : 'Aparecen solas cuando un proyecto pasa a Cerrado, o agrega un servicio (único o mensual) con “Nuevo servicio”.'}</div>
             ) : (
-              <table className="cbTabla"><thead><tr><th>Cuenta</th><th>Cliente</th><th className="ocM">Concepto</th><th className="ocM">Mon.</th>
-                <th className="n ocM">Total</th><th className="n ocM">Pagado</th><th className="ocM">Avance</th><th className="n">Saldo</th><th>Estado</th></tr></thead>
+              <table className="cbTabla"><thead><tr><Th o={ord} k="cuenta">Cuenta</Th><Th o={ord} k="cliente">Cliente</Th><Th o={ord} k="concepto" className="ocM">Concepto</Th><Th o={ord} k="mon" className="ocM">Mon.</Th>
+                <Th o={ord} k="total" className="n ocM">Total</Th><Th o={ord} k="pagado" className="n ocM">Pagado</Th><Th o={ord} k="avance" className="ocM">Avance</Th><Th o={ord} k="saldo" className="n">Saldo</Th><Th o={ord} k="estado">Estado</Th></tr></thead>
                 <tbody>
                   {v.map((x) => {
                     const usd = x.moneda === 'USD';
                     const esPol = /^POL/i.test(String(x.id || '')) || /poliza/i.test(String(x.tipo || '')) || !!x.idPoliza;
                     const cls = x.tipo === 'proyecto' ? 'pry' : (esPol ? 'pol' : 'cob');
-                    const fol = x.tipo === 'proyecto' ? (x.idProyecto || x.id) : (x.tipo === 'mensual' ? x.id : (x.ref || x.id));
+                    const fol = folioDe(x);
                     return (
                       <tr className="f" key={x.id} onClick={() => { elige(x.id); window.scrollTo(0, 0); }}>
                         <td className={'fol ' + cls}>{fol}{x.tipo === 'proyecto' && x.idProyecto && x.id !== x.idProyecto ? <small>{x.id}</small> : null}</td>
@@ -996,7 +1006,7 @@ export default function Cobranza() {
                 {d.pdf && <a href={'/descargar/factura-cobranza/' + d.id + '/pdf?t=' + tk} target="_blank" rel="noopener noreferrer">PDF</a>}
                 {d.pdf && d.xml ? ' · ' : ''}
                 {d.xml && <a href={'/descargar/factura-cobranza/' + d.id + '/xml?t=' + tk} target="_blank" rel="noopener noreferrer">XML</a>}
-                {D.puedeQuitar && d.origen === 'cuenta' && <> · <button className="fcLink" type="button" style={{ color: '#c0392b' }} onClick={() => quitaFactura(d.id)}>Quitar</button></>}
+                {D.puedeQuitar && d.origen === 'cuenta' && <> · <button className="fcLink" type="button" style={{ color: 'var(--rojo)' }} onClick={() => quitaFactura(d.id)}>Quitar</button></>}
               </div></div>
           ))}
           {(D.docs.length > 0 || D.resumen.sinFactura > 0) && <div className="fcResumen">Facturado {money(D.resumen.facturado)} · Cobrado {money(D.resumen.cobrado)}
@@ -1059,7 +1069,7 @@ export default function Cobranza() {
                 onKeyDown={(e) => { if (e.key === 'Enter') responde(pregunta.valor); }} /></div></div>}
             <div className="pieDialogo">
               <button className="btn sec" type="button" onClick={() => responde(null)}>Cancelar</button>
-              <button className="btn pri" type="button" autoFocus={!pregunta.campo} style={pregunta.peligro ? { background: 'var(--rojo)', boxShadow: 'none' } : undefined}
+              <button className="btn pri" type="button" autoFocus={!pregunta.campo} style={pregunta.peligro ? { background: 'var(--rojo-fuerte)', boxShadow: 'none' } : undefined}
                 onClick={() => responde(pregunta.campo ? pregunta.valor : true)}>{pregunta.okTxt || 'Aceptar'}</button>
             </div>
           </div>

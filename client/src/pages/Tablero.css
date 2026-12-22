@@ -9,8 +9,8 @@
    pone data-tema. */
 
   .tab{
-    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
-    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FBF6EF;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#b4483f; --ambar:#96651f;
     --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
     --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
     --s1:0 1px 2px rgba(16,19,22,.05);
@@ -22,13 +22,13 @@
   html[data-tema="oscuro"] .tab{
       --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
       --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
-      --naranja-suave:#2a1d10;
+      --naranja-suave:#241d15; --rojo:#e08a80; --ambar:#d8ac6a;
       --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
   }
   html[data-tema="claro"] .tab{
       --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
       --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
-      --naranja-suave:#FFF6EC;
+      --naranja-suave:#FBF6EF;
       --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
   }
 
@@ -45,8 +45,8 @@
   .tab .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
     border-radius:9px;cursor:pointer;
     transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
-  .tab .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
-  .tab .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .tab .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.14)}
+  .tab .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.20)}
   .tab .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
   .tab .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
   .tab .btn:active{transform:translateY(1px)}
@@ -61,7 +61,11 @@
   @media (max-width:900px){ .tab .cifras{grid-template-columns:repeat(2,1fr)} }
   .tab .cifra{background:var(--sup);border:1px solid var(--linea);border-radius:13px;padding:17px 18px;
     box-shadow:var(--s1);transition:transform .22s var(--curva),box-shadow .22s ease,border-color .18s ease}
-  .tab .cifra:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+  /* tablero-clic-v1: solo se levantan las tarjetas que abren algo */
+  .tab .cifra .k,.tab .cifra .v,.tab .cifra .p{display:block}
+  .tab button.cifra{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+  .tab .cifra.clic:hover{transform:translateY(-2px);box-shadow:var(--s2);border-color:var(--texto-3)}
+  .tab .cifra.clic:focus-visible,.tab .aviso.clic:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
   .tab .cifra .k{font-size:11px;font-weight:700;color:var(--texto-2);text-transform:uppercase;letter-spacing:.05em}
   .tab .cifra .v{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:7px;line-height:1.15}
   .tab .cifra .p{font-size:11.5px;color:var(--texto-3);margin-top:5px}
@@ -97,8 +101,8 @@
   .tab .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
     text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
   .tab .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
-  .tab .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
-  .tab .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .tab .pill.mal{background:rgba(180,72,63,.12);color:var(--rojo)}
+  .tab .pill.ojo{background:rgba(150,110,50,.13);color:var(--ambar)}
   .tab .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
   html[data-tema="oscuro"] .tab .pill.info{color:#7cc9e3}
   .tab .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
@@ -107,7 +111,10 @@
   .tab .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
   .tab .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
   .tab .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave);
-    border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+    border:1px solid rgba(150,110,50,.26);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .tab button.aviso{font:inherit;font-size:13px;color:inherit;text-align:left;width:100%;cursor:pointer}
+  .tab .aviso.clic:hover{border-color:var(--texto-3)}
+  .tab .aviso .ver{margin-left:auto;flex-shrink:0;font-weight:700;font-size:12px;color:var(--texto-2);text-decoration:underline;text-underline-offset:3px}
   .tab .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
 
   .tab .capa{position:fixed;inset:0;background:var(--fondo);z-index:80;
@@ -149,14 +156,14 @@
   .tab .difB{display:inline-flex;flex-direction:column;gap:5px;min-width:150px;vertical-align:middle}
   .tab .difB .br{position:relative;height:8px;border-radius:99px;background:var(--linea,#e5e7eb);width:150px}
   .tab .difB .br i{position:absolute;top:0;bottom:0;left:0;border-radius:99px;background:var(--azul,#4FA8C4)}
-  .tab .difB .br i.sb{background:var(--naranja,#F98419);border-radius:0 99px 99px 0}
+  .tab .difB .br i.sb{background:#d3a26c;border-radius:0 99px 99px 0}
   .tab .difB .br b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--texto,#1f2937);left:80%}
   .tab .difB .tx{font-size:11px;color:var(--texto-2,#6b7280);white-space:nowrap;font-weight:600}
   .tab .difB.ch{min-width:96px;align-items:flex-end} .tab .difB.ch .br{width:96px} .tab .difB.ch .tx{white-space:normal;text-align:right;line-height:1.35}
-  .tab .difB .tx .mas{color:#E0710B;font-weight:700} .tab .difB .tx .menos{color:#2b7d99;font-weight:700}
-  .tab .pill.dmas{background:rgba(249,132,25,.14);color:#E0710B}
+  .tab .difB .tx .mas{color:var(--ambar);font-weight:700} .tab .difB .tx .menos{color:#2b7d99;font-weight:700}
+  .tab .pill.dmas{background:rgba(150,110,50,.13);color:var(--ambar)}
   .tab .pill.dmenos{background:rgba(79,168,196,.16);color:#2b7d99}
-  .tab .cifra .v.dmas{color:#E0710B} .tab .cifra .v.dmenos{color:#2b7d99}
+  .tab .cifra .v.dmas{color:var(--ambar)} .tab .cifra .v.dmenos{color:#2b7d99}
 
 /* ═══════ SPA: lo que en producción venía de <body> o de la concha ═══════ */
 .tab{font-family:'Poppins',system-ui,-apple-system,sans-serif;background:var(--fondo);color:var(--texto);

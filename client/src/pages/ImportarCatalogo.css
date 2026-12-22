@@ -47,15 +47,15 @@ td .impxMini{margin-left:0}
 .alm .impxTag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;white-space:nowrap}
 .alm .impxTag.nuevo{background:#e3f4e8;color:#15803d}
 .alm .impxTag.actualizar{background:#dff0f6;color:#1f6f8b}
-.alm .impxTag.omitido{background:#fdf0dc;color:#b45309}
-.alm .impxTag.error{background:#f8d7da;color:#c0392b}
+.alm .impxTag.omitido{background:#f5eedd;color:var(--ambar)}
+.alm .impxTag.error{background:rgba(180,72,63,.12);color:var(--rojo)}
 .alm .impxMotivo{font-size:11.5px;margin-top:2px;color:var(--ambar)}
 .alm .impxMotivo.error{color:var(--rojo)}
 .alm .impxErrs{margin-top:10px;font-size:12.5px}
 .alm .impxErrs ul{margin:6px 0 0;padding-left:18px;max-height:180px;overflow:auto;color:var(--texto-2)}
 .alm .impxErrs summary{cursor:pointer;font-weight:700}
 .alm .impxLink{border:none;background:none;color:var(--azul-d);font:inherit;font-weight:700;cursor:pointer;padding:0}
-.alm .impxError{margin-top:10px;background:#fdecea;border:1px solid #f5c2c0;color:#a12a20;border-radius:10px;padding:10px 12px;font-size:13px}
+.alm .impxError{margin-top:10px;background:#f8ecea;border:1px solid #e6c9c5;color:#8f3f37;border-radius:10px;padding:10px 12px;font-size:13px}
 .alm .impxPie{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--linea)}
 .alm .impxProg{display:flex;align-items:center;gap:12px;width:100%;font-size:13.5px;font-weight:600}
 .alm .impxProg .spin{width:24px;height:24px;border-width:3px;flex-shrink:0}

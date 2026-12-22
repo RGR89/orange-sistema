@@ -1,7 +1,7 @@
 ﻿:root {
   --naranja: #F98419;
   --naranja-d: #E0710B;
-  --naranja-suave: #FFF6EC;
+  --naranja-suave: #FBF6EF;
   --linea: #e6e9ed;
   --fondo: #f4f6f8;
   --sup: #ffffff;
@@ -9,8 +9,9 @@
   --texto: #16191c;
   --texto-2: #525d6b;
   --texto-3: #8c96a4;
-  --peligro: #dc2626;
-  --peligro-suave: rgba(220, 38, 38, 0.1);
+  --peligro: #b4483f;
+  --rojo-fuerte: #b4483f;   /* fondo de botones de borrar, con letra blanca — colores-sobrios-v1 */
+  --peligro-suave: rgba(180,72,63,0.1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,7 +20,7 @@
     --fondo: #0e1218;
     --sup: #161b22;
     --sup-2: #1b212a;
-    --naranja-suave: #2a1d10;
+    --naranja-suave: #241d15;
     --texto: #f0f3f6;
     --texto-2: #a3abb8;
     --texto-3: #76808f;
@@ -27,11 +28,13 @@
 }
 
 html[data-tema="oscuro"] {
+  --peligro: #e08a80;
+  --rojo-fuerte: #a8453d;
   --linea: #2a313b;
   --fondo: #0e1218;
   --sup: #161b22;
   --sup-2: #1b212a;
-  --naranja-suave: #2a1d10;
+  --naranja-suave: #241d15;
   --texto: #f0f3f6;
   --texto-2: #a3abb8;
   --texto-3: #76808f;
@@ -42,7 +45,7 @@ html[data-tema="claro"] {
   --fondo: #f4f6f8;
   --sup: #ffffff;
   --sup-2: #fafbfc;
-  --naranja-suave: #FFF6EC;
+  --naranja-suave: #FBF6EF;
   --texto: #16191c;
   --texto-2: #525d6b;
   --texto-3: #8c96a4;
@@ -89,10 +92,10 @@ body {
 
 .btn-peligro {
   background: var(--peligro-suave);
-  border-color: rgba(220, 38, 38, 0.35);
+  border-color: rgba(180,72,63,0.35);
   color: var(--peligro);
 }
-.btn-peligro:hover { background: rgba(220, 38, 38, 0.18); border-color: var(--peligro); }
+.btn-peligro:hover { background: rgba(180,72,63,0.18); border-color: var(--peligro); }
 
 /* Tarjetas e inputs base */
 .card {

@@ -15,7 +15,7 @@
 @media (max-width:860px){ .odApp{--odLat:0px} }
 
 .odLat,.odVelo,.odCarga{
-  --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
+  --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FBF6EF;
   --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
   --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
   --s3:0 12px 32px rgba(16,19,22,.10);
@@ -27,7 +27,7 @@
 html[data-tema="oscuro"] .odLat,html[data-tema="oscuro"] .odVelo,html[data-tema="oscuro"] .odCarga{
   --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
   --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
-  --naranja-suave:#2a1d10;
+  --naranja-suave:#241d15;
   --s3:0 12px 32px rgba(0,0,0,.55);
 }
 

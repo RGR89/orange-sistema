@@ -21,8 +21,8 @@ html[data-tema="oscuro"] .vfin{
   --vf-tx:#e6e9ee; --vf-tx-2:#a3acb9; --vf-tx-3:#7c8694;
   --vf-costo:#8492a6; --vf-util:#e8761b; --vf-pista:#20262f; --vf-acento:#f98419; --vf-acento-d:#e0710b;
   --vf-bien:#34d399; --vf-bien-f:rgba(52,211,153,.09); --vf-bien-b:rgba(52,211,153,.25);
-  --vf-aviso:#fbbf24; --vf-aviso-f:rgba(251,191,36,.09); --vf-aviso-b:rgba(251,191,36,.25);
-  --vf-mal:#f87171; --vf-mal-f:rgba(248,113,113,.09); --vf-mal-b:rgba(248,113,113,.25);
+  --vf-aviso:#d8ac6a; --vf-aviso-f:rgba(150,110,50,.09); --vf-aviso-b:rgba(150,110,50,.25);
+  --vf-mal:#e08a80; --vf-mal-f:rgba(180,72,63,.09); --vf-mal-b:rgba(180,72,63,.25);
 }
 .vfin:fullscreen{width:100vw;height:100vh}
 .vfin:-webkit-full-screen{width:100vw;height:100vh}
