@@ -25,6 +25,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Catalogos.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -98,6 +100,7 @@ export default function Catalogo({ CFG }) {
   const reg = (id, L) => (L || LISTA).filter((r) => r.id === id)[0] || null;
 
   /* ── Carga ── */
+  const abrioUrl = useRef(false);
   const cargar = useCallback(() => {
     setFalla(''); setCapa('Cargando…');
     api(CFG.ruta === 'clientes' ? 'getDatosClientes' : CFG.ruta === 'proveedores' ? 'getDatosProveedores' : 'getDatosPersonal', TOKEN)
@@ -105,6 +108,11 @@ export default function Catalogo({ CFG }) {
         const L = (d && d[CFG.coleccion]) || [];
         setLista(L);
         setDirs((d && d.direcciones) || {});
+        if (!abrioUrl.current) {   /* primera carga: ?id= abre esa ficha */
+          abrioUrl.current = true;
+          const pid = new URLSearchParams(window.location.search).get('id');
+          if (pid && reg(pid, L)) { elegidoRef.current = pid; setElegido(pid); } else ajustaHistorial();
+        }
         if (!(elegidoRef.current && reg(elegidoRef.current, L))) { elegidoRef.current = ''; setElegido(''); }
         setFichaMsg(null); setQuitaDir('');
         setPerm((p) => ({ ...p, vivo: false }));
@@ -179,6 +187,7 @@ export default function Catalogo({ CFG }) {
   }
 
   /* ── Elegir ── (clientes-direccion-inline-v1: al elegir otro cliente la tarjeta se cierra) */
+  async function eligeFila(id) { if (id === ELEGIDO || await puedeSalir('ficha')) elegir(id); }
   function elegir(id) {
     if (dirNueva && id !== dirNueva.cli) cierraDireccion();
     elegidoRef.current = id; setElegido(id);
@@ -221,6 +230,13 @@ export default function Catalogo({ CFG }) {
     if (PERM_CAT && PM.est && PM.id === r.id && PM.vivo) return (PM.sinAsignar && !permHay(PM)) ? '' : permCalcula(PM.est);
     return r.perfil || '';
   }
+  /* ── ux-navegacion-v1: ficha y ventana en el historial; aviso de cambios sin guardar ── */
+  useCapa('ficha', ELEGIDO, { nivel: 1, url: ELEGIDO ? '?id=' + encodeURIComponent(ELEGIDO) : '', cerrar: () => elegir(''), reabrir: (id) => elegir(id) });
+  useCapa('forma', forma ? (forma.EDITANDO ? 'editar' : 'nuevo') : '', { nivel: 3, cerrar: () => cierraForma() });
+  useSinGuardar(!!forma && JSON.stringify(forma.val) !== forma.ini, { capa: 'forma', nota: 'Lo que capturaste en el formulario no se ha guardado.' });
+  useSinGuardar(!!dirNueva && !!String(dirNueva.texto).trim(), { capa: 'ficha', nota: 'Escribiste una dirección que todavía no se guarda.' });
+  useSinGuardar(panelListo && permHay(PM), { capa: 'ficha', nota: 'Cambiaste los permisos de esta persona y todavía no se guardan.' });
+  const cancelaForma = async () => { if (await puedeSalir('forma')) cierraForma(); };
   const permPon = (cambio) => setPerm((p) => ({ ...(p.id === rSel.id ? p : permInicial(rSel)), ...cambio, err: '', vivo: true }));
   function permAplica(n) {
     const p = PERM_CAT.perfiles[n]; if (!p || PM.guardando) return;
@@ -301,7 +317,7 @@ export default function Catalogo({ CFG }) {
       if (c.opciones && c.k !== 'perfil' && c.opciones.indexOf(v) < 0) v = '';
       val[c.k] = v;
     });
-    setForma({ EDITANDO, CAMPOS, val, error: '', dup: '', guardando: false });
+    setForma({ EDITANDO, CAMPOS, val, ini: JSON.stringify(val), error: '', dup: '', guardando: false });
     document.body.style.overflow = 'hidden';
   }
   function cierraForma() {
@@ -321,7 +337,9 @@ export default function Catalogo({ CFG }) {
     if (!forma || forma.EDITANDO || !esPersonal || !nomsPerfil.length) return;
     const c = CFG.campos.filter((x) => x.k === 'perfil')[0];
     if (forma.val.perfil && nomsPerfil.indexOf(forma.val.perfil) >= 0) return;
-    ponVal('perfil', (c && c.def && nomsPerfil.indexOf(c.def) >= 0) ? c.def : nomsPerfil[0]);
+    const p0 = (c && c.def && nomsPerfil.indexOf(c.def) >= 0) ? c.def : nomsPerfil[0];
+    /* lo pone la pantalla, no la persona: no cuenta como cambio */
+    setForma((f) => (f ? { ...f, val: { ...f.val, perfil: p0 }, ini: JSON.stringify({ ...JSON.parse(f.ini), perfil: p0 }) } : f));
   });
 
   function guardar(confirmarDuplicado) {
@@ -362,7 +380,8 @@ export default function Catalogo({ CFG }) {
   useEffect(() => {
     const k = (e) => {
       if (e.key !== 'Escape') return;
-      if (forma) cierraForma();
+      if (document.querySelector('.odSeg')) return;   /* ya hay una pregunta encima */
+      if (forma) cancelaForma();
       else if (dirNueva) cierraDireccion();
     };
     document.addEventListener('keydown', k);
@@ -386,13 +405,12 @@ export default function Catalogo({ CFG }) {
             : 'Borrarlo dejaría esos registros sin dueño.' });
         return;
       }
-      setFichaMsg({ tipo: 'borrar', id, texto: '¿Borrar a ' + r.nombre + '? Esto no se puede deshacer.' });
+      setFichaMsg({ tipo: 'borrar', id, nombre: r.nombre });
     }, (e) => setFichaMsg({ tipo: 'error', texto: emsg(e) }));
   }
-  function confirmaBorrar(id) {
-    setFichaMsg((m) => (m ? { ...m, trabajando: true } : m));
-    api('eliminar' + sufijo, TOKEN, id).then(() => { elegidoRef.current = ''; setElegido(''); setFichaMsg(null); cargar(); },
-      (e) => setFichaMsg({ tipo: 'error', texto: emsg(e) }));
+  async function confirmaBorrar(id) {
+    await api('eliminar' + sufijo, TOKEN, id);
+    elegidoRef.current = ''; setElegido(''); setFichaMsg(null); cargar();
   }
   function cambiaEstatus(id, estatus) {
     const r = reg(id); if (!r) return;
@@ -529,13 +547,18 @@ export default function Catalogo({ CFG }) {
       return (<div className="confirmaFicha" role="alert"><b>{m.texto}</b><div>{m.texto2}</div>
         <div className="acc"><button type="button" className="btn sec" onClick={() => setFichaMsg(null)}>Entendido</button></div></div>);
     }
-    const borrar = m.tipo === 'borrar';
+    if (m.tipo === 'borrar') {   /* eliminar-seguro-v1 */
+      return (
+        <ModalBorrar titulo={'¿Borrar a ' + m.nombre + '?'} boton={'Borrar ' + CFG.singular} onConfirmar={() => confirmaBorrar(m.id)} onCerrar={() => setFichaMsg(null)}>
+          {m.id} · Esto no se puede deshacer.
+        </ModalBorrar>);
+    }
     return (<div className="confirmaFicha">
       <b>{m.texto}</b>{m.texto2 && <div>{m.texto2}</div>}
       <div className="acc">
-        <button type="button" className={'btn ' + (borrar ? 'peligro' : 'pri')} disabled={!!m.trabajando}
-          onClick={() => (borrar ? confirmaBorrar(m.id) : hazEstatus(m.id, 'Inactivo'))}>
-          {m.trabajando ? (borrar ? 'Borrando…' : 'Guardando…') : (borrar ? 'Sí, borrar' : 'Sí, desactivar')}</button>
+        <button type="button" className="btn pri" disabled={!!m.trabajando}
+          onClick={() => hazEstatus(m.id, 'Inactivo')}>
+          {m.trabajando ? 'Guardando…' : 'Sí, desactivar'}</button>
         <button type="button" className="btn sec" disabled={!!m.trabajando} onClick={() => setFichaMsg(null)}>Cancelar</button>
       </div></div>);
   }
@@ -772,7 +795,7 @@ export default function Catalogo({ CFG }) {
                         : arr.map((r) => {
                           const apagado = esPersonal && !activo(r);
                           return (<tr key={r.id} className={'clic' + (apagado ? ' apagadoFila' : '') + (r.id === ELEGIDO ? ' elegido' : '')}
-                            data-id={r.id} onClick={() => elegir(r.id)}>
+                            data-id={r.id} onClick={() => eligeFila(r.id)}>
                             {CFG.columnas.map((c) => (c.principal
                               ? <td key={c.clave} className={c.clase}><div className="nombreCat">{r[c.clave] || '—'}
                                 {apagado && <> <span className="pill gris">inactivo</span></>}</div>
@@ -811,7 +834,7 @@ export default function Catalogo({ CFG }) {
       </div>
 
       {forma && (
-        <div className="telon" id="telon" onClick={(e) => { if (e.target === e.currentTarget) cierraForma(); }}>
+        <div className="telon" id="telon" onClick={(e) => { if (e.target === e.currentTarget) cancelaForma(); }}>
           <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="tituloForma">
             <h2 id="tituloForma">{forma.EDITANDO ? ('Editar ' + CFG.singular + ' · ' + forma.EDITANDO.id) : CFG.nuevo}</h2>
             {forma.error && <div className="errorForma" id="errorForma">{forma.error}</div>}
@@ -824,7 +847,7 @@ export default function Catalogo({ CFG }) {
                 </div></div>)}
             <div className="campos" id="campos">{camposForma()}</div>
             <div className="pieDialogo">
-              <button type="button" className="btn sec" onClick={cierraForma}>Cancelar</button>
+              <button type="button" className="btn sec" onClick={cancelaForma}>Cancelar</button>
               <button type="button" className="btn pri" id="btnGuardar" disabled={forma.guardando} onClick={() => guardar()}>Guardar</button>
             </div>
           </div>

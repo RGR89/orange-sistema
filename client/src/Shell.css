@@ -67,6 +67,16 @@ html[data-tema="oscuro"] .odLat .nav.on{color:#ffa94d}
   font-family:inherit;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
   transition:background-color .18s ease,border-color .18s ease}
 .odLat .tema:hover{background:var(--sup-2);border-color:var(--texto-3)}
+/* menu-fijo-v1: 📌 deja el menú abierto siempre (solo computadora: en celular el menú es un cajón) */
+.odLat .fijar{display:none;color:var(--texto-3)}
+.odLat .fijar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  transform:rotate(40deg);transition:transform .18s ease}
+.odLat .fijar:hover{color:var(--texto)}
+.odLat .fijar.on{color:var(--naranja-d);background:var(--naranja-suave);border-color:var(--naranja)}
+html[data-tema="oscuro"] .odLat .fijar.on{color:#ffa94d}
+.odLat .fijar.on svg{transform:none;fill:currentColor;fill-opacity:.25}
+.odLat .fijar:focus-visible,.odLat .tema:focus-visible{outline:2px solid var(--naranja);outline-offset:1px}
+@media (min-width:901px){ .odLat .fijar{display:flex} }
 .odLat .salir{flex:1;min-width:0;width:100%;padding:8px;border:1px solid var(--linea);background:var(--sup);
   color:var(--texto-2);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
   transition:background-color .18s ease,border-color .18s ease}

@@ -7,6 +7,7 @@
    solo manda el archivo y las opciones, así lo que se ve en la vista previa es exactamente lo que se guarda. */
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 
 const fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const fmtUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
@@ -44,6 +45,7 @@ export default function ImportarCatalogo({ token, unidades, proveedores, onCerra
   const [verErrores, setVerErrores] = useState(false);
   const [seg, setSeg] = useState(0);
   const pide = useRef(0);
+  useCapa('imp', true, { nivel: 5, cerrar: () => { if (fase !== 'importando') onCerrar(); } });
   const inputRef = useRef(null);
 
   /* vista previa: al elegir archivo (op = null → el servidor detecta todo) y cada vez que cambian las opciones */

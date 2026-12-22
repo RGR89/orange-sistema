@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import './EtiquetasEntrada.css';
+import { useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 
 const msg = (e) => (e && e.message ? e.message : String(e || 'Error'));
 
@@ -46,6 +47,7 @@ export default function EtiquetasEntrada({ token, orden, onCerrar }) {
   const [verCfg, setVerCfg] = useState(false);
   const [form, setForm] = useState({ ip: '', puerto: '', dpi: '203', codificacion: 'utf8', ajusteX: '', ajusteY: '' });
   const urlRef = useRef('');
+  useCapa('etq', true, { nivel: 5, cerrar: () => { if (!ocupado) onCerrar(); } });
 
   const avisa = useCallback((texto, mal = true) => setAviso({ texto, mal }), []);
 

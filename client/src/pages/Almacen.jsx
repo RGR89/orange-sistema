@@ -18,6 +18,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Almacen.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { MenuMas, ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 import ImportarCatalogo from './ImportarCatalogo';   /* importar-catalogo-v1 */
 import './ImportarCatalogo.css';
@@ -286,6 +288,21 @@ export default function Almacen() {
   const [impOpen, setImpOpen] = useState(false);   /* importar-catalogo-v1 */
   const [etqOrden, setEtqOrden] = useState(null);   /* etiquetas-entradas-v1: null = cerrada · '' = pide folio · 'OE-…' = esa orden */
 
+  const [borra, setBorra] = useState(null);   /* producto por borrar (eliminar-seguro-v1) */
+
+  /* ── ux-navegacion-v1: hojas y ventanas en el historial; aviso de cambios sin guardar ── */
+  const [pfIni, setPfIni] = useState('');
+  useCapa('almcat', catOpen, { nivel: 3, cerrar: () => setCatOpen(false) });
+  useCapa('almmar', mOpen, { nivel: 4, cerrar: () => setMOpen(false) });
+  useCapa('almpf', pfOpen, { nivel: 4, cerrar: () => cerrarForm() });
+  useCapa('almvinc', !!vinc, { nivel: 3, cerrar: () => setVinc(null) });
+  useCapa('almcam', cam, { nivel: 6, cerrar: () => cerrarEscaner() });
+  useCapa('almpreg', !!pregunta, { nivel: 7, cerrar: () => responde(null) });
+  useCapa('almfin', !!done, { nivel: 2, cerrar: () => otra() });
+  useSinGuardar(lineas.length > 0 && !done, { nota: 'La orden tiene ' + lineas.length + ' renglón(es) que todavía no se registran.' });
+  useSinGuardar(pfOpen && JSON.stringify(pf) !== pfIni, { capa: 'almpf', nota: 'Los datos del producto que capturaste no se han guardado.' });
+  const cancelaForm = async () => { if (await puedeSalir('almpf')) cerrarForm(); };
+
   /* ═══════ Arranque ═══════ */
   const pedido = useRef(null);
   useEffect(() => {
@@ -319,7 +336,7 @@ export default function Almacen() {
         else if (p.proyecto) avisa('El proyecto ' + p.proyecto + ' no está abierto ni en proceso: no aparece en la lista.');
         if (p.catalogo) abrirCatalogo();
         navigate('/almacen', { replace: true });
-      }
+      } else ajustaHistorial();
     } catch (e) { setCapa(''); setErrorCarga(msg(e)); }
   }
 
@@ -527,13 +544,12 @@ export default function Almacen() {
       return !q || sa(p.nombre).indexOf(q) >= 0 || String(p.codigo).indexOf(q) >= 0 || sa((p.marca || '') + ' ' + (p.modelo || '')).indexOf(q) >= 0;
     });
   }
-  async function borrarProd(id) {
-    const p = prodRef.current.find((x) => x.id === id); if (!p) return;
-    if (!(await preguntar({ titulo: 'Borrar producto', texto: '¿Borrar "' + p.nombre + '" (' + id + ')?', okTxt: 'Borrar', peligro: true }))) return;
-    try {
-      await api('eliminarProducto', TOKEN, id);
-      setProd(prodRef.current.filter((x) => x.id !== id)); toast('Producto borrado');
-    } catch (e) { avisa('No se pudo borrar: ' + msg(e)); }
+  function borrarProd(id) {
+    const p = prodRef.current.find((x) => x.id === id); if (p) setBorra(p);
+  }
+  async function confirmaBorra() {
+    await api('eliminarProducto', TOKEN, borra.id);
+    setProd(prodRef.current.filter((x) => x.id !== borra.id)); setBorra(null); toast('Producto borrado');
   }
 
   /* ── Utilidad en bloque ── */
@@ -569,18 +585,18 @@ export default function Almacen() {
     formFromScan.current = false;
     const f = { ...PF_VACIO };
     if (codigoPrefill) { f.codigo = codigoPrefill; formFromScan.current = true; }
-    setPf(f); setPfOpen(true);
+    setPf(f); setPfIni(JSON.stringify(f)); setPfOpen(true);
   }
   function editarProd(id) {
     const p = prodRef.current.find((x) => x.id === id); if (!p) return;
     setPEditId(id);
-    setPf({
+    const f = ({
       nombre: p.nombre || '', codigo: p.codigo || '', min: String(p.stockMin == null ? '' : p.stockMin), cat: p.categoria || '', uni: p.unidad || '', notas: p.notas || '',
       costo: p.costo ? String(p.costo) : '', precio: p.precioVenta ? String(p.precioVenta) : '',
       margen: (p.margenPct === null || p.margenPct === undefined) ? '' : String(p.margenPct),
       sat: p.claveSat || '', marca: p.marca || '', modelo: p.modelo || '', serv: p.esServicio ? '1' : '0',
     });
-    setPfOpen(true);
+    setPf(f); setPfIni(JSON.stringify(f)); setPfOpen(true);
   }
   function cerrarForm() { setPfOpen(false); formFromScan.current = false; }
   /* Categoría / unidad nueva: se pide dentro de la pantalla */
@@ -849,7 +865,7 @@ export default function Almacen() {
                   </div>
                   <div className="acts">
                     <button className="ic" type="button" onClick={() => editarProd(p.id)}>✏️</button>
-                    <button className="ic del" type="button" onClick={() => borrarProd(p.id)}>🗑️</button>
+                    <MenuMas titulo={'Más acciones de ' + p.nombre} opciones={[{ t: 'Borrar producto…', mal: true, on: () => borrarProd(p.id) }]} />
                   </div>
                 </div>
               ))}
@@ -858,7 +874,7 @@ export default function Almacen() {
         </div>
 
         <div className={'sheet form' + (pfOpen ? ' show' : '')}>
-          <div className="shd"><span className="t">{pEditId ? 'Editar producto' : 'Nuevo producto'}</span><button className="x" type="button" onClick={cerrarForm}>✕</button></div>
+          <div className="shd"><span className="t">{pEditId ? 'Editar producto' : 'Nuevo producto'}</span><button className="x" type="button" onClick={cancelaForm}>✕</button></div>
           <div className="scroll">
             {pEditId && <div className="editbar">Editando {pEditId}</div>}
             <div className="field"><label>Descripción del producto</label><input type="text" placeholder="Ej. Cámara domo 4MP" value={pf.nombre} onChange={setP('nombre')} /></div>
@@ -920,6 +936,10 @@ export default function Almacen() {
 
         {vinc && ventanaVinc()}
 
+        {borra && (
+          <ModalBorrar titulo={'¿Borrar el producto ' + borra.id + '?'} boton="Borrar producto" onConfirmar={confirmaBorra} onCerrar={() => setBorra(null)}>
+            <b>{borra.nombre}</b><div>Se quita del catálogo. Esto no se puede deshacer.</div>
+          </ModalBorrar>)}
         {etqOrden != null && <EtiquetasEntrada token={TOKEN} orden={etqOrden} onCerrar={() => setEtqOrden(null)} />}
 
         {impOpen && (

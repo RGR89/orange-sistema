@@ -22,6 +22,7 @@ import { abrirPdf, MAX_PX_HOJA } from './pdf';
 import { DISCIPLINAS, EQUIPOS, EQ, TRAZOS, COLORES_CANAL, colorDe, tamBase, unidadTrazo, etiquetaDe, siguienteNum, renumerar, rutaCono, capaDe, docVacio, nuevoId } from './catalogo';
 import { MARCAS, MARCA, COLORES_MARCA, COLOR_RESALTADO, COLOR_PIN, etiquetaPin, siguientePin, RUTA_PIN, PIN_CABEZA, puntaFlecha, reduceFoto } from './anotaciones';
 import './Sembrado.css';
+import { useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 
 const msg = (e) => (e && e.message ? e.message : String(e || 'Error'));
 const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -655,6 +656,7 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
     }
     onCerrar && onCerrar(versionRef.current);
   }
+  useCapa('plano', true, { nivel: 4, cerrar: () => cerrar() });   /* «Atrás» guarda y cierra el plano, igual que su botón */
   async function recargarServidor() {
     try {
       const r = await fuenteRef.current.leer();

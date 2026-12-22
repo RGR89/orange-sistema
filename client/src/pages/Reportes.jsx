@@ -19,6 +19,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Reportes.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -291,6 +292,15 @@ export default function Reportes() {
   const preguntar = useCallback((opc) => new Promise((res) => setPregunta({ ...opc, res })), []);
   function responde(v) { const p = pregunta; setPregunta(null); if (p) p.res(v); }
 
+  /* ── ux-navegacion-v1: aviso de cambios sin guardar. Lo que la pantalla llena sola (técnico, cliente de la última
+     visita, proyecto) es el punto de partida (s.base) y no cuenta como cambio. ── */
+  const huella = () => JSON.stringify([s.tec, s.cli, s.proyecto, s.dir.trim(), s.work, s.fInst, s.desc.trim(), s.hIni, s.hFin, s.mats, s.fotos.length]);
+  useSinGuardar(!done && !sinAcceso && !expirada && s.base != null && (huella() !== s.base || !!s.vozEstado),
+    { nota: 'Este reporte todavía no se genera: si sales se pierde lo capturado, incluidas fotos y dictado.' });
+  useCapa('repfin', !!done, { nivel: 3, cerrar: () => otro() });
+  useCapa('repcam', cam, { nivel: 3, cerrar: () => cerrarCamReporte() });
+  useCapa('reppreg', !!pregunta, { nivel: 4, cerrar: () => responde(false) });
+
   const matInRef = useRef(null);
   const scanner = useRef(null);
   const reqProy = useRef(0);
@@ -366,6 +376,7 @@ export default function Reportes() {
     }
     s.sbAuto = puestos.length ? 'Ya se llenó solo: ' + puestos.join(', ') + '. Todo se puede corregir.' : 'Llena los datos de la visita.';
     if (!s.fInst) s.fInst = hoyLocal();
+    s.base = huella(); ajustaHistorial();
     setCapa('');
     render();
 
@@ -376,7 +387,7 @@ export default function Reportes() {
       if (pr) {
         if (pr.id_cliente && s.CLIENTES[pr.id_cliente]) { s.cli = pr.id_cliente; s.cliTxt = s.CLIENTES[pr.id_cliente].nombre; }
         onCliente(true);
-        s.proyecto = pr.id; onProyecto(false);
+        s.proyecto = pr.id; s.base = huella(); onProyecto(false).then(() => { s.base = huella(); render(); });
       } else avisa('El proyecto ' + p.proyecto + ' no está abierto: no aparece en la lista.');
       navigate('/reportes', { replace: true });
     }
@@ -737,7 +748,7 @@ export default function Reportes() {
   function otro() {
     setDone(null);
     s.mats = []; s.fotos = []; s.work = { inst: false, serv: false };
-    s.desc = ''; s.hIni = ''; s.hFin = ''; s.fInst = hoyLocal();
+    s.desc = ''; s.hIni = ''; s.hFin = ''; s.fInst = hoyLocal(); s.base = null;   /* se vuelve a fijar al cargar */
     render();
     cargar();
   }

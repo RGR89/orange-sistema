@@ -3,11 +3,14 @@
    - Módulos sin acceso: desaparecen del menú (y el título de sección que se queda vacío). menu-oculto-v1.
    - Computadora: menú en íconos que se abre al pasar el ratón (menu-auto-v2). Celular (≤860 px): cajón con ☰ y velo.
    - El ☰ va en la cabecera de cada pantalla (BotonMenu de ./shell). El 🌙/☀️ va SOLO aquí, en el pie del menú (tema-menu-v1).
+   - menu-fijo-v1: el botón 📌 del pie deja el menú siempre abierto en computadora (localStorage od_menu_fijo).
+   - ux-navegacion-v1: router con createBrowserRouter (permite avisar de cambios sin guardar); ver navegacion.jsx.
    - Usuario monitor (accesos.calendario === 'solo'): solo el Calendario a pantalla completa, sin menú. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createBrowserRouter, RouterProvider, Outlet, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { api, getToken, setToken } from './api';
 import { ShellCtx } from './shell';
+import { BASE, GuardiaCambios, iniciaNavegacion, puedeSalir, useCapa, vaSinPreguntar } from './navegacion';
 import { MARCA_SVG } from './marca';
 import './Shell.css';
 import Login from './pages/Login';
@@ -77,17 +80,23 @@ function FranjaPruebas() {
   );
 }
 
+function menuFijo() {
+  try { return localStorage.getItem('od_menu_fijo') === '1'; } catch { return false; }
+}
+
 function Concha({ usuario, salir, tema, cambiaTema, children }) {
   const acc = usuario.accesos || {};
   const loc = useLocation();
-  const [plegado, setPlegado] = useState(true);
+  const [fijo, setFijo] = useState(menuFijo);   /* menu-fijo-v1 */
+  const [plegado, setPlegado] = useState(!fijo);
   const [abierto, setAbierto] = useState(false);
-  const plegadoRef = useRef(true);
+  const plegadoRef = useRef(!fijo);
   const tAbre = useRef(null);
   const tCierra = useRef(null);
 
   useEffect(() => { plegadoRef.current = plegado; }, [plegado]);
 
+  useCapa('menu', abierto, { nivel: 8, cerrar: () => setAbierto(false) });   /* «Atrás» en el celular cierra el cajón */
   /* El cajón se cierra al cambiar de pantalla */
   useEffect(() => { setAbierto(false); }, [loc.pathname, loc.search]);
   useEffect(() => {
@@ -107,13 +116,22 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
 
   const escritorio = () => (window.matchMedia ? window.matchMedia('(min-width:901px)').matches : true);
   const reacomoda = () => setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch { /* nada */ } }, 230);
+  function cambiaFijo() {
+    const n = !fijo;
+    clearTimeout(tAbre.current); clearTimeout(tCierra.current);
+    setFijo(n);
+    try { localStorage.setItem('od_menu_fijo', n ? '1' : '0'); } catch { /* sin localStorage */ }
+    if (n && plegado) { setPlegado(false); reacomoda(); }   /* al soltarlo se pliega cuando el ratón sale */
+  }
   function alEntrar() {
+    if (fijo) return;
     clearTimeout(tCierra.current);
     tAbre.current = setTimeout(() => {
       if (escritorio() && plegadoRef.current) { setPlegado(false); reacomoda(); }
     }, 150);
   }
   function alSalir() {
+    if (fijo) return;
     clearTimeout(tAbre.current);
     tCierra.current = setTimeout(() => {
       if (!plegadoRef.current) { setPlegado(true); reacomoda(); }
@@ -136,7 +154,7 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
           return [
             <div className="seccion" key={'s-' + seccion}>{seccion}</div>,
             ...vis.map(([k, ruta, ic, texto]) => (
-              <NavLink key={k} to={ruta} end={ruta === '/'} title={texto} onClick={() => setAbierto(false)}
+              <NavLink key={k} to={ruta} end={ruta === '/'} replace={abierto} title={texto} onClick={() => setAbierto(false)}
                 className={({ isActive }) => 'nav' + (isActive ? ' on' : '')}>
                 <span className="ic">{ic}</span>{texto}
               </NavLink>
@@ -152,6 +170,9 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
             </div>
           </div>
           <div className="pieBot">
+            <button type="button" className={'tema fijar' + (fijo ? ' on' : '')} onClick={cambiaFijo} aria-pressed={fijo}
+              title={fijo ? 'Menú fijo: clic para que se oculte solo' : 'Dejar el menú fijo en pantalla'} aria-label="Dejar el menú fijo en pantalla">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3.5 3.5V15h-11v-2.5L10 9z" /><path d="M12 15v6" /></svg></button>
             <button type="button" className="tema" onClick={cambiaTema} title={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>{oscuro ? '☀️' : '🌙'}</button>
             <button type="button" className="salir" onClick={salir}>Cerrar sesión</button>
@@ -164,6 +185,55 @@ function Concha({ usuario, salir, tema, cambiaTema, children }) {
     </div>
   );
 }
+
+const SesionCtx = createContext(null);
+
+/* Lo que envuelve a todas las pantallas: menú lateral, o solo el Calendario para el usuario monitor */
+function Raiz() {
+  const { usuario, salir, tema, cambiaTema, ponTema } = useContext(SesionCtx);
+  const loc = useLocation();
+  /* Usuario monitor: solo el Calendario, sin menú (en producción gas-shim lo manda a ?p=calendario) */
+  if ((usuario.accesos || {}).calendario === 'solo') {
+    return (
+      <>
+        <FranjaPruebas />
+        <ShellCtx.Provider value={{ abrirMenu: () => {} }}>
+          {loc.pathname === '/calendario' ? <Calendario monitor onSalir={salir} onTema={ponTema} /> : <Navigate to="/calendario" replace />}
+        </ShellCtx.Provider>
+      </>
+    );
+  }
+  return (
+    <>
+      <FranjaPruebas />
+      <Concha usuario={usuario} salir={salir} tema={tema} cambiaTema={cambiaTema}><Outlet /></Concha>
+      <GuardiaCambios />
+    </>
+  );
+}
+
+const router = createBrowserRouter([{
+  element: <Raiz />,
+  children: [
+    { path: '/', element: <Tablero /> },
+    { path: '/cotizaciones', element: <Cotizaciones /> },
+    { path: '/calendario', element: <Calendario /> },
+    { path: '/reportes', element: <Reportes /> },
+    { path: '/proyectos', element: <Proyectos /> },
+    { path: '/levantamientos', element: <Levantamientos /> },
+    { path: '/almacen', element: <Almacen /> },
+    { path: '/inventario', element: <Inventario /> },
+    { path: '/consultas', element: <Consultas /> },
+    { path: '/polizas', element: <Polizas /> },
+    { path: '/cobranza', element: <Cobranza /> },
+    { path: '/clientes', element: <Clientes /> },
+    { path: '/proveedores', element: <Proveedores /> },
+    { path: '/personal', element: <Personal /> },
+    { path: '/avisos', element: <Avisos /> },
+    { path: '*', element: <Navigate to="/" replace /> },
+  ],
+}], { basename: BASE });
+iniciaNavegacion(router);
 
 export default function App() {
   const [estado, setEstado] = useState({ cargando: true, usuario: null });
@@ -200,11 +270,12 @@ export default function App() {
 
   /* Cerrar sesión: como producción, se avisa al servidor y se vuelve al inicio de sesión (y luego a /app/) */
   const salir = useCallback(async () => {
+    if (!(await puedeSalir())) return;   /* cambios sin guardar */
     const tok = getToken();
     try { if (tok) await api('cerrarSesion', tok); } catch { /* igual se sale */ }
     setToken('');
-    try { window.history.replaceState(null, '', '/app/'); } catch { /* sin historial */ }
     setEstado({ cargando: false, usuario: null });
+    try { await vaSinPreguntar('/'); } catch { /* sin historial */ }
   }, []);
 
   if (estado.cargando) {
@@ -215,45 +286,9 @@ export default function App() {
     return <><FranjaPruebas /><Login onLogin={(u) => setEstado({ cargando: false, usuario: u })} /></>;
   }
 
-  const acc = estado.usuario.accesos || {};
-
-  /* Usuario monitor: solo el Calendario, sin menú (en producción gas-shim lo manda a ?p=calendario) */
-  if (acc.calendario === 'solo') {
-    return (
-      <BrowserRouter basename="/app">
-        <FranjaPruebas />
-        <ShellCtx.Provider value={{ abrirMenu: () => {} }}>
-          <Routes>
-            <Route path="/calendario" element={<Calendario monitor onSalir={salir} onTema={ponTema} />} />
-            <Route path="*" element={<Navigate to="/calendario" replace />} />
-          </Routes>
-        </ShellCtx.Provider>
-      </BrowserRouter>
-    );
-  }
-
   return (
-    <BrowserRouter basename="/app">
-      <FranjaPruebas />
-      <Concha usuario={estado.usuario} salir={salir} tema={tema} cambiaTema={cambiaTema}>
-        <Routes>
-          <Route path="/" element={<Tablero />} />
-          <Route path="/cotizaciones" element={<Cotizaciones />} />
-          <Route path="/calendario" element={<Calendario />} />
-          <Route path="/reportes" element={<Reportes />} />
-          <Route path="/proyectos" element={<Proyectos />} />
-          <Route path="/levantamientos" element={<Levantamientos />} />
-          <Route path="/almacen" element={<Almacen />} />
-          <Route path="/inventario" element={<Inventario />} />
-          <Route path="/consultas" element={<Consultas />} />
-          <Route path="/polizas" element={<Polizas />} />
-          <Route path="/cobranza" element={<Cobranza />} />
-          <Route path="/clientes" element={<Clientes />} />
-          <Route path="/proveedores" element={<Proveedores />} />
-          <Route path="/personal" element={<Personal />} />
-          <Route path="/avisos" element={<Avisos />} />
-        </Routes>
-      </Concha>
-    </BrowserRouter>
+    <SesionCtx.Provider value={{ usuario: estado.usuario, salir, tema, cambiaTema, ponTema }}>
+      <RouterProvider router={router} />
+    </SesionCtx.Provider>
   );
 }

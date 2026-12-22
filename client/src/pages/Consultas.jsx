@@ -15,6 +15,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Consultas.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, capaGuardada, useCapa } from '../navegacion';   /* ux-navegacion-v1 */
+import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import EtiquetasEntrada from './EtiquetasEntrada';   /* etiquetas-entradas-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
@@ -282,6 +284,13 @@ export default function Consultas() {
     render();
   }
 
+  /* ── ux-navegacion-v1: sección, ficha y ventanas en el historial ── */
+  const [borra, setBorra] = useState(null);   /* eliminar-seguro-v1: { titulo, texto, boton, conMotivo, on(motivo) } */
+  useCapa('consec', st.SEC !== 'reportes' && st.SEC, { nivel: 1, cerrar: () => verSeccion('reportes'), reabrir: (s) => verSeccion(s) });
+  useCapa('conel', st.ELEGIDO, { nivel: 2, cerrar: () => { st.ELEGIDO = ''; st.ficha = { k: 'vacia' }; render(); }, reabrir: (id) => elegir(id) });
+  useCapa('consol', !!solic, { nivel: 3, cerrar: () => setSolic(null) });
+  useCapa('conpreg', !!pregunta, { nivel: 4, cerrar: () => responde(false) });
+
   /* ── Carga ── */
   function cargaCot() {
     api('consultasCotizaciones', TOKEN).then((r) => {
@@ -296,7 +305,12 @@ export default function Consultas() {
     st.ES_ADMIN = !!d.esAdmin; st.SOLIC_PEND = d.solicitudesPendientes || 0;
     st.cargado = true;
     cargaCot();
-    verSeccion(st.SEC);
+    if (!st.restaurado) {   /* al recargar o volver de otro módulo, regresa a lo que estaba abierto */
+      st.restaurado = true;
+      const s0 = capaGuardada('consec') || 'reportes', e0 = capaGuardada('conel');
+      verSeccion(S[s0] ? s0 : 'reportes');
+      if (e0) elegir(e0); else ajustaHistorial();
+    } else verSeccion(st.SEC);
     setCapa('');
   }
   function cargar() {
@@ -350,18 +364,17 @@ export default function Consultas() {
       if (reabrir && s !== 'reportes') { st.SEC = s; st.ELEGIDO = reabrir; verSeccion(s); elegir(reabrir); }
     }, () => cargar());
   }
-  async function anularActual() {
+  function anularActual() {
     const o = st.ORDEN_ACT; if (!o) return;
-    const r = await preguntar({ titulo: '¿Anular la orden ' + o.orden + '?', texto: 'Sus materiales dejarán de contar en el inventario.',
-      okTxt: 'Anular orden', peligro: true, motivo: { etiqueta: 'Motivo de la anulación (opcional)' } });
-    if (!r) return;
-    api('anularOrden', TOKEN, o.tipo, o.orden, r.motivo || '').then((x) => {
+    setBorra({ titulo: '¿Anular la orden ' + o.orden + '?', texto: 'Sus materiales dejarán de contar en el inventario.', boton: 'Anular orden',
+      conMotivo: 'Motivo de la anulación (opcional)', on: (motivo2) => api('anularOrden', TOKEN, o.tipo, o.orden, motivo2 || '').then((x) => {
+      setBorra(null);
       if (x.negativos && x.negativos.length) {
         avisa('Orden anulada. Aviso: ' + x.negativos.length + ' material(es) quedaron en negativo:\n' +
           x.negativos.map((n) => '· ' + n.nombre + ' (' + n.stock + ')').join('\n'), false);
       }
       recargarYReabrir(o.orden);
-    }, srvErr);
+    }) });
   }
   async function solicitarActual() {
     const o = st.ORDEN_ACT; if (!o) return;
@@ -374,14 +387,15 @@ export default function Consultas() {
     }, srvErr);
   }
   async function resolver(idSolicitud, aprobar) {
-    const ok = await preguntar(aprobar
-      ? { titulo: '¿Autorizar la anulación?', texto: 'Los materiales dejarán de contar en el inventario.', okTxt: 'Autorizar', peligro: true }
-      : { titulo: '¿Rechazar esta solicitud de anulación?', texto: '', okTxt: 'Rechazar' });
+    const hecho = (r) => { setSolic(null); recargarYReabrir(r.orden || (st.ORDEN_ACT ? st.ORDEN_ACT.orden : '')); };
+    if (aprobar) {
+      setBorra({ titulo: '¿Autorizar la anulación?', texto: 'Los materiales dejarán de contar en el inventario.', boton: 'Autorizar anulación',
+        on: () => api('resolverAnulacion', TOKEN, idSolicitud, true).then((r) => { setBorra(null); hecho(r); }) });
+      return;
+    }
+    const ok = await preguntar({ titulo: '¿Rechazar esta solicitud de anulación?', texto: '', okTxt: 'Rechazar' });
     if (!ok) return;
-    api('resolverAnulacion', TOKEN, idSolicitud, aprobar).then((r) => {
-      setSolic(null);
-      recargarYReabrir(r.orden || (st.ORDEN_ACT ? st.ORDEN_ACT.orden : ''));
-    }, srvErr);
+    api('resolverAnulacion', TOKEN, idSolicitud, false).then(hecho, srvErr);
   }
 
   /* ── Eliminar reportes (reportes-eliminar-v1) ── */
@@ -391,12 +405,10 @@ export default function Consultas() {
       if (folio) { st.ELEGIDO = folio; elegir(folio); }
     }, () => cargar());
   }
-  async function eliminarRepActual() {
+  function eliminarRepActual() {
     const r = st.REP_ACT; if (!r) return;
-    const x = await preguntar({ titulo: '¿Eliminar el reporte ' + r.folio + '?', texto: 'Dejará de contar en proyectos y materiales. No se borra: podrás restaurarlo.',
-      okTxt: 'Eliminar reporte', peligro: true, motivo: { etiqueta: 'Motivo de la eliminación (opcional)' } });
-    if (!x) return;
-    api('eliminarReporte', TOKEN, r.folio, x.motivo).then(() => recargaRep(r.folio), srvErr);
+    setBorra({ titulo: '¿Eliminar el reporte ' + r.folio + '?', texto: 'Dejará de contar en proyectos y materiales. No se borra: podrás restaurarlo.', boton: 'Eliminar reporte',
+      conMotivo: 'Motivo de la eliminación (opcional)', on: (motivo2) => api('eliminarReporte', TOKEN, r.folio, motivo2).then(() => { setBorra(null); recargaRep(r.folio); }) });
   }
   async function solicitarRepActual() {
     const r = st.REP_ACT; if (!r) return;
@@ -415,13 +427,15 @@ export default function Consultas() {
     api('restaurarReporte', TOKEN, r.folio).then(() => recargaRep(r.folio), srvErr);
   }
   async function resolverRep(idSolicitud, aprobar) {
-    const ok = await preguntar(aprobar
-      ? { titulo: '¿Autorizar la eliminación del reporte?', texto: 'Dejará de contar en proyectos y materiales (podrás restaurarlo).', okTxt: 'Autorizar', peligro: true }
-      : { titulo: '¿Rechazar esta solicitud de eliminación?', texto: '', okTxt: 'Rechazar' });
+    const hecho = (x) => { setSolic(null); recargaRep((x && x.folio) || (st.REP_ACT ? st.REP_ACT.folio : '')); };
+    if (aprobar) {
+      setBorra({ titulo: '¿Autorizar la eliminación del reporte?', texto: 'Dejará de contar en proyectos y materiales (podrás restaurarlo).', boton: 'Autorizar eliminación',
+        on: () => api('resolverAnulacion', TOKEN, idSolicitud, true).then((x) => { setBorra(null); hecho(x); }) });
+      return;
+    }
+    const ok = await preguntar({ titulo: '¿Rechazar esta solicitud de eliminación?', texto: '', okTxt: 'Rechazar' });
     if (!ok) return;
-    api('resolverAnulacion', TOKEN, idSolicitud, aprobar).then((x) => {
-      setSolic(null); recargaRep((x && x.folio) || (st.REP_ACT ? st.REP_ACT.folio : ''));
-    }, srvErr);
+    api('resolverAnulacion', TOKEN, idSolicitud, false).then(hecho, srvErr);
   }
 
   /* ── Solicitudes pendientes (admin) ── */
@@ -719,6 +733,8 @@ export default function Consultas() {
       )}
 
       {aviso && <div className={'consAviso' + (aviso.mal ? ' mal' : '')} role="alert" onClick={() => setAviso(null)}>{aviso.texto}</div>}
+      {borra && <ModalBorrar titulo={borra.titulo} boton={borra.boton} motivo={borra.conMotivo ? { etiqueta: borra.conMotivo } : undefined}
+        onConfirmar={borra.on} onCerrar={() => setBorra(null)}>{borra.texto}</ModalBorrar>}
       {etqOrden && <EtiquetasEntrada token={TOKEN} orden={etqOrden} onCerrar={() => setEtqOrden(null)} />}
     </div>
   );

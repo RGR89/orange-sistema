@@ -12,6 +12,8 @@ import { api, getToken, setToken } from '../api';
 import logoEC from '../assets/cobranza-logo.png';
 import './Cobranza.css';
 import { BotonMenu } from '../shell';
+import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
 
 /* ── Formato (mismas reglas que cobranza.html) ── */
@@ -104,6 +106,10 @@ function BloqueCot({ r, enPick }) {
     </div>
   );
 }
+
+/* lo capturado en una ventana, sin sus banderas de pantalla, para saber si hubo cambios */
+const capturado = (F) => JSON.stringify({ ...F, ini: 0, err: 0, guardando: 0, verLista: 0, act: 0 });
+const conIni = (F) => ({ ...F, ini: capturado(F) });
 
 const IcoEdo = () => <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M9 15h6M9 18h4" /></svg>;
 const IcoMas = () => <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>;
@@ -237,19 +243,20 @@ export default function Cobranza() {
         setYO(s.usuario);
         if (!(s.usuario.accesos && s.usuario.accesos.cobranza)) { setCapa(''); setSinAcceso(true); return; }
         const pedida = cuentaUrl.current; cuentaUrl.current = '';
-        recarga(pedida);
+        const pest = pedida ? capaGuardada('ctatab') : '';
+        recarga(pedida).then(() => { if (pest) setTAB(pest); if (!pedida) ajustaHistorial(); });
       } catch { if (vivo) { setCapa(''); setExpirada(true); } }
     })();
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  /* proyecto-sin-factura-v1: /app/cobranza?cuenta=COB-NNN abre esa cuenta directo (y la dirección queda limpia) */
+  /* proyecto-sin-factura-v1: /app/cobranza?cuenta=COB-NNN abre esa cuenta directo (la dirección se queda: es la de la capa 'cta') */
   useEffect(() => {
     const qcta = new URLSearchParams(location.search).get('cuenta');
     if (!qcta) return;
-    navigate('/cobranza', { replace: true });
     if (!ID_CUENTA.test(qcta)) return;
     const id = qcta.toUpperCase();
+    if (id === elegidoRef.current) return;
     if (listo) { elige(id); window.scrollTo(0, 0); } else cuentaUrl.current = id;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
@@ -260,7 +267,7 @@ export default function Cobranza() {
       if (e.key !== 'Escape') return;
       if (pregunta) responde(null);
       else if (PICK) setPICK(null);
-      else if (FORMA) setFORMA(null);
+      else if (FORMA) cierraForma();
     };
     document.addEventListener('keydown', k);
     return () => document.removeEventListener('keydown', k);
@@ -271,6 +278,56 @@ export default function Cobranza() {
     window.scrollTo(0, 0);
   }
   function pon(t) { setTAB(t); window.scrollTo(0, 0); }
+
+  /* ── ux-navegacion-v1: cuenta, pestaña y ventanas en el historial; aviso de cambios sin guardar ── */
+  const [borra, setBorra] = useState(null);   /* eliminar-seguro-v1: { que: 'cuenta'|'pago'|'factura', id } */
+  useCapa('cta', ELEGIDO, { nivel: 1, url: ELEGIDO ? '?cuenta=' + encodeURIComponent(ELEGIDO) : '', cerrar: volverLista, reabrir: (id) => { if (id !== elegidoRef.current) elige(id); } });
+  useCapa('ctatab', ELEGIDO && TAB, { nivel: 2, cerrar: () => setTAB(''), reabrir: setTAB });
+  useCapa('ctaforma', FORMA ? FORMA.modo : '', { nivel: 3, cerrar: () => setFORMA(null) });
+  useCapa('ctapick', !!PICK, { nivel: 3, cerrar: () => setPICK(null) });
+  useCapa('ctasub', !!SUB, { nivel: 3, cerrar: () => setSUB(null) });
+  useCapa('ctapreg', !!pregunta, { nivel: 4, cerrar: () => responde(null) });
+  useSinGuardar(!!FORMA && capturado(FORMA) !== FORMA.ini, { capa: 'ctaforma', nota: 'Lo que capturaste en esta ventana no se ha guardado.' });
+  useSinGuardar(!!SUB && !!(SUB.xml || SUB.pdf), { capa: 'ctasub', nota: 'Elegiste una factura que todavía no se guarda.' });
+  useSinGuardar(!!(ELEGIDO && c) && !!(P.monto || P.com), { capa: 'cta', nota: 'Empezaste a capturar un pago que todavía no se registra.' });
+  const cierraForma = async () => { if (await puedeSalir('ctaforma')) setFORMA(null); };
+  const cierraSub = async () => { if (await puedeSalir('ctasub')) setSUB(null); };
+  const vuelveLista = async () => { if (await puedeSalir()) volverLista(); };
+  const actualiza = async () => { if (await puedeSalir()) recarga(ELEGIDO); };
+  async function confirmaBorra(motivo) {
+    const { que, id } = borra;
+    if (que === 'cuenta') { await api('cobranzaEliminarCuenta', TOKEN, id); setBorra(null); recarga(''); }
+    else if (que === 'pago') { await api('cobranzaAnularPago', TOKEN, id, motivo); setBorra(null); recarga(elegidoRef.current); }
+    else { await api('cobranzaQuitarFactura', TOKEN, id, motivo); setBorra(null); pideFacturas(elegidoRef.current); }
+  }
+  function ventanaBorra() {
+    const { que, id } = borra, cierra = () => setBorra(null);
+    if (que === 'cuenta') {
+      return (
+        <ModalBorrar titulo={'¿Eliminar la cuenta ' + id + '?'} boton="Eliminar cuenta" onConfirmar={confirmaBorra} onCerrar={cierra}>
+          {c && <b>{c.cliente}</b>}{c && c.concepto ? ' · ' + c.concepto : ''}
+          {c && c.nPagos ? <div className="ojo">Tiene {c.nPagos} pago(s) registrado(s) que también se borrarán.</div> : null}
+          {c && c.nRep ? <div>Sus {c.nRep} reporte(s) quedan libres para cobrarse en otra cuenta.</div> : null}
+          <div>Esta acción no se puede deshacer.</div>
+        </ModalBorrar>
+      );
+    }
+    if (que === 'pago') {
+      const G = fData && fData.grupos && fData.grupos[id];
+      return (
+        <ModalBorrar titulo="¿Anular este pago?" boton="Anular pago" motivo={{ etiqueta: '¿Por qué se anula? (queda registrado)' }} onConfirmar={confirmaBorra} onCerrar={cierra}>
+          {G && G.n > 1
+            ? <div className="ojo">Este pago se repartió entre {G.n} cuentas ({G.cuentas.join(', ')}). Al anularlo se anulan los pagos de todas esas cuentas.</div>
+            : 'El saldo de la cuenta vuelve a subir.'}
+        </ModalBorrar>
+      );
+    }
+    return (
+      <ModalBorrar titulo="¿Quitar esta factura?" boton="Quitar factura" motivo={{ etiqueta: '¿Por qué se quita? (queda registrado)' }} onConfirmar={confirmaBorra} onCerrar={cierra}>
+        Los pagos ligados a ella quedan sin factura.
+      </ModalBorrar>
+    );
+  }
 
   /* ── Lista ── */
   const pasaFiltro = (x) => {
@@ -413,15 +470,7 @@ export default function Cobranza() {
     catch (e) { setP((x) => ({ ...x, guardando: false, err: msg(e) })); }
     return undefined;
   }
-  async function anulaPago(id) {
-    const G = fData && fData.grupos && fData.grupos[id];
-    const motivo = await preguntar({
-      titulo: 'Anular pago', okTxt: 'Anular pago', peligro: true, campo: true,
-      texto: (G && G.n > 1 ? 'Este pago se repartió entre ' + G.n + ' cuentas (' + G.cuentas.join(', ') + ').\nAl anularlo se anulan los pagos de todas esas cuentas.\n\n' : '') + '¿Por qué se anula este pago? (queda registrado)',
-    });
-    if (motivo === null) return;
-    try { await api('cobranzaAnularPago', TOKEN, id, motivo); recarga(elegidoRef.current); } catch (e) { alerta(e); }
-  }
+  const anulaPago = (id) => setBorra({ que: 'pago', id });
 
   /* ── Reportes de la cuenta ── */
   const accion = (fn, ...args) => api(fn, TOKEN, ...args).then(refresca).catch((e) => { alerta(e); refresca(); });
@@ -573,12 +622,7 @@ export default function Cobranza() {
     catch (e) { setSUB((x) => (x ? { ...x, guardando: false, err: msg(e) } : x)); }
     return undefined;
   }
-  async function quitaFactura(id) {
-    const motivo = await preguntar({ titulo: 'Quitar factura', okTxt: 'Quitar factura', peligro: true, campo: true,
-      texto: '¿Por qué se quita esta factura? (queda registrado; los pagos ligados quedan sin factura)' });
-    if (motivo === null) return;
-    try { await api('cobranzaQuitarFactura', TOKEN, id, motivo); pideFacturas(elegidoRef.current); } catch (e) { alerta(e); }
-  }
+  const quitaFactura = (id) => setBorra({ que: 'factura', id });
   function ventanaSubir() {
     const S = SUB, L = S.lectura, I = S.info, ex = rsExtras(S);
     const rsSuma = I && !I.aviso ? r2([I.actual].concat(ex).reduce((a, x) => a + (parseFloat(S.monto[x.id]) || 0), 0)) : 0;
@@ -605,7 +649,7 @@ export default function Cobranza() {
           {S.rsErr && <div className="fcErr">{S.rsErr}</div>}
         </div> : null)}
         {S.err && <div className="fcErr">{S.err}</div>}
-        <div className="fcAcc"><button className="btn sec" type="button" onClick={() => setSUB(null)}>Cancelar</button>
+        <div className="fcAcc"><button className="btn sec" type="button" onClick={cierraSub}>Cancelar</button>
           <button className="btn pri" type="button" disabled={!(S.xml && S.pdf) || S.guardando} onClick={guardaFactura}>Guardar factura</button></div>
       </div></div>
     );
@@ -613,13 +657,13 @@ export default function Cobranza() {
 
   /* ── Formularios: nuevo servicio y editar cuenta ── */
   function abreServicio() {
-    setFORMA({ modo: 'nuevo', cliQ: '', cli: '', act: 0, verLista: false, con: '', mon: 'MXN', iva: '16', err: '', guardando: false });
+    setFORMA(conIni({ modo: 'nuevo', cliQ: '', cli: '', act: 0, verLista: false, con: '', mon: 'MXN', iva: '16', err: '', guardando: false }));
     setTimeout(() => { const i = document.getElementById('fCliQ'); if (i) i.focus(); }, 50);
   }
   function abreEditar() {
     if (!c) return;
-    setFORMA({ modo: 'editar', id: c.id, tipo: c.tipo, hayPagos: DET.pagos.length > 0, con: c.concepto, base: String(c.montoBase), iva: String(c.ivaPct), adic: String(c.adicionales),
-      mon: c.moneda, notas: c.notas, err: '', guardando: false });
+    setFORMA(conIni({ modo: 'editar', id: c.id, tipo: c.tipo, hayPagos: DET.pagos.length > 0, con: c.concepto, base: String(c.montoBase), iva: String(c.ivaPct), adic: String(c.adicionales),
+      mon: c.moneda, notas: c.notas, err: '', guardando: false }));
   }
   function eligeCliente(F, x) { setFORMA({ ...F, cli: x.id, cliQ: x.nombre, verLista: false }); }
   async function guardaForma() {
@@ -708,27 +752,20 @@ export default function Cobranza() {
       );
     }
     return (
-      <div className="telon" onClick={(e) => { if (e.target === e.currentTarget) setFORMA(null); }}>
+      <div className="telon" onClick={(e) => { if (e.target === e.currentTarget) cierraForma(); }}>
         <div className="dialogo" role="dialog" aria-modal="true" aria-labelledby="tituloForma">
           <h2 id="tituloForma">{F.modo === 'nuevo' ? 'Nuevo servicio por cobrar' : 'Editar cuenta ' + F.id}</h2>
           {F.err && <div className="errorForma" style={{ marginTop: 14 }}>{F.err}</div>}
           <div className="campos">{campos}</div>
           <div className="pieDialogo">
-            <button className="btn sec" type="button" onClick={() => setFORMA(null)}>Cancelar</button>
+            <button className="btn sec" type="button" onClick={cierraForma}>Cancelar</button>
             <button className="btn pri" type="button" disabled={F.guardando} onClick={guardaForma}>Guardar</button>
           </div>
         </div>
       </div>
     );
   }
-  async function eliminaCuenta() {
-    if (!c) return;
-    const extra = (c.nPagos ? '\n\nTiene ' + c.nPagos + ' pago(s) registrado(s) que también se borrarán.' : '') + (c.nRep ? '\nSus ' + c.nRep + ' reporte(s) quedan libres para cobrarse en otra cuenta.' : '');
-    const ok = await preguntar({ titulo: 'Eliminar cuenta', okTxt: 'Eliminar cuenta', peligro: true,
-      texto: '¿Eliminar la cuenta ' + c.id + ' de ' + c.cliente + '?' + extra + '\n\nEsta acción no se puede deshacer.' });
-    if (!ok) return;
-    try { await api('cobranzaEliminarCuenta', TOKEN, c.id); recarga(''); } catch (e) { alerta(e); }
-  }
+  const eliminaCuenta = () => { if (c) setBorra({ que: 'cuenta', id: c.id }); };
 
   /* ── Estado de cuenta ── */
   async function descarga(formato) {
@@ -975,7 +1012,7 @@ export default function Cobranza() {
         ))}</div>}
         <div className="cbTabs" role="tablist">
           {ORDEN_TAB.filter((k) => hay[k]).map((k) => (
-            <button key={k} type="button" role="tab" className={k === tab ? 'on' : undefined} onClick={() => pon(k)}>{NOMBRES_TAB[k]}{k === 'pagos' && nPagos ? <i>{nPagos}</i> : null}</button>
+            <button key={k} type="button" role="tab" className={k === tab ? 'on' : undefined} onClick={() => pon(k === PRIORIDAD_TAB.find((x) => hay[x]) ? '' : k)}>{NOMBRES_TAB[k]}{k === 'pagos' && nPagos ? <i>{nPagos}</i> : null}</button>
           ))}
         </div>
         {panel}
@@ -991,13 +1028,13 @@ export default function Cobranza() {
     <div className="cobr">
       <header className="cabecera">
         <BotonMenu />
-        {enDetalle && <button className="cbVolver" type="button" title="Ver todas las cuentas" onClick={volverLista}><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg><span className="rotulo">Cobranza</span></button>}
+        {enDetalle && <button className="cbVolver" type="button" title="Ver todas las cuentas" onClick={vuelveLista}><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg><span className="rotulo">Cobranza</span></button>}
         <div>
           <div className="titulo">{enDetalle && c ? c.id + ' · ' + (c.cliente || '') : 'Cobranza'}</div>
           <div className="bajada">{enDetalle && c ? c.concepto || '' : listo ? conSaldo + ' cuenta(s) con saldo por cobrar' : 'Cargando…'}</div>
         </div>
         <div className="acciones">
-          <button className="btn sec" type="button" onClick={() => recarga(ELEGIDO)}>↻<span className="rotulo"> Actualizar</span></button>
+          <button className="btn sec" type="button" onClick={actualiza}>↻<span className="rotulo"> Actualizar</span></button>
           {!enDetalle && <button className="btn pri" type="button" onClick={abreServicio}>+<span className="rotulo"> Nuevo servicio</span></button>}
           {enDetalle && <button className="btn sec cbSoloDet" type="button" onClick={() => pon('edo')}><IcoEdo /><span className="rotulo">Estado de cuenta</span></button>}
           {enDetalle && conForma && <button className="btn pri cbSoloDet" type="button" onClick={() => pon('pago')}><IcoMas /><span className="rotulo">Registrar pago</span></button>}
@@ -1011,6 +1048,7 @@ export default function Cobranza() {
       {FORMA && ventanaForma()}
       {PICK && ventanaPick()}
       {SUB && ventanaSubir()}
+      {borra && ventanaBorra()}
       {pregunta && (
         <div className="telon preg" onClick={(e) => { if (e.target === e.currentTarget) responde(null); }}>
           <div className="dialogo" role="dialog" aria-modal="true" style={{ maxWidth: 460 }}>
