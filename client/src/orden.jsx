@@ -59,7 +59,10 @@ export function avanceDe(cotizado, comprado) {
 }
 
 const sigue = (o, k) => (o.k !== k ? 'Ordenar' : o.dir === 1 ? 'Ordenar al revés' : 'Volver al orden normal');
-const Flecha = ({ o, k }) => <span className={'odFl' + (o.k === k ? ' on' : '')} aria-hidden="true">{o.k === k && o.dir === -1 ? '▼' : '▲'}</span>;
+/* sin ordenar se ven las dos flechas tenues (así se nota que la columna se puede ordenar); ordenada, solo la que aplica */
+const Flecha = ({ o, k }) => (o.k === k
+  ? <span className="odFl on" aria-hidden="true">{o.dir === -1 ? '▼' : '▲'}</span>
+  : <span className="odFl" aria-hidden="true"><i>▲</i><i>▼</i></span>);
 
 export function Th({ o, k, children, ...resto }) {
   const on = o.k === k;
