@@ -770,7 +770,7 @@ export default function Reportes() {
         <div className="principal">
           <header className="cabecera">
             <BotonMenu />
-            <div><div className="titulo">Reporte de servicio</div><div className="bajada"><b>{s.folio}</b> · nuevo</div></div>
+            <div><div className="titulo">Reportes de servicio</div><div className="bajada"><b>{s.folio}</b> · nuevo</div></div>
             <div className="acciones">
               <button className="btn pri" type="button" disabled={s.generando} onClick={generar}>{s.generando ? 'Generando…' : 'Generar reporte'}</button>
             </div>
@@ -924,7 +924,7 @@ export default function Reportes() {
               <p style={{ fontWeight: 800 }}>Tu sesión terminó</p><p style={{ color: 'var(--texto-2)', fontSize: 13 }}>Inicia sesión de nuevo.</p>
               <button className="btn pri" type="button" onClick={() => { setToken(''); window.location.href = '/app/'; }}>Iniciar sesión</button>
             </> : sinAcceso ? <>
-              <p style={{ fontWeight: 800 }}>Sin acceso</p><p style={{ color: 'var(--texto-2)', fontSize: 13 }}>No tienes acceso a Reportes.</p>
+              <p style={{ fontWeight: 800 }}>Sin acceso</p><p style={{ color: 'var(--texto-2)', fontSize: 13 }}>No tienes acceso a Reportes de servicio.</p>
               <button className="btn pri" type="button" onClick={() => navigate('/')}>Volver al tablero</button>
             </> : <><div className="spin" /><p>{capa}</p></>}
           </div></div>

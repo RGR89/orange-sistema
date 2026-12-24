@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Polizas.css';
 import { BotonMenu } from '../shell';
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 const pesosC = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
@@ -124,6 +125,13 @@ function llave(o) { if (!LLAVES.has(o)) LLAVES.set(o, 'ti' + (++_llave)); return
 /* lo que la persona captura en el alta o edición (sin el mes que se está viendo ni el modo del calendario) */
 const huellaF = (F) => JSON.stringify([F.idCliente, F.concepto, String(F.importe ?? ''), String(F.ivaPct ?? ''), F.inicio, F.cadaMeses, String(F.anticipacion ?? ''), F.notas || '', F.area || '', F.fecha, F.pago, F.cubre]);
 
+/* orden-columnas-v1 */
+const estadoDe = (p) => (p.estatus !== 'Activa' ? p.estatus : (p.proxima ? p.proxima.estado : (p.cobro ? p.cobro.estado : '—')));
+const COL_LISTA = {
+  cliente: (p) => p.cliente, importe: [(p) => p.importe, 'num'], proxima: [(p) => p.proxima && p.proxima.fFactura, 'fecha'], estado: estadoDe,
+  mensual: (p) => (p.reporteMensualPendiente ? p.reporteMensualPendiente.estatus : (p.reporteMensual ? 'Al día' : 'No lleva')),
+};
+
 export default function Polizas() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -131,6 +139,7 @@ export default function Polizas() {
   const render = useCallback(() => setVer((v) => v + 1), []);
 
   /* Estado de la pantalla: las mismas variables que producción, en un objeto que no cambia de identidad. */
+  const ord = useOrden();
   const [st] = useState(() => ({
     LISTA: [], ES_ADMIN: false, HOY: '', DET: null, cargada: false, sinAcceso: false,
     v: 'lista',                 /* lista | det | form | rm */
@@ -425,9 +434,9 @@ export default function Polizas() {
         <div className="pzKpi"><div>Pólizas activas<b>{act.length}</b></div><div>Equivale a<b>{pesosC.format(mens)} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--texto-2)' }}>al mes · IVA incluido</span></b></div></div>
         {!L.length
           ? <div className="vacio"><b>Aún no hay pólizas</b>{st.ES_ADMIN ? 'Toca “Nueva póliza” para dar de alta la primera.' : 'El administrador da de alta las pólizas.'}</div>
-          : <div className="tablaWrap"><table><thead><tr><th>Cliente</th><th>Importe</th><th>Calendario</th><th>Próxima factura</th><th>Estado</th><th>Reporte mensual</th></tr></thead><tbody>
-            {L.map((p) => {
-              const x = p.proxima, est = p.estatus !== 'Activa' ? p.estatus : (x ? x.estado : (p.cobro ? p.cobro.estado : '—'));
+          : <div className="tablaWrap"><table><thead><tr><Th o={ord} k="cliente">Cliente</Th><Th o={ord} k="importe">Importe</Th><th>Calendario</th><Th o={ord} k="proxima">Próxima factura</Th><Th o={ord} k="estado">Estado</Th><Th o={ord} k="mensual">Reporte mensual</Th></tr></thead><tbody>
+            {ord.aplica(L, COL_LISTA).map((p) => {
+              const x = p.proxima, est = estadoDe(p);
               return (<tr key={p.id} className="pzFila" onClick={() => abrir(p.id)}>
                 <td><b>{p.cliente}</b><div className="pzSub">{p.id} · {p.concepto}</div></td>
                 <td><b>{pesosC.format(p.importe)}</b><div className="pzSub">{porPeriodo(p)} · IVA incl.</div></td>

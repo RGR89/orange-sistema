@@ -26,23 +26,23 @@ html[data-tema="oscuro"] .sv{--sv-fondo:#07090d}
 @media (hover:hover){ .sv .svBtn:not(:disabled):hover{border-color:rgba(249,132,25,.5);background:rgba(249,132,25,.08)} }
 .sv .svBtn.on{background:rgba(249,132,25,.12);border-color:rgba(249,132,25,.55);color:#c2560a}
 html[data-tema="oscuro"] .sv .svBtn.on{color:#ffa94d}
-.sv .svBtn.pri{background:var(--sv-nar);border-color:var(--sv-nar);color:#fff;box-shadow:0 4px 12px rgba(249,132,25,.28)}
+.sv .svBtn.pri{background:var(--sv-nar);border-color:var(--sv-nar);color:#fff;box-shadow:0 4px 12px rgba(249,132,25,.14)}
 @media (hover:hover){ .sv .svBtn.pri:not(:disabled):hover{background:#E0710B;border-color:#E0710B;color:#fff} }
-.sv .svBtn.peligro{color:#dc2626;border-color:rgba(220,38,38,.4)}
+.sv .svBtn.peligro{color:var(--rojo);border-color:rgba(180,72,63,.4)}
 .sv .svBtn.txt{height:36px;padding:0 12px}
 .sv .svGrupo{display:flex;gap:4px}
 .sv .svPct{min-width:58px;height:40px;border:1px solid var(--sv-linea);border-radius:9px;background:var(--sv-sup2);color:var(--sv-texto);font:inherit;font-weight:700;font-size:12px;cursor:pointer}
 .sv .svModos{display:flex;background:var(--sv-sup2);border:1px solid var(--sv-linea);border-radius:11px;padding:3px;gap:2px}
 .sv .svModos button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border:none;border-radius:8px;background:transparent;color:var(--sv-texto2);
   font:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
-.sv .svModos button.on{background:var(--sv-nar);color:#fff;box-shadow:0 3px 10px rgba(249,132,25,.3)}
+.sv .svModos button.on{background:var(--sv-nar);color:#fff;box-shadow:0 3px 10px rgba(249,132,25,.14)}
 .sv .svModos button:disabled{opacity:.35;cursor:not-allowed}
 .sv .svDer{display:flex;gap:6px;align-items:center;margin-left:auto}
 .sv .svEstado{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 11px;border-radius:9px;border:1px solid var(--sv-linea);background:var(--sv-sup);
   font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--sv-texto2)}
 .sv .svEstado.ok{color:#16a34a;border-color:rgba(22,163,74,.35)}
-.sv .svEstado.pend{color:#d97706;border-color:rgba(217,119,6,.4)}
-.sv .svEstado.mal{color:#dc2626;border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.06)}
+.sv .svEstado.pend{color:var(--ambar);border-color:rgba(150,110,50,.4)}
+.sv .svEstado.mal{color:var(--rojo);border-color:rgba(180,72,63,.45);background:rgba(180,72,63,.06)}
 .sv .svEstado .svI{width:16px;height:16px}
 .sv .svMenuCaja{position:relative}
 .sv .svMenu{position:absolute;right:0;top:46px;min-width:270px;background:var(--sv-sup);border:1px solid var(--sv-linea);border-radius:12px;padding:6px;
@@ -53,7 +53,7 @@ html[data-tema="oscuro"] .sv .svBtn.on{color:#ffa94d}
 @media (hover:hover){ .sv .svMenu button:hover,.sv .svMenu a:hover{background:rgba(249,132,25,.1)} }
 .sv .svMenu .nota{font-size:11px;color:var(--sv-texto3);padding:6px 12px 4px;border-top:1px solid var(--sv-linea);margin-top:4px}
 
-.sv .svConflicto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(220,38,38,.08);border-bottom:1px solid rgba(220,38,38,.3);
+.sv .svConflicto{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(180,72,63,.08);border-bottom:1px solid rgba(180,72,63,.3);
   color:var(--sv-texto);font-size:12.5px}
 .sv .svConflicto span{flex:1 1 300px}
 
@@ -96,7 +96,7 @@ html[data-tema="oscuro"] .sv .svTabs button.on{color:#ffa94d}
 .sv .svTabs i,.sv .discCab i,.sv .eqBtn i,.sv .svCapaBtn i,.sv .rCab i{font-style:normal;font-size:10.5px;font-weight:800;min-width:20px;height:18px;padding:0 6px;border-radius:9px;
   background:var(--c,var(--sv-nar));color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .sv .svPanelCuerpo{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 10px 18px;-webkit-user-select:text;user-select:text}
-.sv .svAviso{font-size:12px;padding:9px 11px;border-radius:9px;background:rgba(217,119,6,.1);border:1px solid rgba(217,119,6,.3);margin-bottom:8px}
+.sv .svAviso{font-size:12px;padding:9px 11px;border-radius:9px;background:rgba(150,110,50,.1);border:1px solid rgba(150,110,50,.3);margin-bottom:8px}
 .sv .tip{font-size:11.5px;color:var(--sv-texto3);margin:8px 2px}
 
 /* paleta */
@@ -178,7 +178,7 @@ html[data-tema="oscuro"] .sv .svTabs button.on{color:#ffa94d}
 /* avisos y ventana */
 .sv .svToast{position:fixed;left:50%;bottom:max(72px,calc(env(safe-area-inset-bottom) + 60px));transform:translateX(-50%);z-index:30;max-width:min(520px,calc(100% - 24px));
   padding:10px 16px;border-radius:12px;background:#16191c;color:#fff;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}
-.sv .svToast.mal{background:#b91c1c}
+.sv .svToast.mal{background:#9c3d35}
 .sv .svVelo{position:fixed;inset:0;z-index:40;background:rgba(6,8,11,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .sv .svVentana{background:var(--sv-sup);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .sv .svVentana .pie{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}

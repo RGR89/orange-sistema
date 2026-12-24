@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, urlConToken } from '../api';
 import './Levantamientos.css';
 import { BotonMenu } from '../shell';
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 
 const Sembrado = lazy(() => import('../sembrado/Sembrado'));   /* levantamientos-sembrado-v1: PDF.js solo se baja al abrir un plano */
@@ -68,6 +69,12 @@ const I = {
 const Svg = ({ n }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">{I[n]}</svg>;
 const esOtro = (a) => !['imagen', 'pdf', 'plano'].includes(a.tipo);
 const FORM_VACIO = { idCliente: '', cliente: '', obra: '', direccion: '', ciudad: '', contacto: '', telefono: '', correo: '', asignadoA: '', fechaVisita: '', horaVisita: '', requerimientos: '', notas: '' };
+
+/* orden-columnas-v1: la fecha es la que se ve en el renglón (visita, o alta si no hay visita) */
+const COL_LISTA = {
+  folio: (l) => l.id, cliente: (l) => l.cliente, obra: (l) => l.obra, resp: (l) => l.asignadoNombre, estatus: (l) => l.estatus, cot: (l) => l.cotizacionId,
+  fecha: [(l) => (l.fechaVisita ? l.fechaVisita + (l.horaVisita ? ' ' + l.horaVisita : '') : l.fechaAlta), 'fecha'],
+};
 
 export default function Levantamientos() {
   const TOKEN = getToken();
@@ -154,7 +161,8 @@ export default function Levantamientos() {
   }, [q]);
   const base = useMemo(() => LEVS.filter((l) => porPersona(l) && porTexto(l)), [LEVS, porPersona, porTexto]);
   const conteo = useMemo(() => { const c = {}; base.forEach((l) => { c[l.estatus] = (c[l.estatus] || 0) + 1; }); return c; }, [base]);
-  const lista = useMemo(() => base.filter((l) => !fEst || l.estatus === fEst), [base, fEst]);
+  const ord = useOrden();
+  const lista = useMemo(() => ord.aplica(base.filter((l) => !fEst || l.estatus === fEst), COL_LISTA), [base, fEst, ord]);
 
   const personasFiltro = useMemo(() => {
     if (!D) return [];
@@ -455,7 +463,7 @@ export default function Levantamientos() {
               </div>
             ) : (
               <table className="cpTabla">
-                <thead><tr><th>Folio</th><th className="cpOcC">Cliente</th><th>Obra / proyecto</th><th className="cpOcM">Responsable</th><th className="cpOcM">Fecha</th><th>Estatus</th><th className="cpOcM">Cotización</th><th></th></tr></thead>
+                <thead><tr><Th o={ord} k="folio">Folio</Th><Th o={ord} k="cliente" className="cpOcC">Cliente</Th><Th o={ord} k="obra">Obra / proyecto</Th><Th o={ord} k="resp" className="cpOcM">Responsable</Th><Th o={ord} k="fecha" className="cpOcM">Fecha</Th><Th o={ord} k="estatus">Estatus</Th><Th o={ord} k="cot" className="cpOcM">Cotización</Th><th></th></tr></thead>
                 <tbody>
                   {lista.map((l) => {
                     const filas = [

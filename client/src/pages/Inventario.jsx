@@ -18,7 +18,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Inventario.css';
 import { BotonMenu } from '../shell';
-import { ajustaHistorial, capaGuardada, useCapa } from '../navegacion';   /* ux-navegacion-v1 */
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
+import { ajustaHistorial, capaGuardada, quitaFiltroUrl, useCapa, useFiltroUrl } from '../navegacion';   /* ux-navegacion-v1 */
 
 /* String.prototype.sa() de predictivo.js: minúsculas sin acentos */
 const sa = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -58,6 +59,9 @@ function pasaFiltro(m, FILTRO, cat) {
   }
 }
 
+/* orden-columnas-v1 */
+const COL_LISTA = { nombre: (m) => m.nombre, codigo: (m) => m.codigo, stock: [(m) => m.stock, 'num'], unidad: (m) => m.unidad, costo: [(m) => m.costo || null, 'num'] };
+
 export default function Inventario() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -67,6 +71,9 @@ export default function Inventario() {
   const [FILTRO, setFiltro] = useState('todos');
   const [cat, setCat] = useState('');
   const [q, setQ] = useState('');
+  const ord = useOrden();
+  useFiltroUrl(setFiltro);   /* tablero-clic-v1: ?filtro=bajoMin */
+  const eligeFiltro = (f) => { setFiltro(f); quitaFiltroUrl(); };
   const [ELEGIDO, setElegido] = useState('');
   const elegidoRef = useRef('');
   /* movimientos: null = cargando | { error } | { movimientos } */
@@ -119,7 +126,7 @@ export default function Inventario() {
   /* ── Lista ── */
   function visibles() {
     const qq = sa(q).trim();
-    return MAT.filter((m) => {
+    return ord.aplica(MAT, COL_LISTA).filter((m) => {
       if (!pasaFiltro(m, FILTRO, catVal)) return false;
       if (!qq) return true;
       return sa(m.nombre || '').indexOf(qq) >= 0 ||
@@ -258,15 +265,15 @@ export default function Inventario() {
         <main className="lienzo">
           <div>
             {cuenta.negativo > 0 && (
-              <div className="aviso"><span className="ic">⚠️</span><div><b>{cuenta.negativo} material(es) con existencia negativa.</b>{' '}
-                Salió más de lo que entró: falta capturar la compra, o una salida se registró de más.</div></div>
+              <button type="button" className="aviso clic" onClick={() => eligeFiltro('negativo')}><span className="ic">⚠️</span><span><b>{cuenta.negativo} material(es) con existencia negativa.</b>{' '}
+                Salió más de lo que entró: falta capturar la compra, o una salida se registró de más.</span><span className="ver">Ver</span></button>
             )}
             {cuenta.porCuadrar > 0 && (
-              <div className="aviso"><span className="ic">🔎</span><div><b>{cuenta.porCuadrar} material(es) por cuadrar.</b>{' '}
-                Los técnicos reportaron más de lo que almacén registró como salida. Filtra por &quot;Por cuadrar&quot; para verlos.</div></div>
+              <button type="button" className="aviso clic" onClick={() => eligeFiltro('porCuadrar')}><span className="ic">🔎</span><span><b>{cuenta.porCuadrar} material(es) por cuadrar.</b>{' '}
+                Los técnicos reportaron más de lo que almacén registró como salida.</span><span className="ver">Ver</span></button>
             )}
             {cuenta.bajoMin > 0 && (
-              <div className="aviso"><span className="ic">📉</span><div><b>{cuenta.bajoMin} material(es) por debajo del mínimo.</b></div></div>
+              <button type="button" className="aviso clic" onClick={() => eligeFiltro('bajoMin')}><span className="ic">📉</span><span><b>{cuenta.bajoMin} material(es) por debajo del mínimo.</b></span><span className="ver">Ver</span></button>
             )}
           </div>
 
@@ -286,17 +293,17 @@ export default function Inventario() {
               <div className="filtros">
                 {defs.map((d) => (
                   <button key={d[0]} type="button" className="filtro" aria-pressed={FILTRO === d[0]}
-                    onClick={() => setFiltro(d[0])}>{d[1]}<span className="n">{d[2]}</span></button>))}
+                    onClick={() => eligeFiltro(d[0])}>{d[1]}<span className="n">{d[2]}</span></button>))}
               </div>
               <div className="listaMat conDesliz" ref={envRef}>
                 <div className="tablaWrap" ref={wrapRef}>
                   <table>
                     <thead><tr>
-                      <th>Material</th>
-                      <th className="ocultaChico">Código</th>
-                      <th className="num">Existencia</th>
-                      <th className="ocultaMini">Unidad</th>
-                      {VE_PRECIOS && <th className="num ocultaMini">Costo</th>}
+                      <Th o={ord} k="nombre">Material</Th>
+                      <Th o={ord} k="codigo" className="ocultaChico">Código</Th>
+                      <Th o={ord} k="stock" className="num">Existencia</Th>
+                      <Th o={ord} k="unidad" className="ocultaMini">Unidad</Th>
+                      {VE_PRECIOS && <Th o={ord} k="costo" className="num ocultaMini">Costo</Th>}
                     </tr></thead>
                     <tbody>
                       {!arr.length

@@ -8,8 +8,8 @@
    sistema operativo (prefers-color-scheme) no hacen falta: la SPA siempre pone data-tema. */
 
   .cons{
-    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC;
-    --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706;
+    --naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FBF6EF;
+    --azul:#4FA8C4; --verde:#16a34a; --rojo:#b4483f; --ambar:#96651f;
     --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
     --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
     --s1:0 1px 2px rgba(16,19,22,.05);
@@ -21,13 +21,13 @@
   html[data-tema="oscuro"] .cons{
       --texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794;
       --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a;
-      --naranja-suave:#2a1d10;
+      --naranja-suave:#241d15; --rojo:#e08a80; --ambar:#d8ac6a;
       --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);
   }
   html[data-tema="claro"] .cons{
       --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c;
       --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc;
-      --naranja-suave:#FFF6EC;
+      --naranja-suave:#FBF6EF;
       --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);
   }
 
@@ -44,8 +44,8 @@
   .cons .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px;
     border-radius:9px;cursor:pointer;
     transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
-  .cons .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
-  .cons .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .cons .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.14)}
+  .cons .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.20)}
   .cons .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
   .cons .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
   .cons .btn:active{transform:translateY(1px)}
@@ -80,8 +80,8 @@
   .cons .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;
     text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
   .cons .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
-  .cons .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
-  .cons .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .cons .pill.mal{background:rgba(180,72,63,.12);color:var(--rojo)}
+  .cons .pill.ojo{background:rgba(150,110,50,.13);color:var(--ambar)}
   .cons .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
   html[data-tema="oscuro"] .cons .pill.info{color:#7cc9e3}
   .cons .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
@@ -210,7 +210,7 @@
 .cons .pregCaja textarea:focus{outline:none;border-color:var(--naranja);background:var(--sup)}
 .cons .pregCaja .err{font-size:12px;color:var(--rojo);font-weight:600}
 .cons .pregCaja .pb{display:flex;gap:8px;justify-content:flex-end}
-.cons .btn.peligro{background:var(--rojo);color:#fff}
+.cons .btn.peligro{background:var(--rojo-fuerte);color:#fff}
 
 /* Avisos que en producción eran alert(): recuadro abajo a la derecha, como en las demás pantallas de la SPA */
 .cons .consAviso{position:fixed;right:20px;bottom:24px;z-index:9100;max-width:420px;background:var(--sup);color:var(--texto);border:1px solid var(--linea);border-left:4px solid var(--naranja);border-radius:10px;box-shadow:0 12px 32px rgba(16,19,22,.15);padding:12px 14px;font-size:12.5px;line-height:1.45;cursor:pointer;white-space:pre-line}

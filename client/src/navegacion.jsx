@@ -14,7 +14,7 @@
      useSinGuardar(hayCambios, { capa: 'cot' });      avisa al salir del módulo, al cerrar esa capa y al recargar
      if (!(await puedeSalir('cot'))) return;          para los botones Volver / Cancelar / ✕ de la propia pantalla */
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker, useLocation } from 'react-router-dom';
 import './Seguridad.css';
 
 export const BASE = '/app';
@@ -136,6 +136,25 @@ export function useCapa(tipo, valor, opc) {
 export function capaGuardada(tipo) {
   const c = R && capasDe(R.state.location).find((x) => tipoDe(x) === tipo);
   return c ? valorDe(c) : '';
+}
+
+/* ═══════════ Filtro pedido desde otra pantalla — tablero-clic-v1 ═══════════
+   /app/proyectos?filtro=abierto abre la lista ya filtrada. También acepta una lista exacta de registros en
+   state.lista = { t: 'Falta por comprar', ids: [...] }. Al elegir otro filtro a mano se llama a quitaFiltroUrl(), para que
+   al recargar no regrese el anterior. */
+export function useFiltroUrl(pon) {
+  const f = new URLSearchParams(useLocation().search).get('filtro') || '';
+  const ref = useRef(pon);
+  useEffect(() => { ref.current = pon; });
+  useEffect(() => { if (f) ref.current(f); }, [f]);
+}
+export async function quitaFiltroUrl() {
+  const loc = R.state.location, q = new URLSearchParams(loc.search), st = { ...(loc.state || {}) };
+  if (!q.has('filtro') && !st.lista) return;
+  q.delete('filtro'); delete st.lista;
+  const s = q.toString();
+  propio = true;
+  try { await R.navigate({ pathname: ruta(loc), search: s ? '?' + s : '' }, { replace: true, state: st }); } finally { propio = false; }
 }
 
 /* ═══════════ Cambios sin guardar ═══════════ */

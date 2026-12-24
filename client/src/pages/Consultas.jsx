@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Consultas.css';
 import { BotonMenu } from '../shell';
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, capaGuardada, useCapa } from '../navegacion';   /* ux-navegacion-v1 */
 import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import EtiquetasEntrada from './EtiquetasEntrada';   /* etiquetas-entradas-v1 */
@@ -46,19 +47,19 @@ function dia(f) {
   return (+p[3]) + ' ' + MES[(+p[2]) - 1] + ' ' + p[1].slice(2);
 }
 
-const PILL_ROJA = { background: '#fde8e8', color: '#c0392b' };
+const PILL_ROJA = { background: 'rgba(180,72,63,.12)', color: 'var(--rojo)' };
 const EST_COT = { Autorizada: 'ok', Enviada: 'info', Borrador: 'gris', Rechazada: 'mal', Cancelada: 'mal' };
 const PillCot = ({ e }) => <span className={'pill ' + (EST_COT[e] || 'gris')}>{e || '—'}</span>;
 
 /* ── Definición de cada sección: columnas, filtros y cómo se busca (igual que SECCIONES de producción) ── */
-function secciones(D, st) {
+function secciones(D, st, o) {
   const S = {
     reportes: {
       lista: () => (st.FILTRO === 'eliminados' ? D.reportesEl : D.reportes),
       buscar: 'Buscar por folio, cliente, técnico o proyecto…',
-      columnas: () => (<tr><th>Folio</th><th className="ocultaChico">Fecha</th><th>Cliente</th>
-        <th className="ocultaMini">Técnico</th><th className="ocultaMini">Tipo</th>
-        <th className="num">Horas</th><th className="num ocultaChico">Mat.</th></tr>),
+      columnas: () => (<tr><Th o={o} k="folio">Folio</Th><Th o={o} k="fecha" className="ocultaChico">Fecha</Th><Th o={o} k="cliente">Cliente</Th>
+        <Th o={o} k="tecnico" className="ocultaMini">Técnico</Th><Th o={o} k="tipo" className="ocultaMini">Tipo</Th>
+        <Th o={o} k="horas" className="num">Horas</Th><Th o={o} k="mat" className="num ocultaChico">Mat.</Th></tr>),
       fila: (r) => (<>
         <td><span className="folio">{r.folio}</span>
           {r.conAdicional && <>{' '}<span className="pill ojo">adicional</span></>}
@@ -73,6 +74,7 @@ function secciones(D, st) {
         <td className="num">{r.minutos != null ? horas(r.minutos) : '—'}</td>
         <td className="num ocultaChico">{r.materiales || '—'}</td>
       </>),
+      orden: { folio: (r) => r.folio, fecha: [(r) => r.fecha, 'fecha'], cliente: (r) => r.cliente, tecnico: (r) => r.tecnico, tipo: (r) => r.tipo, horas: [(r) => r.minutos, 'num'], mat: [(r) => r.materiales || null, 'num'] },
       clave: (r) => r.folio,
       texto: (r) => [r.folio, r.cliente, r.tecnico, r.tipo, r.proyecto].join(' '),
       filtros: () => {
@@ -103,9 +105,9 @@ function secciones(D, st) {
     entradas: {
       lista: () => D.entradas,
       buscar: 'Buscar por orden, proveedor o quien registró…',
-      columnas: () => (<tr><th>Orden</th><th className="ocultaChico">Fecha</th><th>Proveedor</th>
-        <th className="num">Rengl.</th><th className="num ocultaMini">Piezas</th>
-        <th className="ocultaChico">Registró</th></tr>),
+      columnas: () => (<tr><Th o={o} k="orden">Orden</Th><Th o={o} k="fecha" className="ocultaChico">Fecha</Th><Th o={o} k="cliente">Proveedor</Th>
+        <Th o={o} k="rengl" className="num">Rengl.</Th><Th o={o} k="piezas" className="num ocultaMini">Piezas</Th>
+        <Th o={o} k="registro" className="ocultaChico">Registró</Th></tr>),
       fila: (o) => (<>
         <td><span className="folio">{o.orden}</span>
           {o.sinCosto > 0 && <>{' '}<span className="pill ojo">{o.sinCosto} sin costo</span></>}
@@ -116,6 +118,7 @@ function secciones(D, st) {
         <td className="num ocultaMini">{o.piezas}</td>
         <td className="ocultaChico">{o.registro}</td>
       </>),
+      orden: { orden: (o) => o.orden, fecha: [(o) => o.fecha, 'fecha'], cliente: (o) => o.contraparte, rengl: [(o) => o.renglones, 'num'], piezas: [(o) => o.piezas, 'num'], registro: (o) => o.registro },
       clave: (o) => o.orden,
       texto: (o) => [o.orden, o.contraparte, o.registro].join(' '),
       filtros: (a) => {
@@ -137,9 +140,9 @@ function secciones(D, st) {
     salidas: {
       lista: () => D.salidas,
       buscar: 'Buscar por orden, cliente, proyecto o quien registró…',
-      columnas: () => (<tr><th>Orden</th><th className="ocultaChico">Fecha</th><th>Cliente</th>
-        <th className="ocultaMini">Proyecto</th><th className="num">Rengl.</th>
-        <th className="num ocultaMini">Piezas</th></tr>),
+      columnas: () => (<tr><Th o={o} k="orden">Orden</Th><Th o={o} k="fecha" className="ocultaChico">Fecha</Th><Th o={o} k="cliente">Cliente</Th>
+        <Th o={o} k="proyecto" className="ocultaMini">Proyecto</Th><Th o={o} k="rengl" className="num">Rengl.</Th>
+        <Th o={o} k="piezas" className="num ocultaMini">Piezas</Th></tr>),
       fila: (o) => (<>
         <td><span className="folio">{o.orden}</span>{o.anulada && <>{' '}<span className="pill" style={PILL_ROJA}>ANULADA</span></>}</td>
         <td className="fecha ocultaChico">{dia(o.fecha)}</td>
@@ -148,6 +151,7 @@ function secciones(D, st) {
         <td className="num">{o.renglones}</td>
         <td className="num ocultaMini">{o.piezas}</td>
       </>),
+      orden: { orden: (o) => o.orden, fecha: [(o) => o.fecha, 'fecha'], cliente: (o) => o.contraparte, rengl: [(o) => o.renglones, 'num'], piezas: [(o) => o.piezas, 'num'], proyecto: (o) => o.proyecto },
       clave: (o) => o.orden,
       texto: (o) => [o.orden, o.contraparte, o.proyecto, o.registro].join(' '),
       filtros: (a) => [
@@ -168,8 +172,8 @@ function secciones(D, st) {
     cotizaciones: {
       lista: () => D.cot,
       buscar: 'Buscar por folio, cliente, descripción o proyecto…',
-      columnas: () => (<tr><th>Cotización</th><th className="ocultaChico">Fecha</th><th>Cliente</th><th className="ocultaMini">Descripción</th>
-        <th className="ocultaMini">Proyecto</th>{st.COT_PRECIOS && <th className="num ocultaChico">Total</th>}</tr>),
+      columnas: () => (<tr><Th o={o} k="folio">Cotización</Th><Th o={o} k="fecha" className="ocultaChico">Fecha</Th><Th o={o} k="cliente">Cliente</Th><Th o={o} k="desc" className="ocultaMini">Descripción</Th>
+        <Th o={o} k="proyecto" className="ocultaMini">Proyecto</Th>{st.COT_PRECIOS && <Th o={o} k="total" className="num ocultaChico">Total</Th>}</tr>),
       fila: (c) => (<>
         <td><span className="folio">{c.id}</span>{' '}<PillCot e={c.estatus} /></td>
         <td className="fecha ocultaChico">{dia(c.fecha)}</td>
@@ -178,6 +182,7 @@ function secciones(D, st) {
         <td className="ocultaMini">{c.idProyecto ? <><span className="folio">{c.idProyecto}</span><div className="sub2">{c.proyecto}</div></> : '—'}</td>
         {st.COT_PRECIOS && <td className="num ocultaChico">{c.total != null ? fm(c.total, c.moneda) : ''}</td>}
       </>),
+      orden: { folio: (c) => c.id, fecha: [(c) => c.fecha, 'fecha'], cliente: (c) => c.cliente, desc: (c) => c.descripcion, proyecto: (c) => c.idProyecto, total: [(c) => c.total, 'num'] },
       clave: (c) => c.id,
       texto: (c) => [c.id, c.cliente, c.descripcion, c.idProyecto, c.proyecto, c.estatus].join(' '),
       filtros: (a) => {
@@ -237,15 +242,16 @@ export default function Consultas() {
     p.res(ok ? (p.motivo ? { motivo } : true) : null);
   }
 
+  const ord = useOrden();
   const envRef = useRef(null), wrapRef = useRef(null);
 
-  const S = secciones(st.D, st);
+  const S = secciones(st.D, st, ord);
   const sec = () => S[st.SEC];
 
   /* ── Lista ── */
   function visibles() {
     const s = sec(), q = sa(st.q).trim();
-    return s.lista().filter((r) => {
+    return ord.aplica(s.lista(), s.orden).filter((r) => {
       if (!s.pasa(r, st.FILTRO)) return false;
       if (!q) return true;
       return sa(s.texto(r)).indexOf(q) >= 0;
@@ -278,7 +284,7 @@ export default function Consultas() {
 
   /* ── Pestañas ── */
   function verSeccion(s) {
-    st.SEC = s; st.FILTRO = 'todos'; st.ELEGIDO = '';
+    st.SEC = s; st.FILTRO = 'todos'; st.ELEGIDO = ''; ord.limpia();
     st.q = '';
     st.ficha = { k: 'vacia' };
     render();
@@ -488,7 +494,7 @@ export default function Consultas() {
         <a className="btn pri" href={urlConToken(r.urlPdf)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', display: 'inline-block' }}>Abrir PDF</a></div> : null}
       {r.eliminado ? <>
         <div className="subtitulo">Eliminación</div>
-        <div className="parrafo" style={{ borderTop: 'none', color: '#c0392b' }}><b>Reporte eliminado</b>
+        <div className="parrafo" style={{ borderTop: 'none', color: 'var(--rojo)' }}><b>Reporte eliminado</b>
           {r.eliminadoPor ? ' · solicitó ' + r.eliminadoPor : ''}{r.eliminadoFecha ? ' · ' + dia(r.eliminadoFecha) : ''}
           {r.motivoEliminacion ? <><br />Motivo: {r.motivoEliminacion}</> : null}
           <br /><span style={{ color: 'var(--texto-3)' }}>No cuenta en proyectos ni en materiales. El PDF y las fotos se conservan.</span></div>
@@ -502,7 +508,7 @@ export default function Consultas() {
           <button type="button" className="btn sec" onClick={() => resolverRep(sp.id, false)}>Rechazar</button></div> : null}
       </> : r.puedeEliminar ? <div className="accionesFicha">
         {r.esAdmin
-          ? <button type="button" className="btn sec" style={{ color: '#c0392b' }} onClick={eliminarRepActual}>Eliminar reporte</button>
+          ? <button type="button" className="btn sec" style={{ color: 'var(--rojo)' }} onClick={eliminarRepActual}>Eliminar reporte</button>
           : <button type="button" className="btn sec" onClick={solicitarRepActual}>Solicitar eliminación</button>}
       </div> : null}
     </>);
@@ -516,7 +522,7 @@ export default function Consultas() {
         <div className="meta">{dia(o.fecha)} · {o.contraparte || '—'}</div>
         <div className="gran">{o.renglones.length} <small>renglón(es)</small></div>
         {o.anulada ? <div className="etiquetas"><span className="pill" style={PILL_ROJA}>ANULADA</span></div>
-          : (sp ? <div className="etiquetas"><span className="pill" style={{ background: '#fff4e0', color: '#b9770e' }}>Anulación solicitada</span></div> : null)}
+          : (sp ? <div className="etiquetas"><span className="pill" style={{ background: 'rgba(150,110,50,.13)', color: 'var(--ambar)' }}>Anulación solicitada</span></div> : null)}
       </div>
       <div className="accionesFicha"><a className="btn sec" href={urlConToken('/descargar/orden/' + o.tipo + '/' + encodeURIComponent(o.orden))} target="_blank" rel="noopener noreferrer">⬇ Descargar PDF</a>
         {o.tipo === 'entradas' && <button type="button" className="btn sec" onClick={() => setEtqOrden(o.orden)}>🖨 Imprimir etiquetas</button>}</div>
@@ -536,7 +542,7 @@ export default function Consultas() {
       {o.notas ? <><div className="subtitulo">Notas</div><div className="parrafo" style={{ borderTop: 'none' }}>{o.notas}</div></> : null}
       {o.anulada ? <>
         <div className="subtitulo">Anulación</div>
-        <div className="parrafo" style={{ borderTop: 'none', color: '#c0392b' }}><b>Orden anulada</b>
+        <div className="parrafo" style={{ borderTop: 'none', color: 'var(--rojo)' }}><b>Orden anulada</b>
           {o.anuladaPor ? ' por ' + o.anuladaPor : ''}{o.anuladaFecha ? ' · ' + dia(o.anuladaFecha) : ''}
           {o.motivoAnulacion ? <><br />Motivo: {o.motivoAnulacion}</> : null}</div>
       </> : sp ? <>
@@ -574,7 +580,7 @@ export default function Consultas() {
           {p.responsable ? <><dt>Responsable</dt><dd>{p.responsable}</dd></> : null}
           {p.fechaInicio ? <><dt>Inicio</dt><dd>{dia(p.fechaInicio)}{p.fechaFin ? ' → ' + dia(p.fechaFin) : ''}</dd></> : null}
           <dt>Cotizaciones</dt><dd>{p.cotizaciones.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<span className="folio">{c.id}</span></span>)}</dd>
-          <dt>Reportes</dt><dd>{p.reportes}{p.minutos != null ? ' · ' + horas(p.minutos) + ' h' : ''}</dd>
+          <dt>Reportes de servicio</dt><dd>{p.reportes}{p.minutos != null ? ' · ' + horas(p.minutos) + ' h' : ''}</dd>
         </dl>
       </> : <>
         <div className="subtitulo">Proyecto</div>

@@ -9,10 +9,10 @@
    no hay reglas de barra lateral, marca, cajón ni velo. Las reglas de prefers-color-scheme: dark se pasan a
    html[data-tema="oscuro"]: la SPA siempre pone data-tema. Generado con un script (sin reescribir a mano). */
 
-  .cat{--naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FFF6EC; --azul:#4FA8C4; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706; --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c; --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc; --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10); --curva:cubic-bezier(.34,1.26,.64,1); --lateral:var(--odLat,230px);}
-  html[data-tema="oscuro"] .cat{--texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794; --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a; --naranja-suave:#2a1d10; --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);}
-  html[data-tema="oscuro"] .cat{--texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794; --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a; --naranja-suave:#2a1d10; --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);}
-  html[data-tema="claro"] .cat{--texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c; --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc; --naranja-suave:#FFF6EC; --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);}
+  .cat{--naranja:#F98419; --naranja-d:#E0710B; --naranja-suave:#FBF6EF; --azul:#4FA8C4; --verde:#16a34a; --rojo:#b4483f; --ambar:#96651f; --texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c; --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc; --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10); --curva:cubic-bezier(.34,1.26,.64,1); --lateral:var(--odLat,230px);}
+  html[data-tema="oscuro"] .cat{--texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794; --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a; --naranja-suave:#241d15; --rojo:#e08a80; --ambar:#d8ac6a; --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);}
+  html[data-tema="oscuro"] .cat{--texto:#eceff3; --texto-2:#a4adb8; --texto-3:#7d8794; --linea:#2a313b; --fondo:#0e1218; --sup:#161b22; --sup-2:#1b212a; --naranja-suave:#241d15; --rojo:#e08a80; --ambar:#d8ac6a; --s1:0 1px 2px rgba(0,0,0,.35); --s2:0 4px 12px rgba(0,0,0,.45); --s3:0 12px 32px rgba(0,0,0,.55);}
+  html[data-tema="claro"] .cat{--texto:#16191c; --texto-2:#5f6672; --texto-3:#8b929c; --linea:#e6e9ed; --fondo:#f4f6f8; --sup:#ffffff; --sup-2:#fafbfc; --naranja-suave:#FBF6EF; --rojo:#b4483f; --ambar:#96651f; --s1:0 1px 2px rgba(16,19,22,.05); --s2:0 4px 12px rgba(16,19,22,.07); --s3:0 12px 32px rgba(16,19,22,.10);}
   .cat{transition:background-color .25s ease,color .25s ease}
   .cat *{box-sizing:border-box;margin:0;padding:0}
   .cat{height:100%}
@@ -23,8 +23,8 @@
   .cat .bajada{font-size:12px;color:var(--texto-2);margin-top:1px}
   .cat .acciones{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
   .cat .btn{border:none;font-family:inherit;font-weight:700;font-size:13px;padding:9px 15px; border-radius:9px;cursor:pointer; transition:transform .18s var(--curva),box-shadow .2s ease,background-color .2s ease}
-  .cat .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.3)}
-  .cat .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.38)}
+  .cat .btn.pri{background:var(--naranja);color:#fff;box-shadow:0 6px 16px rgba(249,132,25,.14)}
+  .cat .btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(249,132,25,.20)}
   .cat .btn.sec{background:var(--sup);border:1px solid var(--linea);color:var(--texto)}
   .cat .btn.sec:hover{background:var(--sup-2);border-color:var(--texto-3)}
   .cat .btn:active{transform:translateY(1px)}
@@ -63,14 +63,14 @@
   .cat .fuerte{font-weight:700}
   .cat .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700; text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
   .cat .pill.ok{background:rgba(22,163,74,.12);color:var(--verde)}
-  .cat .pill.mal{background:rgba(220,38,38,.12);color:var(--rojo)}
-  .cat .pill.ojo{background:rgba(217,119,6,.13);color:var(--ambar)}
+  .cat .pill.mal{background:rgba(180,72,63,.12);color:var(--rojo)}
+  .cat .pill.ojo{background:rgba(150,110,50,.13);color:var(--ambar)}
   .cat .pill.info{background:rgba(79,168,196,.15);color:#2b7d99}
   html[data-tema="oscuro"] .cat .pill.info{color:#7cc9e3}
   .cat .pill.gris{background:var(--sup-2);color:var(--texto-2);border:1px solid var(--linea)}
   .cat .vacio{text-align:center;padding:30px 18px;color:var(--texto-3);font-size:13px}
   .cat .vacio b{display:block;color:var(--texto-2);font-size:13.5px;margin-bottom:3px}
-  .cat .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave); border:1px solid rgba(249,132,25,.28);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
+  .cat .aviso{display:flex;gap:10px;align-items:flex-start;background:var(--naranja-suave); border:1px solid rgba(150,110,50,.26);border-radius:11px;padding:11px 13px;margin-bottom:18px;font-size:12.5px}
   .cat .aviso .ic{font-size:15px;line-height:1.2;flex-shrink:0}
   .cat .capa{position:fixed;inset:0;background:var(--fondo);z-index:80; display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
   .cat .capa.oculta{display:none}
@@ -139,10 +139,10 @@
   .cat .dir .d b{display:block;font-weight:700;font-size:11px;color:var(--texto-2); text-transform:uppercase;letter-spacing:.04em}
   .cat .dir .d span{display:block;line-height:1.45;margin-top:2px}
   .cat .dir .x{border:none;background:none;color:var(--texto-3);cursor:pointer;font-size:15px; line-height:1;padding:2px 4px;border-radius:6px;flex-shrink:0}
-  .cat .dir .x:hover{background:rgba(220,38,38,.1);color:var(--rojo)}
+  .cat .dir .x:hover{background:rgba(180,72,63,.1);color:var(--rojo)}
   .cat .accionesFicha{padding:14px 18px;border-top:1px solid var(--linea);display:flex;gap:8px;flex-wrap:wrap}
   .cat .btn.peligro{background:var(--sup);border:1px solid var(--linea);color:var(--rojo)}
-  .cat .btn.peligro:hover{background:rgba(220,38,38,.08);border-color:var(--rojo)}
+  .cat .btn.peligro:hover{background:rgba(180,72,63,.08);border-color:var(--rojo)}
   .cat .sinElegir{padding:44px 20px;text-align:center;color:var(--texto-3);font-size:13px}
   .cat .sinElegir .ic{font-size:26px;display:block;margin-bottom:8px;opacity:.5}
   .cat .telon{position:fixed;inset:0;background:rgba(8,11,15,.55);z-index:60; display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;overflow-y:auto}
@@ -160,7 +160,7 @@
   @media (max-width:520px){
   .cat .dosCampos{grid-template-columns:1fr}
   }
-  .cat .errorForma{margin:0 20px;padding:11px 13px;border-radius:9px;font-size:12.5px;line-height:1.5; background:rgba(220,38,38,.1);color:var(--rojo);border:1px solid rgba(220,38,38,.25)}
+  .cat .errorForma{margin:0 20px;padding:11px 13px;border-radius:9px;font-size:12.5px;line-height:1.5; background:rgba(180,72,63,.1);color:var(--rojo);border:1px solid rgba(180,72,63,.25)}
   .cat .errorForma.oculta{display:none}
   .cat .permPanel .perfiles{display:flex;flex-wrap:wrap;gap:6px;padding:4px 18px 12px}
   .cat .permPanel .perfil{border:1px solid var(--linea);background:var(--sup);border-radius:999px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:600;color:var(--texto-2);cursor:pointer}
@@ -188,7 +188,7 @@
   .cat .permPanel .esp label span{font-size:11px;color:var(--texto-3)}
   .cat .permPanel .esp input{margin-top:3px;accent-color:var(--naranja)}
   .cat .permPanel .aviso{display:block;margin:0 18px 12px;padding:10px 12px;border-radius:10px;font-size:12px}
-  .cat .permPanel .aviso.ojo{background:rgba(217,119,6,.10);border:1px solid rgba(217,119,6,.3);color:#8a4d06}
+  .cat .permPanel .aviso.ojo{background:rgba(150,110,50,.10);border:1px solid rgba(150,110,50,.3);color:#8a4d06}
   .cat .permPanel .aviso.info{background:rgba(79,168,196,.10);border:1px solid rgba(79,168,196,.3);color:#25657c}
   .cat .permPanel .errorForma.permError{margin:0 18px 12px}
   .cat .permPanel .permAcciones{padding:0 18px 14px;display:flex;gap:8px;flex-wrap:wrap}
@@ -220,11 +220,11 @@
   .cat .candPanel table.reg tr:hover{background:none}
   .cat .candPanel table.reg td small{display:block;color:var(--texto-3);font-size:11px}
   .cat .candPanel table.reg td.num{text-align:right;font-weight:700}
-  .cat .candPanel .confirma{margin:0 18px 14px;padding:12px 14px;border-radius:10px;background:var(--naranja-suave);border:1px solid rgba(249,132,25,.35);font-size:12.5px;display:none}
+  .cat .candPanel .confirma{margin:0 18px 14px;padding:12px 14px;border-radius:10px;background:var(--naranja-suave);border:1px solid rgba(150,110,50,.26);font-size:12.5px;display:none}
   .cat .candPanel .confirma.on{display:block}
   .cat .candPanel .confirma .acc{margin-top:10px;display:flex;gap:8px}
   .cat .candPanel .aviso{display:block;margin:0 18px 12px;padding:10px 12px;border-radius:10px;font-size:12px}
-  .cat .candPanel .aviso.ojo{background:rgba(217,119,6,.10);border:1px solid rgba(217,119,6,.3);color:#8a4d06}
+  .cat .candPanel .aviso.ojo{background:rgba(150,110,50,.10);border:1px solid rgba(150,110,50,.3);color:#8a4d06}
   .cat .candPanel .aviso.info{background:rgba(79,168,196,.10);border:1px solid rgba(79,168,196,.3);color:#25657c}
   .cat .candPanel .errorForma{margin:0 18px 12px}
   .cat .candPanel .candCarga{padding:14px 18px;font-size:12.5px;color:var(--texto-3)}
@@ -250,10 +250,10 @@
 /* ═══════ Confirmaciones dentro de la ficha (en producción eran alert/confirm del navegador) ═══════
    Mismo recuadro que usa el candado de permisos para confirmar en línea. */
   .cat .confirmaFicha{margin:0 18px 14px;padding:12px 14px;border-radius:10px;background:var(--naranja-suave);
-    border:1px solid rgba(249,132,25,.35);font-size:12.5px;line-height:1.5}
+    border:1px solid rgba(150,110,50,.26);font-size:12.5px;line-height:1.5}
   .cat .confirmaFicha .acc{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
   .cat .confirmaFicha .btn{font-size:11.5px;padding:6px 10px}
-  .cat .confirmaFicha.mal{background:rgba(220,38,38,.1);color:var(--rojo);border-color:rgba(220,38,38,.25)}
+  .cat .confirmaFicha.mal{background:rgba(180,72,63,.1);color:var(--rojo);border-color:rgba(180,72,63,.25)}
   .cat .dir .quita{display:flex;gap:6px;align-items:center;flex-shrink:0;font-size:12px;color:var(--texto-2)}
   .cat .dir .quita .btn{font-size:11px;padding:4px 9px}
   .cat .dialogo .errorForma .acc{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}

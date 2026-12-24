@@ -10,7 +10,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Cotizaciones.css';
 import { BotonMenu } from '../shell';
-import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
+import { ajustaHistorial, puedeSalir, quitaFiltroUrl, useCapa, useFiltroUrl, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import { MenuMas, ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import VistaFinanciera from './VistaFinanciera';   /* cotizacion-financiera-v1 */
 
@@ -89,6 +90,12 @@ function Num({ value, onVal, ...props }) {
   );
 }
 
+/* orden-columnas-v1 */
+const COL_LISTA = {
+  folio: (c) => c.id, cliente: (c) => c.cliente, desc: (c) => c.descripcion, mon: (c) => c.moneda || 'MXN', total: [(c) => c.total || 0, 'num'],
+  util: [(c) => c.utilidadPct, 'num'], fecha: [(c) => c.fecha, 'fecha'], estatus: (c) => c.estatus,
+};
+
 export default function Cotizaciones() {
   const navigate = useNavigate();   /* levantamientos-v1: liga de vuelta al levantamiento */
   const TOKEN = getToken();
@@ -158,6 +165,8 @@ export default function Cotizaciones() {
   const [listaCargando, setListaCargando] = useState(false);
   const [listaErr, setListaErr] = useState('');
   const [LF, setLF] = useState({ q: '', est: '', mon: '' });
+  const ord = useOrden();
+  useFiltroUrl((f) => { if (['Borrador', 'Enviada', 'Autorizada', 'Rechazada'].includes(f)) setLF((x) => ({ ...x, est: f })); });   /* tablero-clic-v1 */
   const [SOLS, setSOLS] = useState([]);
   const [SOLEST, setSOLEST] = useState({});
   const [elim, setElim] = useState(null);                /* { id, info, motivo, err, enviando } */
@@ -395,13 +404,13 @@ export default function Cotizaciones() {
 
   const listaFiltrada = useMemo(() => {
     const toks = String(LF.q || '').toUpperCase().split(/\s+/).filter(Boolean);
-    return LISTA.filter((c) => {
+    return ord.aplica(LISTA, COL_LISTA).filter((c) => {
       if (LF.est ? c.estatus !== LF.est : c.estatus === 'Cancelada') return false;
       if (LF.mon && (c.moneda || 'MXN') !== LF.mon) return false;
       const t = `${c.id} ${c.cliente || ''} ${c.descripcion || ''}`.toUpperCase();
       return toks.every((k) => t.indexOf(k) >= 0);
     });
-  }, [LISTA, LF]);
+  }, [LISTA, LF, ord]);
 
   async function eliminaCot(id) {
     try {
@@ -725,7 +734,7 @@ export default function Cotizaciones() {
   function resumenCreada(r) {
     return <>Carpeta del proyecto creada en el NAS:<br /><b>{r.carpeta}</b>
       {r.copiadas && r.copiadas.length ? <><br />Cotización guardada: {r.copiadas.join(', ')}</> : null}
-      {r.fallas && r.fallas.length ? <><br /><span style={{ color: '#b45309' }}>No se pudo guardar: {r.fallas.join(' · ')}</span></> : null}</>;
+      {r.fallas && r.fallas.length ? <><br /><span style={{ color: 'var(--ambar)' }}>No se pudo guardar: {r.fallas.join(' · ')}</span></> : null}</>;
   }
   async function nasAbrir(ref) {
     try {
@@ -1038,7 +1047,7 @@ export default function Cotizaciones() {
             <div className="chipsL">
               {ests.map((e) => {
                 const n = LISTA.filter((c) => (e ? c.estatus === e : c.estatus !== 'Cancelada')).length;
-                return <button key={e || 'todas'} type="button" className={LF.est === e ? 'on' : ''} onClick={() => setLF({ ...LF, est: e })}>{e || 'Todas'}<i>{n}</i></button>;
+                return <button key={e || 'todas'} type="button" className={LF.est === e ? 'on' : ''} onClick={() => { setLF({ ...LF, est: e }); quitaFiltroUrl(); }}>{e || 'Todas'}<i>{n}</i></button>;
               })}
               <span className="sepL" />
               {['MXN', 'USD'].map((m) => {
@@ -1049,7 +1058,7 @@ export default function Cotizaciones() {
           </div>
           {ES_ADMIN && SOLS.length > 0 && (
             <div className="lSol">
-              <div style={{ margin: '0 18px 8px', padding: '10px 12px', borderRadius: 10, background: 'rgba(220,38,38,.08)', border: '1px solid rgba(220,38,38,.25)' }}>
+              <div style={{ margin: '0 18px 8px', padding: '10px 12px', borderRadius: 10, background: 'rgba(180,72,63,.08)', border: '1px solid rgba(180,72,63,.25)' }}>
                 <b style={{ color: 'var(--rojo)', fontSize: 12.5 }}>{SOLS.length}{SOLS.length === 1 ? ' solicitud pendiente' : ' solicitudes pendientes'}</b>
                 {SOLS.map((s, i) => {
                   const st = SOLEST[i] || {};
@@ -1095,7 +1104,7 @@ export default function Cotizaciones() {
               : !listaFiltrada.length ? <div className="vacio">{LISTA.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay cotizaciones guardadas.'}</div>
               : (
                 <table className="cpTabla">
-                  <thead><tr><th>Folio</th><th>Cliente</th><th className="cpOcM">Descripción</th><th>Mon.</th><th className="n">Total</th><th className="n cpOcM">Utilidad</th><th className="cpOcM">Fecha</th><th>Estatus</th><th></th></tr></thead>
+                  <thead><tr><Th o={ord} k="folio">Folio</Th><Th o={ord} k="cliente">Cliente</Th><Th o={ord} k="desc" className="cpOcM">Descripción</Th><Th o={ord} k="mon" className="cpOcC">Mon.</Th><Th o={ord} k="total" className="n">Total</Th><Th o={ord} k="util" className="n cpOcM">Utilidad</Th><Th o={ord} k="fecha" className="cpOcM">Fecha</Th><Th o={ord} k="estatus">Estatus</Th><th></th></tr></thead>
                   <tbody>
                     {listaFiltrada.map((c) => {
                       const clase = c.estatus === 'Autorizada' ? 'ok' : ((c.estatus === 'Rechazada' || c.estatus === 'Cancelada') ? 'mal' : 'info');
@@ -1105,7 +1114,7 @@ export default function Cotizaciones() {
                           <td><b>{c.id}</b></td>
                           <td>{c.cliente || ''}</td>
                           <td className="cpDesc cpOcM" title={c.descripcion || ''}>{c.descripcion || ''}</td>
-                          <td><span className={`monL ${usd ? 'usd' : 'mxn'}`}>{usd ? 'USD' : 'MXN'}</span></td>
+                          <td className="cpOcC"><span className={`monL ${usd ? 'usd' : 'mxn'}`}>{usd ? 'USD' : 'MXN'}</span></td>
                           <td className="n">{dinero(c)}</td>
                           <td className="n cpOcM">{c.utilidadPct == null ? '' : <b style={{ color: c.utilidadPct < 0 ? 'var(--rojo)' : 'var(--verde)' }}>{c.utilidadPct}%</b>}</td>
                           <td className="cpFecha cpOcM">{fechaC(c.fecha)}</td>

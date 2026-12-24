@@ -720,6 +720,7 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
     if (k === 'equipos') { const on = !verEquipos; setCapas((c) => ({ ...c, ...Object.fromEntries(CAPAS_EQUIPOS.map((x) => [x, on])) })); if (!on && sel && (sel.k === 'e' || sel.k === 't')) setSel(null); return; }
     setCapas((c) => ({ ...c, [k]: c[k] === false })); if (capas[k] !== false && sel && sel.k === (k === 'pines' ? 'p' : 'm')) setSel(null);
   };
+  const pest = !puede && tab === 'paleta' ? 'resumen' : tab;   /* sin permiso de editar no hay paleta */
   const D = dims;
   const tam = D ? tamBase(D.W, D.H) * (doc.tamIcono || 1) : 10;
   const u = D ? unidadTrazo(D.W, D.H) : 1;
@@ -727,8 +728,8 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
 
   /* ═══════ pantalla ═══════ */
   const GUARD = { listo: ['ok', ultimo ? 'Guardado' : 'Sin cambios'], pendiente: ['pend', 'Cambios sin guardar'], guardando: ['pend', 'Guardando…'], error: ['mal', 'Error al guardar'], conflicto: ['mal', 'Conflicto'] };
-  const pista = !puede ? (ANOTA ? 'Solo consulta: puedes ver, filtrar y exportar el plano, pero no cambiarlo.' : 'Solo consulta: tu permiso no permite sembrar en este plano.')
-    : modo === 'mover' ? (ANOTA ? 'Arrastra para moverte, pellizca para zoom. Toca algo para seleccionarlo; ya seleccionado, arrástralo para moverlo.' : 'Arrastra para moverte, pellizca o usa la rueda para zoom. Toca un equipo o trazo para editarlo.')
+  /* planos-limpio-v1: la ayuda solo sale con una herramienta activa; consultando, el plano queda libre */
+  const pista = !puede || modo === 'mover' ? null
       : modo === 'pin' ? <>Toca el plano para poner un <b>pin</b> con nota y fotos{lapiz ? ' · el dedo mueve' : ''}</>
       : modo === 'marca' ? <><b>{MARCA[herr.tipo].nombre}</b>: {MARCA[herr.tipo].ayuda.toLowerCase()}{lapiz ? ' · el dedo mueve' : ' · dos dedos mueven'}</>
       : modo === 'sembrar' ? <>Toca el plano para colocar <b>{EQ[tipoSel] ? EQ[tipoSel].nombre : ''}</b>{lapiz ? ' con el lápiz · el dedo mueve' : ''}</>
@@ -743,13 +744,13 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
           <div className="n" title={FU.titulo}>{FU.titulo}</div>
           <div className="s">{FU.sub}</div>
         </div>
-        <div className="svModos" role="radiogroup" aria-label="Modo">
+        {puede && <div className="svModos" role="radiogroup" aria-label="Modo">
           <button type="button" role="radio" aria-checked={modo === 'mover'} className={modo === 'mover' ? 'on' : ''} onClick={() => setModo('mover')} title="Mover / Zoom (1)"><Ico d={I.mano} /><span>Mover</span></button>
-          <button type="button" role="radio" aria-checked={modo === 'sembrar'} className={modo === 'sembrar' ? 'on' : ''} disabled={!puede} onClick={() => { setModo('sembrar'); setTab('paleta'); }} title="Sembrar equipo (2)"><Ico d={I.pin} /><span>Sembrar</span></button>
-          <button type="button" role="radio" aria-checked={modo === 'trazar'} className={modo === 'trazar' ? 'on' : ''} disabled={!puede} onClick={() => { setModo('trazar'); setTab('paleta'); }} title="Trazar rutas (3)"><Ico d={I.lapiz} /><span>Trazar</span></button>
-          {ANOTA && <button type="button" role="radio" aria-checked={modo === 'pin'} className={modo === 'pin' ? 'on' : ''} disabled={!puede} onClick={() => { setModo('pin'); setTab('recorrido'); }} title="Pin con nota y fotos (4)"><Ico d={I.globo} /><span>Pin</span></button>}
-          {ANOTA && <button type="button" role="radio" aria-checked={modo === 'marca'} className={modo === 'marca' ? 'on' : ''} disabled={!puede} onClick={() => { setModo('marca'); setTab('recorrido'); }} title="Marcas rápidas (5)"><Ico d={I.marcador} /><span>Marcar</span></button>}
-        </div>
+          <button type="button" role="radio" aria-checked={modo === 'sembrar'} className={modo === 'sembrar' ? 'on' : ''} onClick={() => { setModo('sembrar'); setTab('paleta'); }} title="Sembrar equipo (2)"><Ico d={I.pin} /><span>Sembrar</span></button>
+          <button type="button" role="radio" aria-checked={modo === 'trazar'} className={modo === 'trazar' ? 'on' : ''} onClick={() => { setModo('trazar'); setTab('paleta'); }} title="Trazar rutas (3)"><Ico d={I.lapiz} /><span>Trazar</span></button>
+          {ANOTA && <button type="button" role="radio" aria-checked={modo === 'pin'} className={modo === 'pin' ? 'on' : ''} onClick={() => { setModo('pin'); setTab('recorrido'); }} title="Pin con nota y fotos (4)"><Ico d={I.globo} /><span>Pin</span></button>}
+          {ANOTA && <button type="button" role="radio" aria-checked={modo === 'marca'} className={modo === 'marca' ? 'on' : ''} onClick={() => { setModo('marca'); setTab('recorrido'); }} title="Marcas rápidas (5)"><Ico d={I.marcador} /><span>Marcar</span></button>}
+        </div>}
         {ANOTA && (
           <div className="svFiltros" role="group" aria-label="Mostrar u ocultar">
             {[['pines', 'Pines', verPines, (doc.pines || []).length], ['marcas', 'Marcas', verMarcas, (doc.marcas || []).length], ['equipos', 'Equipos', verEquipos, doc.equipos.length + doc.trazos.length]].map(([k, t, on, n]) => (
@@ -759,10 +760,10 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
             ))}
           </div>
         )}
-        <div className="svGrupo">
-          <button type="button" className="svBtn" onClick={deshacer} disabled={!puede || !undoN.a} title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><Ico d={I.deshacer} /></button>
-          <button type="button" className="svBtn" onClick={rehacer} disabled={!puede || !undoN.d} title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><Ico d={I.rehacer} /></button>
-        </div>
+        {puede && <div className="svGrupo">
+          <button type="button" className="svBtn" onClick={deshacer} disabled={!undoN.a} title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><Ico d={I.deshacer} /></button>
+          <button type="button" className="svBtn" onClick={rehacer} disabled={!undoN.d} title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><Ico d={I.rehacer} /></button>
+        </div>}
         <div className="svGrupo svZoom">
           <button type="button" className="svBtn" onClick={() => zoomEn(0.8)} aria-label="Alejar" title="Alejar (−)"><Ico d={I.menos} /></button>
           <button type="button" className="svPct" onClick={() => ajusta(false)} title="Ajustar a la pantalla (0)">{zoomPct}%</button>
@@ -901,7 +902,7 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
           {carga.estado !== 'listo' && (
             <div className="svCarga">{carga.estado === 'cargando' ? <><div className="svGiro" />{carga.texto}</> : <><b>No se pudo abrir el plano</b>{carga.texto}<button type="button" className="svBtn txt" onClick={() => cerrar(true)}>Cerrar</button></>}</div>
           )}
-          {carga.estado === 'listo' && <div className="svPista">{pista}</div>}
+          {carga.estado === 'listo' && pista && <div className="svPista">{pista}</div>}
           {borrador && trazo.forma === 'puntos' && (
             <div className="svFlota">
               <span>{borrador.length} punto{borrador.length === 1 ? '' : 's'}</span>
@@ -921,8 +922,8 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
         {panel && (
           <aside className="svPanel">
             <div className="svTabs" role="tablist">
-              {(ANOTA ? [['recorrido', 'Recorrido'], ['paleta', 'Sembrado'], ['capas', 'Capas'], ['resumen', 'Resumen']] : [['paleta', 'Paleta'], ['capas', 'Capas'], ['resumen', 'Resumen']]).map(([k, t]) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+              {(ANOTA ? [['recorrido', 'Recorrido'], ['paleta', 'Sembrado'], ['capas', 'Capas'], ['resumen', 'Resumen']] : [['paleta', 'Paleta'], ['capas', 'Capas'], ['resumen', 'Resumen']]).filter(([k]) => puede || k !== 'paleta').map(([k, t]) => (
+                <button key={k} type="button" role="tab" aria-selected={pest === k} className={pest === k ? 'on' : ''} onClick={() => setTab(k)}>
                   {t}{k === 'resumen' && doc.equipos.length ? <i>{doc.equipos.length}</i> : null}{k === 'recorrido' && (doc.pines || []).length ? <i>{doc.pines.length}</i> : null}
                 </button>
               ))}
@@ -931,10 +932,10 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
               {(selEq || selTr) && Propiedades()}
               {selPin && PropPin()}
               {selMc && PropMarca()}
-              {tab === 'recorrido' && ANOTA && Recorrido()}
-              {tab === 'paleta' && Paleta()}
-              {tab === 'capas' && Capas()}
-              {tab === 'resumen' && Resumen()}
+              {pest === 'recorrido' && ANOTA && Recorrido()}
+              {pest === 'paleta' && Paleta()}
+              {pest === 'capas' && Capas()}
+              {pest === 'resumen' && Resumen()}
             </div>
           </aside>
         )}
@@ -1168,14 +1169,13 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
     const pines = [...(doc.pines || [])].sort((a, b) => a.pag - b.pag || a.num - b.num);
     return (
       <div className="svRecorrido">
-        {!puede && <div className="svAviso">Solo consulta: puedes ver pines, fotos y marcas y exportar el plano.</div>}
-        <div className="svHerr">
-          <button type="button" disabled={!puede} className={'eqBtn' + (modo === 'pin' ? ' on' : '')} onClick={() => setModo('pin')}>
+        {puede && <div className="svHerr">
+          <button type="button" className={'eqBtn' + (modo === 'pin' ? ' on' : '')} onClick={() => setModo('pin')}>
             <span className="svPinIco ch">P</span><span className="nom">Pin con nota y fotos</span>{pines.length ? <i>{pines.length}</i> : null}
           </button>
           <div className="svHerrMarcas">
             {MARCAS.map((m) => (
-              <button key={m.clave} type="button" disabled={!puede} className={'svHerrBtn' + (modo === 'marca' && herr.tipo === m.clave ? ' on' : '')}
+              <button key={m.clave} type="button" className={'svHerrBtn' + (modo === 'marca' && herr.tipo === m.clave ? ' on' : '')}
                 onClick={() => { setHerr((h) => ({ ...h, tipo: m.clave })); setModo('marca'); setSel(null); }} title={m.ayuda}>
                 <span className="svMcMuestra" style={{ '--c': m.clave === 'resaltado' ? COLOR_RESALTADO : herr.color }} data-t={m.clave} /><span>{m.nombre}</span>
               </button>
@@ -1186,10 +1186,10 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
               <div className="colores">{COLORES_MARCA.map((c) => <button key={c} type="button" className={c === herr.color ? 'on' : ''} style={{ background: c }} onClick={() => setHerr((h) => ({ ...h, color: c }))} aria-label={'Color ' + c} />)}</div>
             </div>
           )}
-          {puede && <p className="tip">Deshacer: botón ↶ arriba (Ctrl+Z). Para borrar, toca la marca o el pin y luego Borrar.</p>}
-        </div>
+          {(modo === 'pin' || modo === 'marca') && <p className="tip">Deshacer: botón ↶ arriba (Ctrl+Z). Para borrar, toca la marca o el pin y luego Borrar.</p>}
+        </div>}
         <div className="rCab">Pines del recorrido<i>{pines.length}</i></div>
-        {!pines.length && <p className="tip">Aún no hay pines. Elige «Pin» y toca el plano donde el cliente pide algo.</p>}
+        {!pines.length && <p className="tip">Aún no hay pines.{modo === 'pin' ? ' Toca el plano donde el cliente pide algo.' : ''}</p>}
         {pines.map((p) => (
           <button key={p.id} type="button" className={'svPinFila' + (selPin && selPin.id === p.id ? ' on' : '')} onClick={() => irA(p, false, 'p')}>
             <span className="svPinIco">{p.num}</span>
@@ -1205,7 +1205,6 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
     const abre = (k) => setAbiertas((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
     return (
       <div className="svPaleta">
-        {!puede && <div className="svAviso">Solo consulta: puedes ver el sembrado y exportarlo, pero no cambiarlo.</div>}
         {DISCIPLINAS.map((d) => (
           <section key={d.clave} className="disc" style={{ '--c': d.color }}>
             <button type="button" className="discCab" onClick={() => abre(d.clave)} aria-expanded={abiertas.has(d.clave)}>
@@ -1280,13 +1279,13 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
             </button>
           );
         })}
-        <div className="fila tam">
+        {puede && <div className="fila tam">
           <label htmlFor="svTam">Tamaño de símbolos</label>
           <input id="svTam" type="range" min="0.4" max="3" step="0.1" value={doc.tamIcono || 1} disabled={!puede}
             onPointerDown={empiezaEdicion} onKeyDown={empiezaEdicion} onPointerUp={terminaEdicion} onBlur={terminaEdicion}
             onChange={(e) => cambia((d) => ({ ...d, tamIcono: Number(e.target.value) }), false)} />
           <span className="val">{Math.round((doc.tamIcono || 1) * 100)}%</span>
-        </div>
+        </div>}
         <p className="tip">Las capas ocultas tampoco salen en el PDF exportado.</p>
       </div>
     );
@@ -1300,7 +1299,7 @@ export default function Sembrado({ lev, archivo, urlPdf, urlDescarga, puedeEdita
           <div><b>{cuentaTr.canal}</b><span>canalizaciones</span></div>
           <div><b>{cuentaTr.ranura}</b><span>ranuras</span></div>
         </div>
-        {!doc.equipos.length && !doc.trazos.length && <p className="tip">Aún no hay nada sembrado. Elige un equipo en la Paleta y toca el plano.</p>}
+        {!doc.equipos.length && !doc.trazos.length && <p className="tip">Aún no hay nada sembrado.</p>}
         {DISCIPLINAS.filter((d) => cuentaDisc[d.clave]).map((d) => (
           <section key={d.clave} className="rDisc" style={{ '--c': d.color }}>
             <div className="rCab"><span className="punto" />{d.nombre}<i>{cuentaDisc[d.clave]}</i></div>

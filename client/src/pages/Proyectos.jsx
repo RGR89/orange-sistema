@@ -6,11 +6,12 @@
    Diferencia a propósito: no usa alert/confirm/prompt del navegador. Los avisos salen en un
    recuadro de la misma pantalla y las preguntas en una ventana dentro de ella. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api, getToken, setToken, urlConToken } from '../api';
 import './Proyectos.css';
 import { BotonMenu } from '../shell';
-import { ajustaHistorial, capaGuardada, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
+import { avanceDe, Th, useOrden } from '../orden';   /* orden-columnas-v1 */
+import { ajustaHistorial, capaGuardada, puedeSalir, quitaFiltroUrl, useCapa, useFiltroUrl, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 import ProyectoPlanos from './ProyectoPlanos';   /* proyectos-planos-v1 */
 import BadgeHistorico from './BadgeHistorico';   /* proyecto-excluir-tablero-v1 */
@@ -110,6 +111,12 @@ function nuevoAdmF(ADM, cot) {
     pctTxt: '50', pct: resto ? c.pctResta : 70, tocado: resto, tc: '', tcMan: false, conf: false, guardando: false, errG: '' };
 }
 
+/* orden-columnas-v1 */
+const COL_LISTA = {
+  folio: (p) => p.id, nombre: (p) => p.nombre, cliente: (p) => p.cliente, venta: [(p) => p.meta && p.meta.venta, 'num'],
+  avance: [(p) => avanceDe(p.meta && p.meta.costoMaterial, p.comprado && p.comprado.importe), 'num'], estatus: (p) => p.estatus || 'Abierto',
+};
+
 export default function Proyectos() {
   const TOKEN = getToken();
   const navigate = useNavigate();
@@ -137,8 +144,13 @@ export default function Proyectos() {
   const [vista, setVista] = useState('lista');
   const [LISTA, setLISTA] = useState([]);
   const [listaLista, setListaLista] = useState(false);
-  const [FILTRO, setFILTRO] = useState('todos');
+  /* tablero-clic-v1: ?filtro=abierto, o la lista exacta de proyectos que suma una tarjeta del Tablero */
+  const pedida = useLocation().state?.lista;
+  const [deTablero] = useState(() => (pedida && Array.isArray(pedida.ids) ? pedida : null));
+  const [FILTRO, setFILTRO] = useState(deTablero ? 'tablero' : 'todos');
+  useFiltroUrl(setFILTRO);
   const [q, setQ] = useState('');
+  const ord = useOrden();
   const [cierreLista, setCierreLista] = useState(null);   /* cierre-proyectos-v1: null = pedirla */
   const pidiendoCierre = useRef(false);
 
@@ -223,6 +235,7 @@ export default function Proyectos() {
   }, [vista, listaLista, cierreLista, TOKEN]);
 
   function pasaFiltro(p) {
+    if (FILTRO === 'tablero') return !!deTablero && deTablero.ids.includes(p.id);
     if (FILTRO === 'abierto') return p.estatus === 'Abierto';
     if (FILTRO === 'cierre') return /cierre/i.test(p.estatus);
     if (FILTRO === 'cerrado') return p.estatus === 'Cerrado';
@@ -327,7 +340,7 @@ export default function Proyectos() {
   const resumenCreada = (r) => (
     <>Carpeta del proyecto creada en el NAS:<br /><b>{r.carpeta}</b>
       {r.copiadas && r.copiadas.length ? <><br />Cotización guardada: {r.copiadas.join(', ')}</> : null}
-      {r.fallas && r.fallas.length ? <><br /><span style={{ color: '#b45309' }}>No se pudo guardar: {r.fallas.join(' · ')}</span></> : null}</>
+      {r.fallas && r.fallas.length ? <><br /><span style={{ color: 'var(--ambar)' }}>No se pudo guardar: {r.fallas.join(' · ')}</span></> : null}</>
   );
   function nasAbrir(ref, alFin) {
     api('nasPreparar', TOKEN, ref).then((r) => {
@@ -635,8 +648,9 @@ export default function Proyectos() {
       ['archivado', 'Archivados', a.filter((p) => p.estatus === 'Archivado').length],
     ];
     if (VE_PRECIOS) fArr.push(['sobrecosto', 'Con sobrecosto', a.filter((p) => p.desfase > 0).length]);
+    if (deTablero) fArr.push(['tablero', deTablero.t, a.filter((p) => deTablero.ids.includes(p.id)).length]);
     const qq = sa(q).trim();
-    const arr = LISTA.filter((p) => pasaFiltro(p) && (!qq || sa([p.id, (p.cotFolios || []).join(' '), p.nombre, p.cliente, p.responsable, p.estatus].join(' ')).indexOf(qq) >= 0));   /* proyecto-folio-cot-v1 */
+    const arr = ord.aplica(LISTA, COL_LISTA).filter((p) => pasaFiltro(p) && (!qq || sa([p.id, (p.cotFolios || []).join(' '), p.nombre, p.cliente, p.responsable, p.estatus].join(' ')).indexOf(qq) >= 0));   /* proyecto-folio-cot-v1 */
     const sinFact = {}; LISTA.forEach((p) => { if (Number(p.sin_factura) === 1) sinFact[p.id] = 1; });
     return (
       <div>
@@ -660,15 +674,15 @@ export default function Proyectos() {
           </div>
           <div className="filtros">
             {fArr.map((d) => (
-              <button key={d[0]} type="button" className="filtro" aria-pressed={FILTRO === d[0]} onClick={() => setFILTRO(d[0])}>{d[1]}<span className="n">{d[2]}</span></button>
+              <button key={d[0]} type="button" className="filtro" aria-pressed={FILTRO === d[0]} onClick={() => { setFILTRO(d[0]); quitaFiltroUrl(); }}>{d[1]}<span className="n">{d[2]}</span></button>
             ))}
           </div>
           <div className="listaDoc conDesliz">
             <div className="tablaWrap">
               <table>
-                <thead><tr><th>Folio / Cotización</th><th>Proyecto</th><th className="ocultaChico">Cliente</th>
-                  {VE_PRECIOS && <><th className="num ocultaMini">Venta</th><th className="ocultaMini" style={{ minWidth: 160 }}>Comprado contra cotizado</th></>}
-                  <th className="ocultaChico">Estatus</th></tr></thead>
+                <thead><tr><Th o={ord} k="folio">Folio / Cotización</Th><Th o={ord} k="nombre">Proyecto</Th><Th o={ord} k="cliente" className="ocultaChico">Cliente</Th>
+                  {VE_PRECIOS && <><Th o={ord} k="venta" className="num ocultaMini">Venta</Th><Th o={ord} k="avance" className="ocultaMini" style={{ minWidth: 160 }}>Comprado contra cotizado</Th></>}
+                  <Th o={ord} k="estatus" className="ocultaChico">Estatus</Th></tr></thead>
                 <tbody>
                   {!arr.length ? (
                     <tr><td colSpan={7}><div className="sinDatos"><span className="ic">🏗️</span><b>Sin resultados</b></div></td></tr>
@@ -767,7 +781,7 @@ export default function Proyectos() {
           <div className="kpi"><div className="et">Estatus</div><div className="nu" style={{ fontSize: 18, paddingTop: 4 }}><span className={'pill ' + clsEst} style={{ fontSize: 13 }}>{est}</span></div><div className="pie">desde {dia(PROY.fecha_inicio)}</div></div>
           <div className="kpi"><div className="et">Cotizaciones</div><div className="nu">{m.cotizaciones}</div><div className="pie">autorizada{m.cotizaciones !== 1 ? 's' : ''}</div></div>
           <div className="kpi"><div className="et">Compras</div><div className="nu">{c.renglones || 0}</div><div className="pie">renglones de entrada</div></div>
-          <div className="kpi"><div className="et">Reportes</div><div className="nu">{kpiRep ? kpiRep.v : '…'}</div><div className="pie">{kpiRep ? kpiRep.pie : 'cargando'}</div></div>
+          <div className="kpi"><div className="et">Reportes de servicio</div><div className="nu">{kpiRep ? kpiRep.v : '…'}</div><div className="pie">{kpiRep ? kpiRep.pie : 'cargando'}</div></div>
         </div>
         {VE_PRECIOS && (
           <div className="dosCol">
@@ -1334,7 +1348,7 @@ export default function Proyectos() {
               <div style={{ fontSize: 12, color: 'var(--texto-3,#8a8f94)', marginTop: 8 }}>{adic.it.precio ? 'Sugerido del catálogo. Confírmalo o corrígelo; también lo puedes ajustar después dentro de la cotización.' : 'Este material no tiene precio en el catálogo: captúralo.'}</div>
               <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginTop: 12 }}>Motivo (opcional)</label>
               <input className="adInp" style={{ textTransform: 'uppercase' }} placeholder="POR EJEMPLO: EL CLIENTE PIDIÓ UN PUNTO EXTRA" value={adic.motivo} onChange={(e) => setAdic({ ...adic, motivo: up(e) })} />
-              <div style={{ background: '#FFF4E8', border: '1px solid #F7C896', borderRadius: 10, padding: '10px 12px', marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: '#3a2a14' }}>
+              <div style={{ background: 'var(--naranja-suave)', border: '1px solid rgba(150,110,50,.26)', borderRadius: 10, padding: '10px 12px', marginTop: 12, fontSize: 12.5, lineHeight: 1.45, color: '#3a2a14' }}>
                 {adic.cotAbierta ? <>Se agregará a la cotización de adicionales <b>{adic.cotAbierta}</b> (borrador).</>
                   : <>Se creará una cotización nueva de adicionales (borrador) del mismo cliente, ligada a <b>{PROY.id}</b>. Los siguientes adicionales se irán sumando a ella mientras siga en borrador.</>}</div>
               {adic.err ? <div style={{ ...inpErr, marginTop: 10 }}>{adic.err}</div> : null}

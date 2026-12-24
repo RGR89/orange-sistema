@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getToken, setToken } from '../api';
 import './Catalogos.css';
 import { BotonMenu } from '../shell';
+import { Th, useOrden } from '../orden';   /* orden-columnas-v1 */
 import { ajustaHistorial, puedeSalir, useCapa, useSinGuardar } from '../navegacion';   /* ux-navegacion-v1 */
 import { ModalBorrar } from '../seguridad';   /* eliminar-seguro-v1 */
 
@@ -100,6 +101,7 @@ export default function Catalogo({ CFG }) {
   const reg = (id, L) => (L || LISTA).filter((r) => r.id === id)[0] || null;
 
   /* ── Carga ── */
+  const ord = useOrden();
   const abrioUrl = useRef(false);
   const cargar = useCallback(() => {
     setFalla(''); setCapa('Cargando…');
@@ -176,9 +178,10 @@ export default function Catalogo({ CFG }) {
     if (FILTRO.indexOf('tipo:') === 0) return r.tipo === FILTRO.slice(5);
     return true;
   }
+  const colOrden = Object.fromEntries(CFG.columnas.map((c) => [c.clave, (r) => r[c.clave]]));   /* orden-columnas-v1 */
   function visibles() {
     const qq = sa(q).trim();
-    return LISTA.filter((r) => {
+    return ord.aplica(LISTA, colOrden).filter((r) => {
       if (!pasaFiltro(r)) return false;
       if (!qq) return true;
       return sa([r.id, r.nombre, r.tipo, r.rol, r.nivel, r.usuario, r.contacto, r.telefono, r.correo]
@@ -521,7 +524,7 @@ export default function Catalogo({ CFG }) {
               : <button type="button" className="x" title="Quitar dirección" onClick={() => setQuitaDir(d.id)}>✕</button>}
           </div>))
           : <div style={{ padding: '10px 18px 14px', fontSize: 12.5, color: 'var(--texto-3)' }}>
-            Sin direcciones capturadas. Las que agregues aquí aparecen en el selector de Reportes.</div>}
+            Sin direcciones capturadas. Las que agregues aquí aparecen en el selector de Reportes de servicio.</div>}
       </>}
 
       {permPanel(r)}
@@ -733,7 +736,7 @@ export default function Catalogo({ CFG }) {
       if (CFG.ruta === 'clientes' && c.k === 'nombre') {
         const n = nn(v);
         const ya = n ? LISTA.filter((r) => (!f.EDITANDO || r.id !== f.EDITANDO.id) && nn(r.nombre) === n)[0] : null;
-        dup = ya ? (<div id="avisoDup" style={{ display: 'block', marginTop: 6, padding: '8px 10px', borderRadius: 8, background: '#fff4e5', border: '1px solid #f0a53a', color: '#8a4b00', fontSize: 13 }}>
+        dup = ya ? (<div id="avisoDup" style={{ display: 'block', marginTop: 6, padding: '8px 10px', borderRadius: 8, background: 'rgba(150,110,50,.10)', border: '1px solid rgba(150,110,50,.30)', color: 'var(--ambar)', fontSize: 13 }}>
           ⚠ Ya existe un cliente con ese nombre: {ya.nombre} ({ya.id}){ya.contacto ? ' · ' + ya.contacto : ''}. Revisa la lista antes de crearlo otra vez.</div>) : null;
       }
       const campo = (<div className="campo" key={c.k}>
@@ -788,7 +791,7 @@ export default function Catalogo({ CFG }) {
               <div className="listaCat conDesliz" id="envoltura" ref={envRef}>
                 <div className="tablaWrap" ref={wrapRef}>
                   <table>
-                    <thead><tr>{CFG.columnas.map((c) => <th key={c.clave} className={c.clase}>{c.et}</th>)}</tr></thead>
+                    <thead><tr>{CFG.columnas.map((c) => <Th key={c.clave} o={ord} k={c.clave} className={c.clase}>{c.et}</Th>)}</tr></thead>
                     <tbody id="filas">
                       {!cargado ? null : !arr.length
                         ? <tr><td colSpan={CFG.columnas.length}><div className="vacio"><b>Nada coincide</b>Prueba con otra palabra o quita el filtro.</div></td></tr>
